@@ -54,7 +54,8 @@ header p{margin:4px 0 0;color:#d6d0ff;font-size:19px}
 {
 // To add a game: put it in its own folder and add one line here.
 const GAMES=[
- {href:'beauty-room/',img:'beauty-room/icon.png',name:"Marcella's Secret Beauty Room",about:'Dress up a princess with gowns, hairstyles, sparkly makeup and a pet friend.'}
+ {href:'beauty-room/',img:'beauty-room/icon.png',name:"Marcella's Secret Beauty Room",about:'Dress up a princess with gowns, hairstyles, sparkly makeup and a pet friend.'},
+ {href:'fox-runner/',img:'fox-runner/icon.png',name:'Baby Fox Runner',about:'Tap to jump over logs and puddles, collect berries, and dress the fox in hats and scarves.'}
 ];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.getElementById('games').innerHTML=GAMES.map(g=>`<a class="card" href="${esc(g.href)}"><img src="${esc(g.img)}" alt=""><div><h2>${esc(g.name)}</h2><p>${esc(g.about)}</p><span class="play">Play</span></div></a>`).join('')+'<div class="card soon"><h2>More games coming soon</h2><p>What should we make next?</p></div>';
