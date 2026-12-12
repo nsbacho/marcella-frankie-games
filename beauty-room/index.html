@@ -73,6 +73,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,44%);gap:14px
 /* door */
 #door{position:fixed;inset:0;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:20px;padding:max(20px,env(safe-area-inset-top)) 4vw 20px;background:linear-gradient(#f9dcec,#e7d4f8);transition:opacity .6s}
 #door.gone{opacity:0;pointer-events:none}
+.doorHome{position:absolute;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:2;width:64px;height:64px}.doorHome svg{width:32px;height:32px}
 #door svg.big{width:100%;max-height:86vh}
 .dpanel{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
 .dpanel h1{flex:none;white-space:normal;font-size:clamp(40px,5.4vw,64px);text-wrap:balance}
@@ -114,6 +115,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,44%);gap:14px
 </head>
 <body>
 <div id="door">
+  <a class="ib doorHome" href="../" aria-label="All games"><svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#7b3d8f"/></svg></a>
   <svg class="big" id="doorArt" viewBox="0 0 400 500" aria-hidden="true"></svg>
   <div class="dpanel" id="dpanel">
     <h1>Marcella's Secret Beauty Room</h1>

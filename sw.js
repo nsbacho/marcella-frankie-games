@@ -1,5 +1,5 @@
 // Keeps all the games playable offline. Shows the saved copy right away and fetches updates in the background.
-const CACHE = 'family-games-v1';
+const CACHE = 'family-games-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './beauty-room/', './beauty-room/index.html', './beauty-room/icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
