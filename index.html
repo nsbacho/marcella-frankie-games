@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Marcella &amp; Frankie's Games</title>
+<meta name="claude:search" content="A home page that lists a family's collection of kids' games for iPad. Big colorful game cards open each game. Opens full screen as a home screen app.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Our Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2b2a6e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful and simple, for kids who read well
+IDEA: a toy shelf at night, each game a glowing box you pick up
+PICTURE: big game cards with their own art, on a starry sky
+COLOUR and TYPE: night indigo ground, warm gold stars, each card in its game's colours; Fredoka
+LAYOUT: title on top, cards in a grid that wraps; one column on phones */
+:root{color-scheme:dark;--bg:#2b2a6e;--ink:#fff;--gold:#ffd36b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(circle at 20% 0,#4b3f9c 0,transparent 55%),radial-gradient(circle at 100% 100%,#6a3f8f 0,transparent 50%),var(--bg);color:var(--ink);font:500 18px/1.35 Fredoka,'Trebuchet MS',system-ui,sans-serif;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+#sky{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
+header{max-width:1100px;margin:0 auto 24px;display:flex;align-items:center;gap:16px}
+header svg{width:64px;height:64px;flex:none}
+h1{margin:0;font:700 clamp(32px,5vw,52px)/1.05 Fredoka,sans-serif;text-wrap:balance}
+header p{margin:4px 0 0;color:#d6d0ff;font-size:19px}
+.grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px}
+.card{display:flex;flex-direction:column;border-radius:28px;overflow:hidden;text-decoration:none;color:#4a1d4f;background:#fff8fc;box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .15s}
+.card:active{transform:translateY(4px) scale(.99);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.card:focus-visible{outline:5px solid var(--gold);outline-offset:4px}
+.card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 30%;background:#e9d8f7}
+.card div{padding:16px 20px 20px}
+.card h2{margin:0;font:600 26px/1.1 Fredoka,sans-serif;color:#7b3d8f}
+.card p{margin:6px 0 0;font-size:17px;color:#6d4a73}
+.play{display:inline-block;margin-top:14px;padding:12px 26px;border-radius:30px;background:#ee6ea6;color:#fff;font-weight:600;font-size:19px}
+.soon{border:4px dashed rgba(255,255,255,.4);background:transparent;color:#fff;box-shadow:none;align-items:center;justify-content:center;text-align:center;min-height:300px;padding:24px}
+.soon h2{color:#fff}.soon p{color:#d6d0ff}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<svg id="sky" aria-hidden="true"></svg>
+<header>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l8 17 18 2-13 13 4 19-17-9-17 9 4-19L6 23l18-2Z" fill="#ffd36b" stroke="#f2a93b" stroke-width="2" stroke-linejoin="round"/><circle cx="25" cy="32" r="3" fill="#4a1d4f"/><circle cx="39" cy="32" r="3" fill="#4a1d4f"/><path d="M26 40q6 5 12 0" stroke="#4a1d4f" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+  <div><h1>Marcella &amp; Frankie's Games</h1><p>Pick a game to play!</p></div>
+</header>
+<main class="grid" id="games"></main>
+<script>
+{
+// To add a game: put it in its own folder and add one line here.
+const GAMES=[
+ {href:'beauty-room/',img:'beauty-room/icon.png',name:"Marcella's Secret Beauty Room",about:'Dress up a princess with gowns, hairstyles, sparkly makeup and a pet friend.'}
+];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('games').innerHTML=GAMES.map(g=>`<a class="card" href="${esc(g.href)}"><img src="${esc(g.img)}" alt=""><div><h2>${esc(g.name)}</h2><p>${esc(g.about)}</p><span class="play">Play</span></div></a>`).join('')+'<div class="card soon"><h2>More games coming soon</h2><p>What should we make next?</p></div>';
+let st='',s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<70;i++)st+=`<circle cx="${(r()*100).toFixed(1)}%" cy="${(r()*100).toFixed(1)}%" r="${(0.6+r()*1.8).toFixed(1)}" fill="#fff" opacity="${(0.3+r()*0.6).toFixed(2)}"/>`;
+document.getElementById('sky').innerHTML=st;
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
