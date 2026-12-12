@@ -201,8 +201,8 @@ function hair(st,c,h){const d=dk(c,.3),g=`url(#hg${c.slice(1)})`,F=(p,f=g)=>`<pa
  const neckShade=`<path d="M152 206Q200 236 248 206L250 300L150 300Z" fill="${d}" opacity=".55"/>`;
  const side=k=>F(LOCK[k])+shine+(strand[k]?`<path d="${strand[k]}" stroke="${d}" stroke-width="2.5" fill="none" opacity=".4" stroke-linecap="round"/>`:'');
  const part=`<path d="M200 81V107" stroke="${d}" stroke-width="2.5" stroke-linecap="round"/>`;
- const zz='M200 79L196.5 83.5L203.5 88.5L196.5 93.5L203.5 98.5L196.5 103.5L200 107';
- const zigzag=`<path d="${zz}" stroke="${d}" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${zz}" stroke="#e9b99c" stroke-width="1" opacity=".8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const zz='M200 109L193 103.5L207 97.5L193.5 91.5L206.5 86L194.5 81L205 76.5L196 72.5L200 70';
+ const zigzag=`<clipPath id="zzc"><path d="${BACK.dome}"/></clipPath><g clip-path="url(#zzc)"><path d="${zz}" stroke="${d}" stroke-width="3.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${zz}" stroke="#e9b99c" stroke-width="1.3" opacity=".85" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g>`;
  const front=(k,extra='',pt=part)=>side(k)+extra+mir(side(k)+extra)+pt;
  const tie=(x,y)=>`<circle cx="${x}" cy="${y}" r="8" fill="#ff7fb0"/>`;
  switch(st){
