@@ -1,5 +1,5 @@
 // Keeps all the games playable offline. Shows the saved copy right away and fetches updates in the background.
-const CACHE = 'family-games-v5';
+const CACHE = 'family-games-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './beauty-room/', './beauty-room/index.html', './beauty-room/icon.png',
   './fox-runner/', './fox-runner/index.html', './fox-runner/icon.png'];
