@@ -4,7 +4,7 @@ A collection of kids' games made for iPad, hosted with GitHub Pages. The home pa
 
 ## Games
 - [Marcella's Secret Beauty Room](beauty-room/): princess dress-up with gowns, hair, makeup and pets.
-- [Baby Fox Runner](fox-runner/): tap to jump, collect berries, and dress the fox in hats and scarves. Play with the iPad sideways.
+- [Run, Baby Fox, Run!](fox-runner/): tap to jump, collect berries, and dress the fox in hats and scarves. Play with the iPad sideways.
 
 ## Add it to the iPad home screen
 1. Open the GitHub Pages link in **Safari** on the iPad.
