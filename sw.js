@@ -1,6 +1,7 @@
 // Keeps all the games playable offline. When online, it always loads the newest version
-// of the games and saves a copy; when offline (or the network is very slow), it uses the saved copy.
-const CACHE = 'family-games-v7';
+// of the games and saves a copy. If the network is offline or slow to answer (over 1 second, common
+// right after the iPad wakes up), it shows the saved copy at once and still saves the new version for next time.
+const CACHE = 'family-games-v8';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './beauty-room/', './beauty-room/index.html', './beauty-room/icon.png',
   './fox-runner/', './fox-runner/index.html', './fox-runner/icon.png'];
@@ -15,15 +16,18 @@ self.addEventListener('fetch', e => {
   const sameOrigin = new URL(req.url).origin === self.location.origin;
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(req, { ignoreSearch: true });
-    // Fonts and other outside files rarely change: use the saved copy first.
-    if (!sameOrigin && hit) return hit;
+    // Fonts, outside files and pictures rarely change: use the saved copy first.
+    // (Bumping CACHE above downloads fresh pictures when one does change.)
+    if (hit && (!sameOrigin || /\.(png|jpe?g|webp|svg)$/i.test(new URL(req.url).pathname))) return hit;
     const net = (sameOrigin ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then(r => {
       if (r && (r.ok || r.type === 'opaque')) c.put(req, r.clone());
       return r;
     });
     if (!hit) return net;
-    // Our own pages: newest version first, saved copy if offline or after 4 seconds with no answer.
-    const slow = new Promise(res => setTimeout(() => res(hit), 4000));
+    // Our own pages: newest version first, saved copy if offline or after 1 second with no answer,
+    // so taps on links never feel stuck. The download keeps going and updates the saved copy.
+    e.waitUntil(net.catch(() => {}));
+    const slow = new Promise(res => setTimeout(() => res(hit), 1000));
     return Promise.race([net.catch(() => hit), slow]);
   }));
 });
