@@ -4,5 +4,6 @@ BeautyRoom.start({
   name: "Marcella's Secret Beauty Room",
   saveKey: 'msbr-v1',
   welcome: 'Welcome to your castle, Princess Marcella!',
-  look: {}
+  face: 'teen',
+  look: { gems: 'freckles' }
 });

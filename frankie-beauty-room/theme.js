@@ -3,6 +3,7 @@
 BeautyRoom.start({
   name: "Frankie's Secret Beauty Room",
   saveKey: 'fsbr-v1',
+  face: 'young',
   welcome: 'Welcome to your castle, Princess Frankie!',
   look: { style: 'braids', hc: 'chestnut', dress: 'snowlayers', shoes: 'ballet', blush: 'pink', bg: 'palace', pet: 'bunny', petc: 'snow' }
 });
