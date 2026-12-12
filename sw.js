@@ -1,10 +1,12 @@
 // Keeps all the games playable offline. When online, it always loads the newest version
 // of the games and saves a copy. If the network is offline or slow to answer (over 1 second, common
 // right after the iPad wakes up), it shows the saved copy at once and still saves the new version for next time.
-const CACHE = 'family-games-v8';
+const CACHE = 'family-games-v9';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './beauty-room/', './beauty-room/index.html', './beauty-room/icon.png',
-  './fox-runner/', './fox-runner/index.html', './fox-runner/icon.png'];
+  './runner/engine.js', './runner/runner.css',
+  './fox-runner/', './fox-runner/index.html', './fox-runner/theme.js', './fox-runner/icon.png',
+  './deeters-runner/', './deeters-runner/index.html', './deeters-runner/theme.js', './deeters-runner/icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();

@@ -1,0 +1,190 @@
+// Theme for Run, Baby Fox, Run!: the fox, berries, the golden acorn, hats and scarves.
+// The game itself lives in ../runner/engine.js, shared with the other runner games.
+Runner.game(({ TAU, rr, star }) => {
+const HATS = [
+  { id: 'h0', name: 'No hat', cost: 0 }, { id: 'h1', name: 'Flower crown', cost: 15 },
+  { id: 'h2', name: 'Pink bow', cost: 30 }, { id: 'h3', name: 'Party hat', cost: 50 },
+  { id: 'h4', name: 'Bobble hat', cost: 80 }, { id: 'h5', name: 'Star wizard', cost: 150 },
+  { id: 'h6', name: 'Golden crown', cost: 250 }];
+const SCARVES = [
+  { id: 's0', name: 'No scarf', cost: 0 }, { id: 's1', name: 'Red scarf', cost: 10 },
+  { id: 's2', name: 'Blue stripes', cost: 35 }, { id: 's3', name: 'Leafy green', cost: 60 },
+  { id: 's4', name: 'Rainbow', cost: 120 }];
+
+// ---------- fox drawing ----------
+const ORANGE = '#f2873a', ORANGE_D = '#d96f25', CREAM = '#fff3e3', BROWN = '#5a3426', PINK = '#ffa5b5';
+function leg(c, x, y, a, dark) {
+  c.save(); c.translate(x, y); c.rotate(a);
+  c.fillStyle = dark ? '#3e2219' : BROWN; rr(c, -4.5, -2, 9, 19, 4.5); c.fill();
+  c.restore();
+}
+function drawFox(c, x, y, k, o) {
+  const t = o.t || 0, rp = o.rp || 0, air = o.air, face = o.face || 'happy';
+  c.save(); c.translate(x, y); c.scale(k, k);
+  if (o.sit) c.translate(0, 4);
+  const bob = air || o.sit ? 0 : -Math.abs(Math.sin(rp)) * 4;
+  c.translate(0, bob);
+  // tail
+  c.save(); c.translate(-24, -32);
+  c.rotate(-0.35 + Math.sin(t * 7) * 0.14 + (air ? -0.25 : 0) + (o.sit ? 0.5 : 0));
+  c.fillStyle = ORANGE; c.beginPath();
+  c.moveTo(2, -6); c.bezierCurveTo(-18, -22, -50, -20, -54, -4); c.bezierCurveTo(-46, 8, -14, 12, 2, 6); c.closePath(); c.fill();
+  c.fillStyle = CREAM; c.beginPath();
+  c.moveTo(-40, -15); c.bezierCurveTo(-48, -14, -56, -8, -54, -4); c.bezierCurveTo(-52, 2, -46, 5, -38, 5); c.bezierCurveTo(-42, -2, -42, -10, -40, -15); c.fill();
+  c.restore();
+  // scarf tail (behind body)
+  if (o.scarf && o.scarf !== 's0') scarfTail(c, o.scarf, t);
+  // far legs
+  const a = air ? 0 : Math.sin(rp) * 0.75;
+  if (o.sit) { leg(c, -12, -14, -1.3, 1); leg(c, 16, -14, 0, 1); }
+  else { leg(c, -16, -18, air ? 0.9 : -a, 1); leg(c, 14, -18, air ? -0.7 : a, 1); }
+  // body
+  c.fillStyle = ORANGE; c.beginPath(); c.ellipse(0, -30, 30, 19, 0, 0, TAU); c.fill();
+  c.fillStyle = ORANGE_D; c.beginPath(); c.ellipse(-6, -42, 18, 5, 0.1, 0, TAU); c.globalAlpha = 0.35; c.fill(); c.globalAlpha = 1;
+  c.fillStyle = CREAM; c.beginPath(); c.ellipse(10, -21, 17, 9, 0, 0, TAU); c.fill();
+  // near legs
+  if (o.sit) { leg(c, -6, -12, -1.4, 0); leg(c, 22, -14, 0, 0); }
+  else { leg(c, -10, -16, air ? 1.0 : a, 0); leg(c, 20, -16, air ? -0.8 : -a, 0); }
+  // head
+  c.save(); c.translate(24, -52); c.rotate(air ? -0.08 : Math.sin(rp * 2) * 0.03);
+  // ears
+  const ear = (ax, ay, bx, by, cx2, cy2, ix) => {
+    c.fillStyle = ORANGE; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(cx2, cy2); c.closePath(); c.fill();
+    c.fillStyle = BROWN; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + (ax - bx) * 0.3, by + (ay - by) * 0.3); c.lineTo(bx + (cx2 - bx) * 0.3, by + (cy2 - by) * 0.3); c.closePath(); c.fill();
+    c.fillStyle = PINK; c.beginPath(); c.moveTo(ax + ix, ay - 2); c.lineTo(bx + (ax - bx) * 0.25 + 2, by + 9); c.lineTo(cx2 - ix, cy2 - 3); c.closePath(); c.fill();
+  };
+  ear(-16, -8, -12, -36, 0, -16, 4);
+  ear(-2, -17, 10, -40, 15, -12, 4);
+  c.fillStyle = ORANGE; c.beginPath(); c.arc(0, 0, 20, 0, TAU); c.fill();
+  c.fillStyle = CREAM; c.beginPath(); c.ellipse(7, 9, 15, 9, -0.1, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(17, 5, 11, 7.5, 0, 0, TAU); c.fill();
+  c.fillStyle = '#2b1a14'; c.beginPath(); c.arc(26.5, 2.5, 4, 0, TAU); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(25.5, 1.3, 1.3, 0, TAU); c.fill();
+  // eye
+  c.strokeStyle = '#2b1a14'; c.fillStyle = '#2b1a14'; c.lineWidth = 2.6; c.lineCap = 'round';
+  if (face === 'ouch') {
+    c.beginPath(); c.moveTo(4, -9); c.lineTo(9, -5); c.lineTo(4, -1); c.stroke();
+  } else if (face === 'sleep' || (o.blink)) {
+    c.beginPath(); c.arc(7, -5, 4, 0.2, Math.PI - 0.2); c.stroke();
+  } else {
+    c.beginPath(); c.ellipse(7, -5, 4.2, 5.4, 0, 0, TAU); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(8.6, -7, 1.7, 0, TAU); c.fill();
+  }
+  c.fillStyle = PINK; c.globalAlpha = 0.7; c.beginPath(); c.ellipse(-1, 6, 5, 3.2, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+  c.strokeStyle = '#7a4a36'; c.lineWidth = 1.8; c.beginPath();
+  if (face === 'ouch') c.arc(19, 15, 3, Math.PI + 0.3, -0.3); else c.arc(18, 9, 3.5, 0.3, Math.PI - 0.6);
+  c.stroke();
+  if (o.hat && o.hat !== 'h0') drawHat(c, o.hat, t);
+  c.restore();
+  if (o.scarf && o.scarf !== 's0') scarfBand(c, o.scarf);
+  c.restore();
+}
+const SCARF_COLS = { s1: ['#e94b4b', '#c93838'], s2: ['#4a90e2', '#ffffff'], s3: ['#4fb35a', '#3a9a46'], s4: ['#ff6b6b', '#ffb347', '#ffe156', '#6bd36b', '#5ab0ff', '#a685ff'] };
+function stripes(c, id, x, y, w, h) {
+  const cols = SCARF_COLS[id];
+  if (id === 's1' || id === 's3') { c.fillStyle = cols[0]; c.fill(); return; }
+  c.save(); c.clip(); const n = id === 's4' ? cols.length : 6, sw = w / n;
+  for (let i = 0; i < n; i++) { c.fillStyle = cols[i % cols.length]; c.fillRect(x + i * sw, y, sw + 0.5, h); }
+  c.restore();
+}
+function scarfTail(c, id, t) {
+  c.save(); c.translate(14, -40);
+  for (let j = 0; j < 2; j++) {
+    const w1 = Math.sin(t * 12 + j) * 4, y0 = j * 7;
+    c.beginPath(); c.moveTo(0, y0 - 4); c.quadraticCurveTo(-14, y0 - 6 + w1, -30, y0 - 2 - w1);
+    c.lineTo(-30, y0 + 6 - w1); c.quadraticCurveTo(-14, y0 + 3 + w1, 0, y0 + 4); c.closePath();
+    stripes(c, id, -32, y0 - 12, 34, 24);
+  }
+  c.restore();
+}
+function scarfBand(c, id) {
+  c.save(); c.translate(17, -39); c.rotate(0.5);
+  rr(c, -15, -7, 30, 14, 7); stripes(c, id, -15, -7, 30, 14);
+  if (id === 's3') { c.fillStyle = '#8fdc7a'; c.beginPath(); c.ellipse(6, -2, 5, 2.6, 0.6, 0, TAU); c.fill(); c.beginPath(); c.ellipse(-6, 2, 5, 2.6, -0.5, 0, TAU); c.fill(); }
+  c.restore();
+}
+function drawHat(c, id, t) {
+  // head-local coords, head radius 20 centered at 0,0
+  c.save();
+  if (id === 'h1') {
+    const cols = ['#ff8fb1', '#ffd23f', '#fff', '#c59bff', '#ff8fb1'];
+    for (let i = 0; i < 5; i++) {
+      const ang = -Math.PI + 0.45 + i * 0.55, fx = Math.cos(ang) * 19, fy = Math.sin(ang) * 19 - 1;
+      c.fillStyle = '#6cbf5a'; c.beginPath(); c.ellipse(fx + 4, fy + 2, 4, 2, 0.5, 0, TAU); c.fill();
+      c.fillStyle = cols[i];
+      for (let p = 0; p < 5; p++) { const pa = p * TAU / 5; c.beginPath(); c.arc(fx + Math.cos(pa) * 3.6, fy + Math.sin(pa) * 3.6, 3, 0, TAU); c.fill(); }
+      c.fillStyle = '#ffb02e'; c.beginPath(); c.arc(fx, fy, 2.4, 0, TAU); c.fill();
+    }
+  } else if (id === 'h2') {
+    c.translate(-12, -16); c.rotate(-0.4);
+    c.fillStyle = '#ff6f9a';
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(-13, -9); c.lineTo(-13, 9); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(13, -9); c.lineTo(13, 9); c.closePath(); c.fill();
+    c.fillStyle = '#e24c7c'; c.beginPath(); c.arc(0, 0, 4.5, 0, TAU); c.fill();
+    c.fillStyle = '#fff'; c.globalAlpha = .6; c.beginPath(); c.arc(-8, -2, 2, 0, TAU); c.arc(8, -2, 2, 0, TAU); c.fill();
+  } else if (id === 'h3') {
+    c.translate(-2, -16); c.rotate(-0.15);
+    c.beginPath(); c.moveTo(-13, 2); c.lineTo(13, 2); c.lineTo(0, -34); c.closePath();
+    c.save(); c.clip();
+    for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#5ab0ff' : '#ffe156'; c.fillRect(-14, -36 + i * 7, 28, 7); }
+    c.restore();
+    c.fillStyle = '#ff6f9a'; c.beginPath(); c.arc(0, -35, 5, 0, TAU); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-5, -8, 1.6, 0, TAU); c.arc(4, -16, 1.6, 0, TAU); c.fill();
+  } else if (id === 'h4') {
+    c.translate(-1, -3); c.rotate(-0.12);
+    c.fillStyle = '#3fb8a8'; c.beginPath(); c.arc(0, -4, 21, Math.PI, 0); c.closePath(); c.fill();
+    c.fillStyle = '#2a9488'; rr(c, -22, -9, 44, 9, 4); c.fill();
+    c.fillStyle = '#ffffff'; c.globalAlpha = .5; for (let i = -16; i <= 16; i += 6) c.fillRect(i, -8, 2.5, 7); c.globalAlpha = 1;
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(0, -27, 7, 0, TAU); c.fill();
+  } else if (id === 'h5') {
+    c.translate(-1, -14); c.rotate(-0.18);
+    c.fillStyle = '#6a4fc9'; c.beginPath(); c.ellipse(0, 2, 26, 6, 0, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(-15, 1); c.quadraticCurveTo(-6, -24, 10, -46); c.quadraticCurveTo(6, -20, 15, 1); c.closePath(); c.fill();
+    c.fillStyle = '#ffe156'; star(c, -2, -12, 5); c.fill(); star(c, 6, -26, 3.5); c.fill(); star(c, 10, -46, 4); c.fill();
+  } else if (id === 'h6') {
+    c.translate(-1, -17); c.rotate(-0.12);
+    c.fillStyle = '#ffcc33'; c.strokeStyle = '#d99a14'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-15, 3); c.lineTo(-17, -16); c.lineTo(-8, -7); c.lineTo(0, -20); c.lineTo(8, -7); c.lineTo(17, -16); c.lineTo(15, 3); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#ff5f7e'; c.beginPath(); c.arc(0, -3, 3.2, 0, TAU); c.fill();
+    c.fillStyle = '#5ab0ff'; c.beginPath(); c.arc(-9, -1, 2.4, 0, TAU); c.arc(9, -1, 2.4, 0, TAU); c.fill();
+    const tw = (Math.sin(t * 4) + 1) / 2; c.fillStyle = '#fff'; c.globalAlpha = tw; star(c, 12, -18, 4, 4, .3); c.fill();
+  }
+  c.restore();
+}
+
+const BERRY_ROWS = [[-5.5, [-6, 0, 6]], [0, [-9, -3, 3, 9]], [5.5, [-6, 0, 6]], [10.5, [-3, 3]]];
+function drawBerry(c, x, y) {
+  c.fillStyle = '#a3184a'; c.beginPath(); c.ellipse(x, y + 2.5, 12.5, 13, 0, 0, TAU); c.fill(); c.strokeStyle = '#a3184a'; c.lineWidth = 1.2;
+  for (const [dy, xs] of BERRY_ROWS) for (const dx of xs) {
+    c.fillStyle = '#e43a72'; c.beginPath(); c.arc(x + dx, y + dy, 3.9, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.65)'; c.beginPath(); c.arc(x + dx - 1.4, y + dy - 1.4, 1.3, 0, TAU); c.fill();
+  }
+  c.fillStyle = '#43a047';
+  c.beginPath(); c.ellipse(x - 5.5, y - 10, 5.5, 2.2, -0.35, 0, TAU); c.ellipse(x + 5.5, y - 10, 5.5, 2.2, 0.35, 0, TAU); c.ellipse(x, y - 11.5, 2.2, 4.4, 0, 0, TAU); c.fill();
+  c.strokeStyle = '#2e7d32'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x + 1, y - 17); c.stroke();
+}
+function drawAcorn(c) {
+  c.fillStyle = '#ffcc33'; c.beginPath(); c.ellipse(0, 4, 13, 15, 0, 0, TAU); c.fill();
+  c.fillStyle = '#c98a1a'; c.beginPath(); c.ellipse(0, -7, 16, 8, 0, Math.PI, 0); c.closePath(); c.fill(); rr(c, -1.5, -20, 3, 7, 1.5); c.fill();
+  c.fillStyle = '#fff'; c.globalAlpha = 0.7; c.beginPath(); c.ellipse(-5, 3, 3, 6, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+}
+
+return {
+  saveKey: 'babyFoxRunner.v1',
+  saveDefaults: { owned: ['h0', 's0'], hat: 'h0', scarf: 's0' },
+  text: { title: 'Run, Baby Fox, Run!', waiting: 'The fox is waiting for you.', firstInfo: 'Collect berries to dress up the fox!' },
+  colors: { ink: '#4a2c1d', accent: '#f2873a', deep: '#c45e1c', cream: '#fff6ea', price: '#d92d63', sky: '#ffd9c2', sh: '74,44,29', tab: '#f3e2cf', worn: '#fff1e2', ground: '#9bdc6c', shadow: 'rgba(40,20,10,.18)' },
+  drawHero: drawFox,
+  coin: {
+    many: 'berries', jar: 'Berry jar', burst: ['#ff6f9a', '#fff', '#ffd0dc'], draw: drawBerry,
+    icon: '<ellipse cx="12" cy="14" rx="7.8" ry="8" fill="#a3184a"/><circle cx="8.4" cy="9" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="7.6000000000000005" cy="8.2" r="0.75" fill="#fff" opacity=".7"/><circle cx="12" cy="9" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="11.2" cy="8.2" r="0.75" fill="#fff" opacity=".7"/><circle cx="15.6" cy="9" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="14.799999999999999" cy="8.2" r="0.75" fill="#fff" opacity=".7"/><circle cx="6.6" cy="12.4" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="5.8" cy="11.6" r="0.75" fill="#fff" opacity=".7"/><circle cx="10.2" cy="12.4" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="9.399999999999999" cy="11.6" r="0.75" fill="#fff" opacity=".7"/><circle cx="13.8" cy="12.4" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="13.0" cy="11.6" r="0.75" fill="#fff" opacity=".7"/><circle cx="17.4" cy="12.4" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="16.599999999999998" cy="11.6" r="0.75" fill="#fff" opacity=".7"/><circle cx="8.4" cy="15.8" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="7.6000000000000005" cy="15.0" r="0.75" fill="#fff" opacity=".7"/><circle cx="12" cy="15.8" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="11.2" cy="15.0" r="0.75" fill="#fff" opacity=".7"/><circle cx="15.6" cy="15.8" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="14.799999999999999" cy="15.0" r="0.75" fill="#fff" opacity=".7"/><circle cx="10.2" cy="19" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="9.399999999999999" cy="18.2" r="0.75" fill="#fff" opacity=".7"/><circle cx="13.8" cy="19" r="2.4" fill="#e43a72" stroke="#a3184a" stroke-width=".7"/><circle cx="13.0" cy="18.2" r="0.75" fill="#fff" opacity=".7"/><g fill="#43a047"><ellipse cx="8.8" cy="6.6" rx="3.2" ry="1.3" transform="rotate(-20 8.8 6.6)"/><ellipse cx="15.2" cy="6.6" rx="3.2" ry="1.3" transform="rotate(20 15.2 6.6)"/><ellipse cx="12" cy="5.8" rx="1.4" ry="2.4"/></g><path d="M12 5V2.2" stroke="#2e7d32" stroke-width="1.4" stroke-linecap="round"/>'
+  },
+  golden: { draw: drawAcorn },
+  wardrobe: {
+    button: 'Hats &amp; scarves',
+    tabs: [
+      { slot: 'hat', label: 'Hats', items: HATS, tile(c, o) { c.translate(-40, 40); drawFox(c, 110, 150, 2.1, o); } },
+      { slot: 'scarf', label: 'Scarves', items: SCARVES, tile(c, o) { drawFox(c, 112, 140, 1.45, o); } }]
+  }
+};
+});
