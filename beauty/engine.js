@@ -201,7 +201,9 @@ function hair(st,c,h){const d=dk(c,.3),g=`url(#hg${c.slice(1)})`,F=(p,f=g)=>`<pa
  const neckShade=`<path d="M152 206Q200 236 248 206L250 300L150 300Z" fill="${d}" opacity=".55"/>`;
  const side=k=>F(LOCK[k])+shine+(strand[k]?`<path d="${strand[k]}" stroke="${d}" stroke-width="2.5" fill="none" opacity=".4" stroke-linecap="round"/>`:'');
  const part=`<path d="M200 81V107" stroke="${d}" stroke-width="2.5" stroke-linecap="round"/>`;
- const front=(k,extra='')=>side(k)+extra+mir(side(k)+extra)+part;
+ const zz='M200 79L196.5 83.5L203.5 88.5L196.5 93.5L203.5 98.5L196.5 103.5L200 107';
+ const zigzag=`<path d="${zz}" stroke="${d}" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${zz}" stroke="#e9b99c" stroke-width="1" opacity=".8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
+ const front=(k,extra='',pt=part)=>side(k)+extra+mir(side(k)+extra)+pt;
  const tie=(x,y)=>`<circle cx="${x}" cy="${y}" r="8" fill="#ff7fb0"/>`;
  switch(st){
  case 'shoulder':{const fr=F('M178 84C150 84 122 102 116 146C110 190 110 250 114 296C124 306 140 306 148 296C142 262 138 228 140 196C141 166 150 136 168 118C172 114 176 112 178 112Z')+F('M178 84C214 78 262 96 276 140C288 180 286 240 292 296C282 306 266 306 256 298C262 262 262 222 256 190C250 160 236 134 214 120C200 112 186 110 176 112C178 104 178 94 178 84Z');
@@ -213,7 +215,7 @@ function hair(st,c,h){const d=dk(c,.3),g=`url(#hg${c.slice(1)})`,F=(p,f=g)=>`<pa
  case 'pony':return [F(BACK.dome)+F(BACK.pony)+`<path d="M304 180Q316 240 304 300" stroke="${d}" stroke-width="2.5" fill="none" opacity=".45" stroke-linecap="round"/>`,front('tuck')+`<path d="M244 108Q258 112 268 124" stroke="#ff7fb0" stroke-width="9" stroke-linecap="round" fill="none"/>`];
  case 'bun':return [`<circle cx="200" cy="70" r="32" fill="${g}"/>`+F(BACK.dome),front('tuck')+`<path d="M182 68Q200 48 220 68Q205 82 192 74" stroke="${d}" stroke-width="3" fill="none" opacity=".5" stroke-linecap="round"/><path d="M174 92Q200 82 226 92" stroke="#ff7fb0" stroke-width="7" stroke-linecap="round" fill="none"/>`];
  case 'pigtails':return [F(BACK.dome),front('pig',`<path d="M88 236Q96 272 92 300" stroke="${d}" stroke-width="2.5" fill="none" opacity=".4" stroke-linecap="round"/>`+tie(128,186))];
- case 'braids':{let b='';for(let y=246;y<=394;y+=16)b+=`<path d="M128 ${y}Q141 ${y+10} 154 ${y}" stroke="${d}" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>`;b+=`<path d="M131 406Q141 444 151 406Z" fill="${g}"/><rect x="127" y="402" width="28" height="10" rx="4.5" fill="#ff7fb0"/>`;return [F(BACK.dome),front('braid',b)]}
+ case 'braids':{let b='';for(let y=246;y<=394;y+=16)b+=`<path d="M128 ${y}Q141 ${y+10} 154 ${y}" stroke="${d}" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>`;b+=`<path d="M131 406Q141 444 151 406Z" fill="${g}"/><rect x="127" y="402" width="28" height="10" rx="4.5" fill="#ff7fb0"/>`;return [F(BACK.dome),front('braid',b,zigzag)]}
  case 'curls':{let bk=F(BACK.long),fr='';[[110,176],[102,222],[100,268],[104,314],[102,360],[110,404],[126,438],[160,450],[200,454]].forEach(([x,y])=>bk+=`<circle cx="${x}" cy="${y}" r="21" fill="${g}"/><circle cx="${400-x}" cy="${y}" r="21" fill="${g}"/>`);
   [[118,214],[114,254],[118,294],[122,334],[134,370]].forEach(([x,y])=>fr+=`<circle cx="${x}" cy="${y}" r="15" fill="${g}"/><path d="M${x-7} ${y+2}a7 7 0 0 1 12 -5" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>`);return [bk+neckShade,front('long',fr)]}
  default:return [F(BACK.long)+neckShade,front('long')]}}
