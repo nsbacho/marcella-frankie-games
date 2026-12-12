@@ -4,6 +4,7 @@ A collection of kids' games made for iPad, hosted with GitHub Pages. The home pa
 
 ## Games
 - [Marcella's Secret Beauty Room](beauty-room/): princess dress-up with gowns, hair, makeup and pets.
+- [Frankie's Secret Beauty Room](frankie-beauty-room/): the same dress-up game with Frankie's own character and save.
 - [Run, Baby Fox, Run!](fox-runner/): tap to jump, collect berries, and dress the fox in hats and scarves. Play with the iPad sideways.
 - [Run, Deeters, Run!](deeters-runner/): the same running game starring Deeters, a fluffy stuffed unicorn. Collect stars for hats and scarves.
 

@@ -1,0 +1,8 @@
+// Theme for Frankie's Secret Beauty Room. The game itself lives in ../beauty/engine.js.
+// Frankie starts in two chestnut braids and her snowflake top with a layered purple skirt over pink pants.
+BeautyRoom.start({
+  name: "Frankie's Secret Beauty Room",
+  saveKey: 'fsbr-v1',
+  welcome: 'Welcome to your castle, Princess Frankie!',
+  look: { style: 'braids', hc: 'chestnut', dress: 'snowlayers', shoes: 'ballet', blush: 'pink', bg: 'palace', pet: 'bunny', petc: 'snow' }
+});
