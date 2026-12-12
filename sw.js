@@ -1,7 +1,7 @@
 // Keeps all the games playable offline. When online, it always loads the newest version
 // of the games and saves a copy. If the network is offline or slow to answer (over 1 second, common
 // right after the iPad wakes up), it shows the saved copy at once and still saves the new version for next time.
-const CACHE = 'family-games-v11';
+const CACHE = 'family-games-v12';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './beauty/engine.js', './beauty/beauty.css',
   './beauty-room/', './beauty-room/index.html', './beauty-room/theme.js', './beauty-room/icon.png',

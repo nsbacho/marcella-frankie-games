@@ -5,5 +5,6 @@ BeautyRoom.start({
   saveKey: 'msbr-v1',
   welcome: 'Welcome to your castle, Princess Marcella!',
   face: 'teen',
-  look: { gems: 'freckles' }
+  // One-time cleanup: take off the freckles that were briefly her default look.
+  migrate(S) { if (S.noFreckles) return false; if (S.look.gems === 'freckles') S.look.gems = 'none'; S.noFreckles = 1; return true; }
 });
