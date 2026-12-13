@@ -1,7 +1,9 @@
 // Keeps all the games playable offline. When online, it always loads the newest version
 // of the games and saves a copy. If the network is offline or slow to answer (over 1 second, common
 // right after the iPad wakes up), it shows the saved copy at once and still saves the new version for next time.
-const CACHE = 'family-games-v14';
+// After one slow answer it uses saved copies straight away for a short while, so a game's files
+// don't each wait another second in turn.
+const CACHE = 'family-games-v15';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './beauty/engine.js', './beauty/beauty.css',
   './beauty-room/', './beauty-room/index.html', './beauty-room/theme.js', './beauty-room/icon.png',
@@ -14,6 +16,7 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
+let slowUntil = 0;
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
@@ -31,7 +34,10 @@ self.addEventListener('fetch', e => {
     // Our own pages: newest version first, saved copy if offline or after 1 second with no answer,
     // so taps on links never feel stuck. The download keeps going and updates the saved copy.
     e.waitUntil(net.catch(() => {}));
-    const slow = new Promise(res => setTimeout(() => res(hit), 1000));
-    return Promise.race([net.catch(() => hit), slow]);
+    if (Date.now() < slowUntil) return hit;
+    let timer;
+    const useSaved = () => { clearTimeout(timer); slowUntil = Date.now() + 10000; return hit; };
+    const slow = new Promise(res => { timer = setTimeout(() => res(useSaved()), 1000); });
+    return Promise.race([net.then(r => { clearTimeout(timer); return r; }, useSaved), slow]);
   }));
 });
