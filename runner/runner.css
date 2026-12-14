@@ -61,6 +61,9 @@ h2{font-size:clamp(36px,5vw,56px);line-height:1.05;margin:0 0 6px;color:var(--ac
 #rotate .icon svg{width:30px;height:30px;animation:none}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (pointer:coarse){#rotate{display:flex}}
+/* Name the right device: phones are narrow when upright; iPads are at least 744px wide. */
+.dev-phone{display:none}
+@media (max-width:600px){.dev-pad{display:none}.dev-phone{display:inline}}
 @media (max-width:700px){.wcard{grid-template-columns:minmax(0,1fr)}#wPreview{width:160px;height:140px}.pill{font-size:20px;padding:4px 12px}.big{font-size:28px;padding:12px 36px}}
 @media (max-height:520px){.card{padding:16px 22px}.statline{margin:6px 0 12px}.stat b{font-size:30px}#overFox{height:80px}}
 @media (prefers-reduced-motion:reduce){#rotate svg{animation:none}}

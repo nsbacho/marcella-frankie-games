@@ -790,7 +790,7 @@ function buildPage() {
   <div id="rotate">
     <a class="icon" ${HOME} aria-label="Home">${home}</a>
     <svg viewBox="0 0 100 100" fill="none" stroke="${C.deep}" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="${C.cream}"/><circle cx="50" cy="78" r="3" fill="${C.deep}"/></svg>
-    Turn the iPad sideways to play
+    <span>Turn the <span class="dev-pad">iPad</span><span class="dev-phone">iPhone</span> sideways to play</span>
   </div>
 </div>
 
