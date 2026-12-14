@@ -48,3 +48,23 @@ header img.face{width:72px;height:72px;flex:none;border-radius:50%;object-fit:co
 @media (orientation:portrait){.who .grid,.kid .grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);max-width:700px;max-height:640px}}
 @media (orientation:portrait) and (max-width:520px){.who .grid,.kid .grid{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.back{transition:none}}
+/* PHONES: narrow when upright, or short when sideways. iPads are at least 744px each way, so they never match
+   and keep the layout above. Cards keep a 3:4 picture shape so the girls' whole heads show. */
+@media (max-width:600px),(max-height:500px){
+  body{padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  header{margin-bottom:10px;gap:10px}
+  header svg{width:40px;height:40px}
+  h1{font-size:clamp(24px,7vw,30px)}
+  header p{font-size:15px;margin-top:2px}
+  header img.face{width:48px;height:48px;border-width:3px}
+  .back{width:48px;height:48px}.back svg{width:26px;height:26px}
+  .who .grid,.kid .grid{display:flex;justify-content:center;align-items:center;gap:16px;max-width:none;max-height:none;height:100%}
+  .who .card,.kid .card{height:100%;aspect-ratio:3/4;max-width:calc(50% - 8px);border-radius:22px}
+  .who .card img,.kid .card img{object-position:50% 8%}
+  .who .card h2{font-size:24px;padding:8px 10px 10px}
+  .kid .card h2{font-size:16px;padding:8px 8px 10px}
+}
+@media (max-width:600px) and (orientation:portrait){
+  .who .grid,.kid .grid{flex-direction:column}
+  .who .card,.kid .card{height:calc(50% - 8px);max-width:100%}
+}
