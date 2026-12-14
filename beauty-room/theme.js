@@ -6,6 +6,13 @@ BeautyRoom.start({
   saveKey: 'msbr-v1',
   welcome: 'Welcome to your castle, Princess Marcella!',
   face: 'teen',
-  // One-time cleanup: take off the freckles that were briefly her default look.
-  migrate(S) { if (S.noFreckles) return false; if (S.look.gems === 'freckles') S.look.gems = 'none'; S.noFreckles = 1; return true; }
+  look: { bg: 'tealhall' },
+  // One-time cleanups: take off the freckles that were briefly her default look,
+  // and move her from the lavender hall to her own teal hall.
+  migrate(S) {
+    let changed = false;
+    if (!S.noFreckles) { if (S.look.gems === 'freckles') S.look.gems = 'none'; S.noFreckles = 1; changed = true; }
+    if (!S.tealHall) { if (S.look.bg === 'palace') S.look.bg = 'tealhall'; S.tealHall = 1; changed = true; }
+    return changed;
+  }
 });
