@@ -170,6 +170,7 @@ function drawAcorn(c) {
 }
 
 return {
+  home: '../frankie/', homeLabel: "Frankie's games", homePic: '../frankie-beauty-room/icon.png',
   saveKey: 'babyFoxRunner.v1',
   saveDefaults: { owned: ['h0', 's0'], hat: 'h0', scarf: 's0' },
   text: { title: 'Run, Baby Fox, Run!', waiting: 'The fox is waiting for you.', firstInfo: 'Collect berries to dress up the fox!' },

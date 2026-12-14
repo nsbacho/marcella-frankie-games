@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Marcella &amp; Frankie's Games</title>
-<meta name="claude:search" content="A home page that lists a family's collection of kids' games for iPad. Big colorful game cards open each game. Opens full screen as a home screen app.">
+<meta name="claude:search" content="The first screen of a family's iPad games app: asks who is playing, Marcella or Frankie, with a big picture of each. Opens full screen as a home screen app.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Our Games">
@@ -14,85 +14,23 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<style>
-/* VOICE: cheerful and simple, for kids who read well
-IDEA: a toy shelf at night, each game a glowing box you pick up
-PICTURE: big game cards with their own art, on a starry sky
-COLOUR and TYPE: night indigo ground, warm gold stars, each card in its game's colours; Fredoka
-LAYOUT: title on top, cards in a grid that wraps; one column on phones */
-:root{color-scheme:dark;--bg:#2b2a6e;--ink:#fff;--gold:#ffd36b}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
-body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(circle at 20% 0,#4b3f9c 0,transparent 55%),radial-gradient(circle at 100% 100%,#6a3f8f 0,transparent 50%),var(--bg);color:var(--ink);font:500 18px/1.35 Fredoka,'Trebuchet MS',system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
-#sky{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
-header{width:100%;max-width:1100px;margin:0 auto 20px;display:flex;align-items:center;gap:16px;flex:none}
-header svg{width:60px;height:60px;flex:none}
-h1{margin:0;font:700 clamp(30px,4.6vw,50px)/1.05 Fredoka,sans-serif;text-wrap:balance}
-header p{margin:4px 0 0;color:#d6d0ff;font-size:19px}
-.wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.grid{width:100%;max-width:1100px;height:100%;max-height:440px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:20px}
-.card{display:flex;flex-direction:column;min-height:0;border-radius:28px;overflow:hidden;text-decoration:none;color:#4a1d4f;background:#fff8fc;box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .15s}
-.card:active{transform:translateY(4px) scale(.99);box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.card:focus-visible{outline:5px solid var(--gold);outline-offset:4px}
-.card img{display:block;flex:1;min-height:0;width:100%;object-fit:cover;object-position:50% 30%;background:#e9d8f7}
-.card h2{margin:0;padding:12px 14px 16px;font:600 clamp(17px,2vw,23px)/1.15 Fredoka,sans-serif;color:#7b3d8f;text-align:center;text-wrap:balance;flex:none}
-.soon{border:4px dashed rgba(255,255,255,.45);background:transparent;color:#fff;box-shadow:none;align-items:center;justify-content:center}
-.soon h2{color:#d6d0ff}
-@media (orientation:portrait){.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));max-height:none;max-width:700px}}
-@media (prefers-reduced-motion:reduce){.card{transition:none}}
-#loading{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;background:var(--lbg);color:var(--lfg);font:600 clamp(22px,3.4vw,32px)/1.2 Fredoka,'Trebuchet MS',system-ui,sans-serif;text-align:center;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s;-webkit-user-select:none;user-select:none}
-#loading.on{opacity:1;visibility:visible;transition:opacity .12s}
-#loading img{width:min(30vmin,200px);aspect-ratio:3/4;object-fit:cover;object-position:50% 30%;border-radius:26px;background:rgba(255,255,255,.35);box-shadow:0 8px 0 rgba(0,0,0,.18);animation:ldBob .8s ease-in-out infinite alternate}
-#loading p{margin:0;max-width:90vw;text-wrap:balance}
-#loading .ldDots{display:flex;gap:14px}
-#loading .ldDots i{width:18px;height:18px;border-radius:50%;background:var(--lac);animation:ldHop .9s ease-in-out infinite}
-#loading .ldDots i:nth-child(2){animation-delay:.15s}#loading .ldDots i:nth-child(3){animation-delay:.3s}
-@keyframes ldBob{from{transform:translateY(6px) rotate(-2deg)}to{transform:translateY(-10px) rotate(2deg)}}
-@keyframes ldHop{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-16px);opacity:1}}
-@media (prefers-reduced-motion:reduce){#loading img,#loading .ldDots i{animation:none}}
-</style>
+<link rel="stylesheet" href="home.css">
 </head>
-<body>
-<div id="loading" class="" role="status" aria-live="polite" style="--lbg:#2b2a6e;--lfg:#fff;--lac:#ffd36b"><img src="apple-touch-icon.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
-<script>
-// Loading screen: shows the moment a link to another page is tapped, and while this page starts up.
-(function(){
-var L=document.getElementById('loading'),img=L.querySelector('img'),txt=L.querySelector('p'),t;
-function hide(){L.classList.remove('on');clearTimeout(t)}
-window.ldShow=function(msg,pic){if(pic)img.src=pic;txt.textContent=msg;L.classList.add('on');clearTimeout(t);t=setTimeout(hide,15000)};
-document.addEventListener('click',function(e){
-  var a=e.target.closest&&e.target.closest('a[href]');
-  if(!a||e.defaultPrevented||a.target||e.metaKey||e.ctrlKey||e.shiftKey)return;
-  var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname)return;
-  var o=a.getAttribute('data-loading');ldShow(o||'Back to all games…',a.getAttribute('data-loading-pic')||null);
-});
-// Coming back with the Back gesture shows the saved page: take the loading screen off it.
-window.addEventListener('pageshow',function(e){if(e.persisted)hide()});
-// Buttons look pressed the moment a finger touches them (iPad needs this line for that).
-document.addEventListener('touchstart',function(){},{passive:true});
-})();
-</script>
+<body class="who">
+<div id="loading" role="status" aria-live="polite" style="--lbg:#2b2a6e;--lfg:#fff;--lac:#ffd36b"><img src="apple-touch-icon.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
+<script src="home.js" data-root=""></script>
 <svg id="sky" aria-hidden="true"></svg>
 <header>
   <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l8 17 18 2-13 13 4 19-17-9-17 9 4-19L6 23l18-2Z" fill="#ffd36b" stroke="#f2a93b" stroke-width="2" stroke-linejoin="round"/><circle cx="25" cy="32" r="3" fill="#4a1d4f"/><circle cx="39" cy="32" r="3" fill="#4a1d4f"/><path d="M26 40q6 5 12 0" stroke="#4a1d4f" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
-  <div><h1>Marcella &amp; Frankie's Games</h1><p>Pick a game to play!</p></div>
+  <div><h1>Who's playing?</h1><p>Tap your picture!</p></div>
 </header>
-<div class="wrap"><main class="grid" id="games"></main></div>
+<div class="wrap"><main class="grid" id="cards"></main></div>
 <script>
-{
-// To add a game: put it in its own folder and add one line here.
-const GAMES=[
- {href:'beauty-room/',img:'beauty-room/icon.png',name:"Marcella's Secret Beauty Room",about:'Dress up a princess with gowns, hairstyles, sparkly makeup and a pet friend.'},
- {href:'frankie-beauty-room/',img:'frankie-beauty-room/icon.png',name:"Frankie's Secret Beauty Room",about:'Dress up a princess with braids, snowflake outfits, sparkly makeup and a pet friend.'},
- {href:'deeters-runner/',img:'deeters-runner/icon.png',name:"Run, Deeters, Run!",about:'Help Deeters the fluffy unicorn jump over logs and puddles, collect stars, and try on hats and scarves.'},
- {href:'fox-runner/',img:'fox-runner/icon.png',name:"Run, Baby Fox, Run!",about:'Tap to jump over logs and puddles, collect berries, and dress the fox in hats and scarves.'}
-];
-const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.getElementById('games').innerHTML=GAMES.map(g=>`<a class="card" href="${esc(g.href)}" data-loading="Opening ${esc(g.name)}…" data-loading-pic="${esc(g.img)}"><img src="${esc(g.img)}" alt=""><h2>${esc(g.name)}</h2></a>`).join('')+'<div class="card soon"><h2>Coming soon!</h2></div>'.repeat(Math.max(0,4-GAMES.length));
-let st='',s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<70;i++)st+=`<circle cx="${(r()*100).toFixed(1)}%" cy="${(r()*100).toFixed(1)}%" r="${(0.6+r()*1.8).toFixed(1)}" fill="#fff" opacity="${(0.3+r()*0.6).toFixed(2)}"/>`;
-document.getElementById('sky').innerHTML=st;
-try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
-}
+// Each kid's page lists her games. To add a game, add it to that kid's page (marcella/ or frankie/).
+Home.show([
+ {href:'marcella/',img:'beauty-room/icon.png',name:'Marcella',cls:'marcella',loading:"Hi Marcella!"},
+ {href:'frankie/',img:'frankie-beauty-room/icon.png',name:'Frankie',cls:'frankie',loading:"Hi Frankie!"}
+]);
 </script>
 </body>
 </html>

@@ -1,6 +1,12 @@
 # Marcella & Frankie's Games
 
-A collection of kids' games made for iPad, hosted with GitHub Pages. The home page lists every game, and the whole collection installs as one home screen app.
+A collection of kids' games made for iPad, hosted with GitHub Pages. The first screen asks who is playing. Tapping Marcella or Frankie opens that kid's own page with her games, and the back arrow there returns to the chooser. The whole collection installs as one home screen app.
+
+- `index.html`: **Who's playing?** with a big picture of each kid.
+- `marcella/`: Marcella's Secret Beauty Room and Run, Deeters, Run!
+- `frankie/`: Frankie's Secret Beauty Room and Run, Baby Fox, Run!
+
+All three pages share `home.css` and `home.js`. The house button inside each game goes back to that kid's page (set by `home` in the game's `theme.js`).
 
 ## Games
 - [Marcella's Secret Beauty Room](beauty-room/): princess dress-up with gowns, hair, makeup and pets.
@@ -16,7 +22,7 @@ A collection of kids' games made for iPad, hosted with GitHub Pages. The home pa
 
 ## Adding a new game
 1. Put the game in its own folder, like `my-game/index.html`, with an `icon.png`.
-2. Add one line for it to the `GAMES` list in the top-level `index.html`.
+2. Add one line for it to the list in `marcella/index.html` or `frankie/index.html` (or both), and set `home` in its theme to that kid's page.
 3. Add its files to the `CORE` list in `sw.js` and bump the `CACHE` name so iPads pick it up.
 
 ## Runner games

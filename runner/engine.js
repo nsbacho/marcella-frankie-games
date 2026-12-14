@@ -711,6 +711,8 @@ requestAnimationFrame(loop);
 function buildPage() {
   const root = document.documentElement.style;
   for (const [k, v] of Object.entries({ ink: C.ink, accent: C.accent, deep: C.deep, cream: C.cream, berry: C.price, sky: C.sky, sh: C.sh, tab: C.tab, worn: C.worn })) root.setProperty('--' + k, v);
+  // T.home is the kid's own page that the house buttons go back to.
+  const HOME = `href="${T.home || '../'}" data-loading="Back to ${T.homeLabel || 'all games'}…" data-loading-pic="${T.homePic || '../apple-touch-icon.png'}"`;
   const home = `<svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="${C.ink}"/></svg>`;
   const W = T.wardrobe, tx = T.text;
   document.body.insertAdjacentHTML('afterbegin', `<div id="game">
@@ -723,7 +725,7 @@ function buildPage() {
       <div class="pill" id="dist">0 m</div>
     </div>
     <div class="btns">
-      <a class="icon" id="allGames" href="../" aria-label="All games">${home}</a>
+      <a class="icon" id="allGames" ${HOME} aria-label="Home">${home}</a>
       <button class="icon" id="fsBtn" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="${C.ink}" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button class="icon" id="muteBtn" aria-label="Sound on or off"></button>
       <button class="icon" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="${C.ink}"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg></button>
@@ -786,7 +788,7 @@ function buildPage() {
   </section>
 
   <div id="rotate">
-    <a class="icon" href="../" aria-label="All games">${home}</a>
+    <a class="icon" ${HOME} aria-label="Home">${home}</a>
     <svg viewBox="0 0 100 100" fill="none" stroke="${C.deep}" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="${C.cream}"/><circle cx="50" cy="78" r="3" fill="${C.deep}"/></svg>
     Turn the iPad sideways to play
   </div>

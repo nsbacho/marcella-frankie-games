@@ -1,6 +1,7 @@
 // Theme for Frankie's Secret Beauty Room. The game itself lives in ../beauty/engine.js.
 // Frankie starts in two chestnut braids and her snowflake top with a layered purple skirt over pink pants.
 BeautyRoom.start({
+  home: '../frankie/', homeLabel: "Frankie's games", homePic: '../frankie-beauty-room/icon.png',
   name: "Frankie's Secret Beauty Room",
   saveKey: 'fsbr-v1',
   face: 'young',
