@@ -17,30 +17,30 @@
 <link rel="stylesheet" href="home.css">
 <link rel="preload" as="image" href="title/title.jpg">
 <style>
-/* Title screen: the sisters' picture for 3 seconds when the app opens, then "Who's playing?".
+/* Title screen: the sisters' picture when the app opens, with "Tap to start". A tap goes to "Who's playing?".
    The whole picture shows, with a soft blurred copy filling the edges on wide or tall screens. */
 #title{position:fixed;inset:0;z-index:2147483646;overflow:hidden;background:#3b3a86;transition:opacity .5s}
 #title.off{opacity:0;pointer-events:none}
 #title img{position:absolute;inset:0;width:100%;height:100%}
 #title .fill{object-fit:cover;filter:blur(28px) brightness(.85);transform:scale(1.15)}
 #title .pic{object-fit:contain}
+#title .tap{position:absolute;left:50%;bottom:max(28px,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);margin:0;padding:14px 34px;border:4px solid #fff;border-radius:999px;background:#7b3d8f;color:#fff;font:700 clamp(24px,4vw,36px)/1 Fredoka,'Trebuchet MS',system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 0 rgba(0,0,0,.25),0 0 26px rgba(255,255,255,.55);cursor:pointer;animation:tapPulse 1.4s ease-in-out infinite}
+@keyframes tapPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.07)}}
+@media (max-height:500px){#title .tap{bottom:max(14px,env(safe-area-inset-bottom));padding:10px 26px;font-size:22px}}
 .seen #title{display:none}
-@media (prefers-reduced-motion:reduce){#title{transition:none}}
+@media (prefers-reduced-motion:reduce){#title{transition:none}#title .tap{animation:none}}
 </style>
 <script>try{if(sessionStorage.getItem('titleSeen'))document.documentElement.classList.add('seen')}catch(e){}</script>
 </head>
 <body class="who">
-<div id="title" aria-label="Marcella and Frankie in the ice castle"><img class="fill" src="title/title.jpg" alt=""><img class="pic" src="title/title.jpg" alt=""></div>
+<div id="title" aria-label="Marcella and Frankie in the ice castle"><img class="fill" src="title/title.jpg" alt=""><img class="pic" src="title/title.jpg" alt=""><button class="tap" type="button">Tap to start</button></div>
 <script>
-// Show the title for 3 seconds once each time the app opens (not when coming back from a kid's page).
-// A tap skips it.
+// Show the title once each time the app opens (not when coming back from a kid's page).
+// It stays until someone taps anywhere on it.
 (function(){
   var T=document.getElementById('title');if(document.documentElement.classList.contains('seen'))return;
-  try{sessionStorage.setItem('titleSeen','1')}catch(e){}
-  var pic=T.querySelector('.pic'),done=false,timer;
-  function hide(){if(done)return;done=true;clearTimeout(timer);T.classList.add('off');setTimeout(function(){T.style.display='none'},600)}
-  function start(){clearTimeout(timer);timer=setTimeout(hide,3000)}
-  if(pic.complete)start();else{pic.addEventListener('load',start);pic.addEventListener('error',hide);timer=setTimeout(hide,4000)}
+  var done=false;
+  function hide(){if(done)return;done=true;try{sessionStorage.setItem('titleSeen','1')}catch(e){}T.classList.add('off');setTimeout(function(){T.style.display='none'},600)}
   T.addEventListener('click',hide);
 })();
 </script>
