@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="home.css">
 <link rel="preload" as="image" href="title/title.jpg">
 <style>
-/* Title screen: the sisters' picture for 2 seconds when the app opens, then "Who's playing?".
+/* Title screen: the sisters' picture for 3 seconds when the app opens, then "Who's playing?".
    The whole picture shows, with a soft blurred copy filling the edges on wide or tall screens. */
 #title{position:fixed;inset:0;z-index:2147483646;overflow:hidden;background:#3b3a86;transition:opacity .5s}
 #title.off{opacity:0;pointer-events:none}
@@ -32,14 +32,14 @@
 <body class="who">
 <div id="title" aria-label="Marcella and Frankie in the ice castle"><img class="fill" src="title/title.jpg" alt=""><img class="pic" src="title/title.jpg" alt=""></div>
 <script>
-// Show the title for 2 seconds once each time the app opens (not when coming back from a kid's page).
+// Show the title for 3 seconds once each time the app opens (not when coming back from a kid's page).
 // A tap skips it.
 (function(){
   var T=document.getElementById('title');if(document.documentElement.classList.contains('seen'))return;
   try{sessionStorage.setItem('titleSeen','1')}catch(e){}
   var pic=T.querySelector('.pic'),done=false,timer;
   function hide(){if(done)return;done=true;clearTimeout(timer);T.classList.add('off');setTimeout(function(){T.style.display='none'},600)}
-  function start(){clearTimeout(timer);timer=setTimeout(hide,2000)}
+  function start(){clearTimeout(timer);timer=setTimeout(hide,3000)}
   if(pic.complete)start();else{pic.addEventListener('load',start);pic.addEventListener('error',hide);timer=setTimeout(hide,4000)}
   T.addEventListener('click',hide);
 })();
