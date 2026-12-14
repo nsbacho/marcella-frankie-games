@@ -1,0 +1,50 @@
+/* VOICE: cheerful and simple, for kids who read well
+IDEA: a toy shelf at night, each game a glowing box you pick up
+PICTURE: big game cards with their own art, on a starry sky
+COLOUR and TYPE: night indigo ground, warm gold stars, each card in its game's colours; Fredoka
+LAYOUT: title on top, cards in a grid that wraps; one column on phones */
+:root{color-scheme:dark;--bg:#2b2a6e;--ink:#fff;--gold:#ffd36b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(circle at 20% 0,#4b3f9c 0,transparent 55%),radial-gradient(circle at 100% 100%,#6a3f8f 0,transparent 50%),var(--bg);color:var(--ink);font:500 18px/1.35 Fredoka,'Trebuchet MS',system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+#sky{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
+header{width:100%;max-width:1100px;margin:0 auto 20px;display:flex;align-items:center;gap:16px;flex:none}
+header svg{width:60px;height:60px;flex:none}
+h1{margin:0;font:700 clamp(30px,4.6vw,50px)/1.05 Fredoka,sans-serif;text-wrap:balance}
+header p{margin:4px 0 0;color:#d6d0ff;font-size:19px}
+.wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.grid{width:100%;max-width:1100px;height:100%;max-height:440px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:20px}
+.card{display:flex;flex-direction:column;min-height:0;border-radius:28px;overflow:hidden;text-decoration:none;color:#4a1d4f;background:#fff8fc;box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .15s}
+.card:active{transform:translateY(4px) scale(.99);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.card:focus-visible{outline:5px solid var(--gold);outline-offset:4px}
+.card img{display:block;flex:1;min-height:0;width:100%;object-fit:cover;object-position:50% 30%;background:#e9d8f7}
+.card h2{margin:0;padding:12px 14px 16px;font:600 clamp(17px,2vw,23px)/1.15 Fredoka,sans-serif;color:#7b3d8f;text-align:center;text-wrap:balance;flex:none}
+.soon{border:4px dashed rgba(255,255,255,.45);background:transparent;color:#fff;box-shadow:none;align-items:center;justify-content:center}
+.soon h2{color:#d6d0ff}
+@media (orientation:portrait){.grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));max-height:none;max-width:700px}}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+#loading{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;background:var(--lbg);color:var(--lfg);font:600 clamp(22px,3.4vw,32px)/1.2 Fredoka,'Trebuchet MS',system-ui,sans-serif;text-align:center;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s;-webkit-user-select:none;user-select:none}
+#loading.on{opacity:1;visibility:visible;transition:opacity .12s}
+#loading img{width:min(30vmin,200px);aspect-ratio:3/4;object-fit:cover;object-position:50% 30%;border-radius:26px;background:rgba(255,255,255,.35);box-shadow:0 8px 0 rgba(0,0,0,.18);animation:ldBob .8s ease-in-out infinite alternate}
+#loading p{margin:0;max-width:90vw;text-wrap:balance}
+#loading .ldDots{display:flex;gap:14px}
+#loading .ldDots i{width:18px;height:18px;border-radius:50%;background:var(--lac);animation:ldHop .9s ease-in-out infinite}
+#loading .ldDots i:nth-child(2){animation-delay:.15s}#loading .ldDots i:nth-child(3){animation-delay:.3s}
+@keyframes ldBob{from{transform:translateY(6px) rotate(-2deg)}to{transform:translateY(-10px) rotate(2deg)}}
+@keyframes ldHop{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-16px);opacity:1}}
+@media (prefers-reduced-motion:reduce){#loading img,#loading .ldDots i{animation:none}}
+/* Who's playing (top page): two big portrait cards, one per kid */
+.who .grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;max-height:560px}
+.who .card h2{font-size:clamp(26px,3.4vw,38px);padding:14px 14px 18px}
+.who .card.marcella{background:#fff4fb}.who .card.marcella h2{color:#a0367a}
+.who .card.frankie{background:#f1f4ff}.who .card.frankie h2{color:#3c4fa8}
+/* A kid's own page: back button, her face, and her two games */
+.kid .grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;max-height:520px}
+.back{flex:none;display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:#fff8fc;box-shadow:0 5px 0 rgba(0,0,0,.25);text-decoration:none;transition:transform .15s}
+.back:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.back:focus-visible{outline:5px solid var(--gold);outline-offset:4px}
+.back svg{width:34px;height:34px}
+header img.face{width:72px;height:72px;flex:none;border-radius:50%;object-fit:cover;object-position:50% 38%;border:4px solid var(--gold);background:#e9d8f7}
+@media (orientation:portrait){.who .grid,.kid .grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);max-width:700px;max-height:640px}}
+@media (orientation:portrait) and (max-width:520px){.who .grid,.kid .grid{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.back{transition:none}}

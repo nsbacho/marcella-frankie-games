@@ -245,6 +245,7 @@ function drawHorseshoe(c) {
 }
 
 return {
+  home: '../marcella/', homeLabel: "Marcella's games", homePic: '../beauty-room/icon.png',
   saveKey: 'runDeetersRun.v1',
   saveDefaults: { owned: ['h0', 's0'], hat: 'h0', scarf: 's0' },
   text: { title: 'Run, Deeters, Run!', waiting: 'Deeters is waiting for you.', firstInfo: 'Collect stars to dress up Deeters!' },

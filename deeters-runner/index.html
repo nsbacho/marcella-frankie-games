@@ -38,7 +38,7 @@ document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('a[href]');
   if(!a||e.defaultPrevented||a.target||e.metaKey||e.ctrlKey||e.shiftKey)return;
   var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname)return;
-  var o=a.getAttribute('data-loading');ldShow(o||'Back to all games…',a.getAttribute('data-loading-pic')||'../apple-touch-icon.png');
+  var o=a.getAttribute('data-loading');ldShow(o||'Getting ready…',a.getAttribute('data-loading-pic')||'../apple-touch-icon.png');
 });
 // Coming back with the Back gesture shows the saved page: take the loading screen off it.
 window.addEventListener('pageshow',function(e){if(e.persisted)hide()});

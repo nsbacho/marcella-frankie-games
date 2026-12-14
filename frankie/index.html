@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Frankie's Games</title>
+<meta name="claude:search" content="Frankie's page in a family's iPad games app: big cards open her beauty room dress-up game and her running game, and a back button returns to the who's playing screen.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Our Games">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2b2a6e">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../home.css">
+</head>
+<body class="kid">
+<div id="loading" role="status" aria-live="polite" style="--lbg:#2b2a6e;--lfg:#fff;--lac:#ffd36b"><img src="../apple-touch-icon.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
+<script src="../home.js" data-root="../"></script>
+<svg id="sky" aria-hidden="true"></svg>
+<header>
+  <a class="back" href="../" aria-label="Who's playing?" data-loading="Who's playing?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#7b3d8f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <img class="face" src="../frankie-beauty-room/icon.png" alt="">
+  <div><h1>Frankie's Games</h1><p>Pick a game to play!</p></div>
+</header>
+<div class="wrap"><main class="grid" id="cards"></main></div>
+<script>
+// To add a game for Frankie: put it in its own folder and add one line here.
+Home.show([
+ {href:'../frankie-beauty-room/',img:'../frankie-beauty-room/icon.png',name:"Frankie's Secret Beauty Room"},
+ {href:'../fox-runner/',img:'../fox-runner/icon.png',name:"Run, Baby Fox, Run!"}
+]);
+</script>
+</body>
+</html>

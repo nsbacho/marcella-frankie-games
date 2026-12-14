@@ -2,8 +2,10 @@
 // The theme calls BeautyRoom.start({name, saveKey, welcome, look}): name shows in the titles, saveKey keeps
 // each game's crowns, portraits and password separate on the iPad, and look sets the starting outfit.
 window.BeautyRoom={start(T){
+// T.home is the kid's own page that the house buttons go back to.
+const HOME=`href="${T.home||'../'}" data-loading="Back to ${T.homeLabel||'all games'}…" data-loading-pic="${T.homePic||'../apple-touch-icon.png'}"`;
 document.body.insertAdjacentHTML('afterbegin',`<div id="door">
-  <a class="ib doorHome" href="../" aria-label="All games"><svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#7b3d8f"/></svg></a>
+  <a class="ib doorHome" ${HOME} aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#7b3d8f"/></svg></a>
   <svg class="big" id="doorArt" viewBox="0 0 400 500" aria-hidden="true"></svg>
   <div class="dpanel" id="dpanel">
     <h1>${T.name}</h1>
@@ -16,7 +18,7 @@ document.body.insertAdjacentHTML('afterbegin',`<div id="door">
 <div id="app">
   <header>
     <h1>${T.name}</h1>
-    <a class="ib" id="homeBtn" href="../" aria-label="All games"><svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#7b3d8f"/></svg></a>
+    <a class="ib" id="homeBtn" ${HOME} aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#7b3d8f"/></svg></a>
     <button class="pill" id="crowns" aria-label="Crowns"></button>
     <button class="ib" id="mute" aria-label="Sound on or off"></button>
     <button class="ib" id="lockBtn" aria-label="Close the castle door"></button>
