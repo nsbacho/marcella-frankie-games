@@ -7,15 +7,19 @@ const HATS = [
   { id: 'h4', name: 'Bobble hat', cost: 80 }, { id: 'h5', name: 'Star wizard', cost: 150 },
   { id: 'h6', name: 'Golden crown', cost: 250 }];
 const SCARVES = [
-  { id: 's0', name: 'No scarf', cost: 0 }, { id: 's1', name: 'Red scarf', cost: 10 },
+  { id: 's0', name: 'Sage bow', cost: 0 }, { id: 'sn', name: 'No scarf', cost: 0 }, { id: 's1', name: 'Red scarf', cost: 10 },
   { id: 's2', name: 'Blue stripes', cost: 35 }, { id: 's3', name: 'Leafy green', cost: 60 },
   { id: 's4', name: 'Rainbow', cost: 120 }];
 
 // ---------- fox drawing ----------
-const ORANGE = '#f2873a', ORANGE_D = '#d96f25', CREAM = '#fff3e3', BROWN = '#5a3426', PINK = '#ffa5b5';
-function leg(c, x, y, a, dark) {
+// Drawn to look like the real Baby Fox stuffed animal: bright orange plush, white muzzle, cheeks and chest,
+// big ears with pale pink insides, small black eyes and nose, orange legs with white paws,
+// a fluffy tail with a big white tip, and its own sage-green scarf tied in a bow.
+const ORANGE = '#f26b21', ORANGE_D = '#d9561a', WHITE = '#fffaf6', PAW = '#f3ece6', EAR_IN = '#f8dcd8', INK = '#1f1512';
+function leg(c, x, y, a, far) {
   c.save(); c.translate(x, y); c.rotate(a);
-  c.fillStyle = dark ? '#3e2219' : BROWN; rr(c, -4.5, -2, 9, 19, 4.5); c.fill();
+  c.fillStyle = far ? ORANGE_D : ORANGE; rr(c, -6, -4, 12, 21, 6); c.fill();
+  c.fillStyle = far ? PAW : WHITE; c.beginPath(); c.ellipse(0, 15, 6.4, 4.6, 0, 0, TAU); c.fill();
   c.restore();
 }
 function drawFox(c, x, y, k, o) {
@@ -24,59 +28,86 @@ function drawFox(c, x, y, k, o) {
   if (o.sit) c.translate(0, 4);
   const bob = air || o.sit ? 0 : -Math.abs(Math.sin(rp)) * 4;
   c.translate(0, bob);
-  // tail
-  c.save(); c.translate(-24, -32);
-  c.rotate(-0.35 + Math.sin(t * 7) * 0.14 + (air ? -0.25 : 0) + (o.sit ? 0.5 : 0));
+  // tail: fluffy, with a big white tip
+  c.save(); c.translate(-24, -30);
+  c.rotate(-0.3 + Math.sin(t * 7) * 0.14 + (air ? -0.25 : 0) + (o.sit ? 0.5 : 0));
   c.fillStyle = ORANGE; c.beginPath();
-  c.moveTo(2, -6); c.bezierCurveTo(-18, -22, -50, -20, -54, -4); c.bezierCurveTo(-46, 8, -14, 12, 2, 6); c.closePath(); c.fill();
-  c.fillStyle = CREAM; c.beginPath();
-  c.moveTo(-40, -15); c.bezierCurveTo(-48, -14, -56, -8, -54, -4); c.bezierCurveTo(-52, 2, -46, 5, -38, 5); c.bezierCurveTo(-42, -2, -42, -10, -40, -15); c.fill();
+  c.moveTo(4, -9); c.bezierCurveTo(-16, -24, -46, -22, -56, -6); c.bezierCurveTo(-48, 10, -14, 14, 4, 8); c.closePath(); c.fill();
+  c.fillStyle = WHITE; c.beginPath();
+  c.moveTo(-34, -19); c.bezierCurveTo(-46, -18, -58, -10, -56, -6); c.bezierCurveTo(-54, 2, -44, 8, -32, 8);
+  c.bezierCurveTo(-38, 0, -38, -10, -34, -19); c.fill();
   c.restore();
-  // scarf tail (behind body)
-  if (o.scarf && o.scarf !== 's0') scarfTail(c, o.scarf, t);
+  // scarf ends (behind the body) for the bought scarves
+  if (o.scarf && o.scarf !== 's0' && o.scarf !== 'sn') scarfTail(c, o.scarf, t);
   // far legs
-  const a = air ? 0 : Math.sin(rp) * 0.75;
+  const a = air ? 0 : Math.sin(rp) * 0.7;
   if (o.sit) { leg(c, -12, -14, -1.3, 1); leg(c, 16, -14, 0, 1); }
   else { leg(c, -16, -18, air ? 0.9 : -a, 1); leg(c, 14, -18, air ? -0.7 : a, 1); }
   // body
-  c.fillStyle = ORANGE; c.beginPath(); c.ellipse(0, -30, 30, 19, 0, 0, TAU); c.fill();
-  c.fillStyle = ORANGE_D; c.beginPath(); c.ellipse(-6, -42, 18, 5, 0.1, 0, TAU); c.globalAlpha = 0.35; c.fill(); c.globalAlpha = 1;
-  c.fillStyle = CREAM; c.beginPath(); c.ellipse(10, -21, 17, 9, 0, 0, TAU); c.fill();
+  c.fillStyle = ORANGE; c.beginPath(); c.ellipse(0, -30, 31, 20, 0, 0, TAU); c.fill();
+  c.fillStyle = ORANGE_D; c.globalAlpha = 0.25; c.beginPath(); c.ellipse(-6, -43, 18, 5, 0.1, 0, TAU); c.fill(); c.globalAlpha = 1;
+  // white chest
+  c.fillStyle = WHITE; c.beginPath(); c.ellipse(17, -27, 11, 13, -0.3, 0, TAU); c.fill();
   // near legs
   if (o.sit) { leg(c, -6, -12, -1.4, 0); leg(c, 22, -14, 0, 0); }
   else { leg(c, -10, -16, air ? 1.0 : a, 0); leg(c, 20, -16, air ? -0.8 : -a, 0); }
   // head
-  c.save(); c.translate(24, -52); c.rotate(air ? -0.08 : Math.sin(rp * 2) * 0.03);
-  // ears
-  const ear = (ax, ay, bx, by, cx2, cy2, ix) => {
-    c.fillStyle = ORANGE; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineTo(cx2, cy2); c.closePath(); c.fill();
-    c.fillStyle = BROWN; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + (ax - bx) * 0.3, by + (ay - by) * 0.3); c.lineTo(bx + (cx2 - bx) * 0.3, by + (cy2 - by) * 0.3); c.closePath(); c.fill();
-    c.fillStyle = PINK; c.beginPath(); c.moveTo(ax + ix, ay - 2); c.lineTo(bx + (ax - bx) * 0.25 + 2, by + 9); c.lineTo(cx2 - ix, cy2 - 3); c.closePath(); c.fill();
+  c.save(); c.translate(25, -54); c.rotate(air ? -0.08 : Math.sin(rp * 2) * 0.03); c.scale(1.1, 1.1);
+  // big upright ears with pale pink insides
+  const ear = (bx, tx, ty, w, rot) => {
+    c.save(); c.translate(bx, -10); c.rotate(rot);
+    c.fillStyle = ORANGE; c.beginPath(); c.moveTo(-w, 4); c.quadraticCurveTo(-w * 0.7, ty * 0.6, tx, ty); c.quadraticCurveTo(w * 0.9, ty * 0.55, w, 4); c.closePath(); c.fill();
+    c.fillStyle = EAR_IN; c.beginPath(); c.moveTo(-w * 0.55, 2); c.quadraticCurveTo(-w * 0.4, ty * 0.55, tx * 0.8, ty * 0.78); c.quadraticCurveTo(w * 0.5, ty * 0.5, w * 0.55, 2); c.closePath(); c.fill();
+    c.restore();
   };
-  ear(-16, -8, -12, -36, 0, -16, 4);
-  ear(-2, -17, 10, -40, 15, -12, 4);
-  c.fillStyle = ORANGE; c.beginPath(); c.arc(0, 0, 20, 0, TAU); c.fill();
-  c.fillStyle = CREAM; c.beginPath(); c.ellipse(7, 9, 15, 9, -0.1, 0, TAU); c.fill();
-  c.beginPath(); c.ellipse(17, 5, 11, 7.5, 0, 0, TAU); c.fill();
-  c.fillStyle = '#2b1a14'; c.beginPath(); c.arc(26.5, 2.5, 4, 0, TAU); c.fill();
-  c.fillStyle = '#fff'; c.beginPath(); c.arc(25.5, 1.3, 1.3, 0, TAU); c.fill();
-  // eye
-  c.strokeStyle = '#2b1a14'; c.fillStyle = '#2b1a14'; c.lineWidth = 2.6; c.lineCap = 'round';
+  ear(-11, -2, -28, 9, -0.3);
+  ear(5, 1, -30, 9.5, 0.12);
+  c.fillStyle = ORANGE; c.beginPath(); c.arc(0, 0, 21, 0, TAU); c.fill();
+  // white muzzle and cheek
+  c.fillStyle = WHITE; c.beginPath();
+  c.ellipse(6, 10, 16, 10, -0.05, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(18, 6, 12, 7.5, -0.08, 0, TAU); c.fill();
+  // small black triangle nose
+  c.fillStyle = INK; c.beginPath(); c.moveTo(25, 0.5); c.quadraticCurveTo(31, 0.5, 31, 3); c.quadraticCurveTo(30, 6.5, 27, 7); c.quadraticCurveTo(24.5, 4, 25, 0.5); c.fill();
+  c.fillStyle = '#fff'; c.globalAlpha = 0.6; c.beginPath(); c.arc(27.5, 2.2, 0.9, 0, TAU); c.fill(); c.globalAlpha = 1;
+  // small black eye
+  c.strokeStyle = INK; c.fillStyle = INK; c.lineWidth = 2.2; c.lineCap = 'round';
   if (face === 'ouch') {
-    c.beginPath(); c.moveTo(4, -9); c.lineTo(9, -5); c.lineTo(4, -1); c.stroke();
-  } else if (face === 'sleep' || (o.blink)) {
-    c.beginPath(); c.arc(7, -5, 4, 0.2, Math.PI - 0.2); c.stroke();
+    c.beginPath(); c.moveTo(6, -8); c.lineTo(10, -5); c.lineTo(6, -2); c.stroke();
+  } else if (face === 'sleep' || o.blink) {
+    c.beginPath(); c.arc(9, -5, 3, 0.25, Math.PI - 0.25); c.stroke();
   } else {
-    c.beginPath(); c.ellipse(7, -5, 4.2, 5.4, 0, 0, TAU); c.fill();
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(8.6, -7, 1.7, 0, TAU); c.fill();
+    c.beginPath(); c.ellipse(9, -5, 2.7, 3.1, 0, 0, TAU); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(9.9, -6.2, 0.9, 0, TAU); c.fill();
   }
-  c.fillStyle = PINK; c.globalAlpha = 0.7; c.beginPath(); c.ellipse(-1, 6, 5, 3.2, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
-  c.strokeStyle = '#7a4a36'; c.lineWidth = 1.8; c.beginPath();
-  if (face === 'ouch') c.arc(19, 15, 3, Math.PI + 0.3, -0.3); else c.arc(18, 9, 3.5, 0.3, Math.PI - 0.6);
+  // little mouth
+  c.strokeStyle = '#6b4a3e'; c.lineWidth = 1.5; c.beginPath();
+  if (face === 'ouch') c.arc(21, 13.5, 2.6, Math.PI + 0.3, -0.3);
+  else { c.moveTo(27, 7); c.lineTo(27, 9.5); c.moveTo(23, 9.5); c.quadraticCurveTo(25, 11.5, 27, 9.5); c.quadraticCurveTo(29, 11.5, 30.5, 9.8); }
   c.stroke();
   if (o.hat && o.hat !== 'h0') drawHat(c, o.hat, t);
   c.restore();
-  if (o.scarf && o.scarf !== 's0') scarfBand(c, o.scarf);
+  if (o.scarf === 's0' || o.scarf === undefined) sageBow(c);
+  else if (o.scarf !== 'sn') scarfBand(c, o.scarf);
+  c.restore();
+}
+// Baby Fox's own scarf: sage green, tied in a bow at the front of the neck.
+function sageBow(c) {
+  // collar: a soft band hugging the neck between head and body
+  c.save(); c.lineCap = 'round';
+  c.strokeStyle = '#a8b39a'; c.lineWidth = 6.5;
+  c.beginPath(); c.moveTo(8, -40); c.quadraticCurveTo(17, -30, 31, -33); c.stroke();
+  c.strokeStyle = '#909c82'; c.lineWidth = 1.2;
+  c.beginPath(); c.moveTo(9, -38); c.quadraticCurveTo(17, -29.5, 30.5, -31.4); c.stroke();
+  c.restore();
+  // small bow at the front
+  c.save(); c.translate(28, -31); c.scale(0.75, 0.75);
+  c.fillStyle = '#a8b39a';
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-9, -9, -11, -2); c.quadraticCurveTo(-9, 4, 0, 0); c.fill();
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(9, -8, 11, -1); c.quadraticCurveTo(9, 5, 0, 0); c.fill();
+  c.beginPath(); c.moveTo(-1, 1); c.lineTo(-5, 11); c.lineTo(-1.5, 10); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(1, 1); c.lineTo(5, 10); c.lineTo(1.5, 10.5); c.closePath(); c.fill();
+  c.fillStyle = '#909c82'; c.beginPath(); c.arc(0, 0.5, 2.6, 0, TAU); c.fill();
   c.restore();
 }
 const SCARF_COLS = { s1: ['#e94b4b', '#c93838'], s2: ['#4a90e2', '#ffffff'], s3: ['#4fb35a', '#3a9a46'], s4: ['#ff6b6b', '#ffb347', '#ffe156', '#6bd36b', '#5ab0ff', '#a685ff'] };
@@ -172,7 +203,7 @@ function drawAcorn(c) {
 return {
   home: '../frankie/', homeLabel: "Frankie's games", homePic: '../frankie-beauty-room/icon.png',
   saveKey: 'babyFoxRunner.v1',
-  saveDefaults: { owned: ['h0', 's0'], hat: 'h0', scarf: 's0' },
+  saveDefaults: { owned: ['h0', 's0', 'sn'], hat: 'h0', scarf: 's0' },
   text: { title: 'Run, Baby Fox, Run!', waiting: 'The fox is waiting for you.', firstInfo: 'Collect berries to dress up the fox!' },
   colors: { ink: '#4a2c1d', accent: '#f2873a', deep: '#c45e1c', cream: '#fff6ea', price: '#d92d63', sky: '#ffd9c2', sh: '74,44,29', tab: '#f3e2cf', worn: '#fff1e2', ground: '#9bdc6c', shadow: 'rgba(40,20,10,.18)' },
   drawHero: drawFox,
