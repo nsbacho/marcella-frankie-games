@@ -188,7 +188,7 @@ const INNER='C136 166 148 132 170 119C184 111 194 109 200 109Z';
 const LOCK={long:TOP+'C108 196 110 260 114 310C116 346 122 372 136 388C144 378 148 352 148 322C148 276 140 236 138 200'+INNER,
 waves:TOP+'C108 192 126 230 114 272C102 312 128 344 118 384C124 396 136 400 144 394C148 370 136 342 144 312C152 280 138 240 138 200'+INNER,
 bob:TOP+'C108 198 110 240 118 262C124 274 140 278 154 270C146 262 140 250 138 236C136 222 138 210 138 200'+INNER,
-braid:TOP+'C110 186 114 214 124 238C128 282 124 350 127 408L155 408C158 350 160 282 156 240C148 222 138 212 138 196'+INNER,
+braid:TOP+'C113 160 114 166 117 171'+INNER,
 pig:TOP+'C96 140 70 196 74 262C76 296 86 318 98 314C104 300 98 270 102 240C106 214 120 196 134 188C136 182 136 176 136 170'+INNER,
 tuck:TOP+'C112 164 116 174 124 180C130 178 134 172 136 164'+INNER};
 const BACK={long:'M200 76C142 76 106 114 104 176C102 250 98 340 106 432C118 446 140 446 156 438C172 448 228 448 244 438C260 446 282 446 294 432C302 340 298 250 296 176C294 114 258 76 200 76Z',
@@ -197,6 +197,18 @@ xl:'M200 76C142 76 104 114 102 176C98 320 96 500 108 652Q200 676 292 652C304 500
 bob:'M200 76C146 76 108 112 106 170C104 220 108 254 120 268L280 268C292 254 296 220 294 170C292 112 254 76 200 76Z',
 dome:'M200 76C146 76 110 112 110 168C110 186 116 198 124 200L276 200C284 198 290 186 290 168C290 112 254 76 200 76Z',
 pony:'M250 104C326 112 346 222 320 306C312 336 290 342 297 304C308 244 300 180 246 156Z'};
+function braidSvg(c,y0,y1,g,d,h,step=9){ // tight 3-strand plait: slanted strands alternate sides; drawn bottom-up so each tucks under the one above
+ const f=v=>(+v).toFixed(1),segs=[];
+ for(let y=y0,i=0;y<=y1-2.2*step;y+=step,i++){
+  const w=31-(y-y0)*.045,sd=i%2?1:-1,X=t=>f(c+sd*t*w),Y=t=>f(y+t*step);
+  const seg=`M${X(.52)} ${Y(0)}C${X(.25)} ${Y(-.2)} ${X(-.05)} ${Y(.6)} ${X(-.2)} ${Y(1.4)}C${X(-.28)} ${Y(1.9)} ${X(-.2)} ${Y(2.35)} ${X(-.05)} ${Y(2.3)}C${X(.15)} ${Y(2.2)} ${X(.38)} ${Y(1.7)} ${X(.52)} ${Y(1.2)}C${X(.62)} ${Y(.8)} ${X(.62)} ${Y(.25)} ${X(.52)} ${Y(0)}Z`;
+  segs.push(`<path d="${seg}" fill="${d}" opacity=".45" transform="translate(0 2)"/><path d="${seg}" fill="${g}" stroke="${d}" stroke-width=".8" stroke-opacity=".6"/>`+
+   `<path d="M${X(.48)} ${Y(.4)}C${X(.28)} ${Y(.35)} ${X(.05)} ${Y(1)} ${X(-.1)} ${Y(1.75)}" stroke="${h}" stroke-width="2.2" fill="none" opacity=".95" stroke-linecap="round"/>`+
+   `<path d="M${X(.52)} ${Y(.95)}C${X(.32)} ${Y(.95)} ${X(.12)} ${Y(1.5)} ${X(.02)} ${Y(2.05)}" stroke="${d}" stroke-width=".9" fill="none" opacity=".45" stroke-linecap="round"/>`+
+   `<path d="M${X(.38)} ${Y(.15)}C${X(.2)} ${Y(.25)} ${X(-.02)} ${Y(.8)} ${X(-.14)} ${Y(1.35)}" stroke="${d}" stroke-width=".8" fill="none" opacity=".3" stroke-linecap="round"/>`);
+ }
+ return segs.reverse().join('');
+}
 function hair(st,c,h){const d=dk(c,.3),g=`url(#hg${c.slice(1)})`,F=(p,f=g)=>`<path d="${p}" fill="${f}"/>`;
  const shine=`<path d="M140 124Q162 94 192 89Q166 106 150 134Z" fill="${h}" opacity=".8"/><path d="M146 122Q166 102 190 96" stroke="#fff" stroke-width="3" opacity=".35" fill="none" stroke-linecap="round"/>`;
  const strand={long:'M126 190C122 240 124 300 132 360',waves:'M126 196C118 240 132 280 124 330',bob:'M124 190C120 220 122 244 128 262'};
@@ -217,7 +229,7 @@ function hair(st,c,h){const d=dk(c,.3),g=`url(#hg${c.slice(1)})`,F=(p,f=g)=>`<pa
  case 'pony':return [F(BACK.dome)+F(BACK.pony)+`<path d="M304 180Q316 240 304 300" stroke="${d}" stroke-width="2.5" fill="none" opacity=".45" stroke-linecap="round"/>`,front('tuck')+`<path d="M244 108Q258 112 268 124" stroke="#ff7fb0" stroke-width="9" stroke-linecap="round" fill="none"/>`];
  case 'bun':return [`<circle cx="200" cy="70" r="32" fill="${g}"/>`+F(BACK.dome),front('tuck')+`<path d="M182 68Q200 48 220 68Q205 82 192 74" stroke="${d}" stroke-width="3" fill="none" opacity=".5" stroke-linecap="round"/><path d="M174 92Q200 82 226 92" stroke="#ff7fb0" stroke-width="7" stroke-linecap="round" fill="none"/>`];
  case 'pigtails':return [F(BACK.dome),front('pig',`<path d="M88 236Q96 272 92 300" stroke="${d}" stroke-width="2.5" fill="none" opacity=".4" stroke-linecap="round"/>`+tie(128,186))];
- case 'braids':{let b=`<path d="M131 250L151 250L152 404L130 404Z" fill="${d}" opacity=".55"/>`;const f=v=>v.toFixed(1);for(let i=0,y=234;y<=386;i++,y+=9.5){const w=33-(y-234)*.045,c=141,sd=i%2?1:-1,X=t=>f(c+sd*t*w),H=19;const lobe=`M${X(-.5)} ${f(y+2)}C${X(-.22)} ${f(y-3)} ${X(.26)} ${f(y+H*.5)} ${X(.12)} ${f(y+H)}C${X(-.16)} ${f(y+H+.5)} ${X(-.58)} ${f(y+H*.5)} ${X(-.5)} ${f(y+2)}Z`;b+=`<path d="${lobe}" fill="${g}" stroke="${d}" stroke-width="1.5" stroke-linejoin="round"/>`+`<path d="M${X(-.4)} ${f(y+3.5)}C${X(-.2)} ${f(y+2)} ${X(.05)} ${f(y+8)} ${X(.08)} ${f(y+12)}" stroke="${h}" stroke-width="1.8" fill="none" opacity=".6" stroke-linecap="round"/>`}b+=`<path d="M131 406C128 424 134 440 141 446C148 440 154 424 151 406Z" fill="${g}" stroke="${d}" stroke-width="1.4"/><path d="M137 412L136 436M141 412V442M145 412L146 436" stroke="${d}" stroke-width="1" opacity=".45" stroke-linecap="round"/><rect x="127" y="400" width="28" height="10" rx="4.5" fill="#ff7fb0"/>`;return [F(BACK.dome),front('braid',b,zigzag)]}
+ case 'braids':{let b=`<path d="M120 158C110 180 114 204 121 222L151 222C152 204 144 180 136 162Z" fill="${g}"/>`+braidSvg(136,208,402,g,d,h);b+=`<path d="M126 406C123 424 129 440 136 446C143 440 149 424 146 406Z" fill="${g}" stroke="${d}" stroke-width="1.4"/><path d="M132 412L131 436M136 412V442M140 412L141 436" stroke="${d}" stroke-width="1" opacity=".45" stroke-linecap="round"/><rect x="122" y="400" width="28" height="10" rx="4.5" fill="#ff7fb0"/>`;return [F(BACK.dome),front('braid','',zigzag),b+mir(b)]}
  case 'curls':{let bk=F(BACK.long),fr='';[[110,176],[102,222],[100,268],[104,314],[102,360],[110,404],[126,438],[160,450],[200,454]].forEach(([x,y])=>bk+=`<circle cx="${x}" cy="${y}" r="21" fill="${g}"/><circle cx="${400-x}" cy="${y}" r="21" fill="${g}"/>`);
   [[118,214],[114,254],[118,294],[122,334],[134,370]].forEach(([x,y])=>fr+=`<circle cx="${x}" cy="${y}" r="15" fill="${g}"/><path d="M${x-7} ${y+2}a7 7 0 0 1 12 -5" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6"/>`);return [bk+neckShade,front('long',fr)]}
  default:return [F(BACK.long)+neckShade,front('long')]}}
@@ -264,7 +276,7 @@ function char(L){const d=find('dress',L.dress),hc=HAIRC[L.hc]||HAIRC.choc,hp=hai
  +bodice(d)
  +ARM+mir(ARM)+nails(L.nails)
  +sleeves(d)+(L.cape!=='none'?capeClasp:'')+neckl(L.neck)
- +`<g transform="${HT}">${EAR}${mir(EAR)}<path d="${FACEP}" fill="url(#skinG)"/>`+face(L)
+ +(hp[2]?`<g transform="${HT}">${hp[2]}</g>`:'')+`<g transform="${HT}">${EAR}${mir(EAR)}<path d="${FACEP}" fill="url(#skinG)"/>`+face(L)
  +hp[1]+accSvg(L.acc)+gemsSvg(L.gems)+'</g>'}
 function pet(L){const [c,c2]=PETCOL[L.petc]||PETCOL.cream,t=L.pet;let s='<ellipse cx="365" cy="680" rx="46" ry="8" fill="#000" opacity=".12"/>';
  if(L.petacc==='wings')s+='<ellipse cx="332" cy="618" rx="20" ry="32" transform="rotate(-28 332 618)" fill="#cdeeff" opacity=".9" stroke="#fff" stroke-width="2"/><ellipse cx="398" cy="618" rx="20" ry="32" transform="rotate(28 398 618)" fill="#cdeeff" opacity=".9" stroke="#fff" stroke-width="2"/>';
