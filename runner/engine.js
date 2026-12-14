@@ -237,8 +237,10 @@ const MEET = { hedgehog: 'Look, a hedgehog!', snail: 'Look, a snail!', turtle: '
 let met = {};
 function zzz(c, x, y, seed) {
   c.fillStyle = '#ffffff'; const zt = (time * 0.8 + seed * 0.01) % 1, z2 = (zt + 0.5) % 1;
-  c.font = '700 20px Fredoka, sans-serif'; c.globalAlpha = 1 - zt; c.fillText('z', x + zt * 14, y - zt * 30);
-  c.font = '700 15px Fredoka, sans-serif'; c.globalAlpha = 1 - z2; c.fillText('z', x - 2 + z2 * 14, y - z2 * 30);
+  // Drawn inside the mirrored animal, so flip each letter back to read the right way round.
+  const z = (px, py) => { c.save(); c.translate(px, py); c.scale(-1, 1); c.fillText('z', 0, 0); c.restore(); };
+  c.font = '700 20px Fredoka, sans-serif'; c.globalAlpha = 1 - zt; z(x + zt * 14, y - zt * 30);
+  c.font = '700 15px Fredoka, sans-serif'; c.globalAlpha = 1 - z2; z(x - 2 + z2 * 14, y - z2 * 30);
   c.globalAlpha = 1;
 }
 const frogHop = e => { const p = (time * 0.75 + hh(Math.floor(e.x), 30)) % 1; return p < 0.4 ? Math.sin(p / 0.4 * Math.PI) * 60 : 0; };
@@ -316,6 +318,8 @@ function drawOb(c, e) {
   c.save();
   if (e.sq > 0) { const q = Math.sin(e.sq * Math.PI) * 0.3; c.translate(x + w / 2, GY); c.scale(1 + q * 0.6, 1 - q); c.translate(-(x + w / 2), -GY); }
   if (e.kn) { c.translate(x + w / 2, GY - h / 2 + e.ky); c.rotate(e.rot); c.translate(-(x + w / 2), -(GY - h / 2)); }
+  // Animals are drawn facing right; mirror them so they face left, the way they walk toward the runner.
+  if (MEET[e.type]) { c.translate(x + w / 2, 0); c.scale(-1, 1); c.translate(-(x + w / 2), 0); }
   if (e.type === 'log') {
     c.fillStyle = '#9a6440'; rr(c, x, GY - h, w, h, 16); c.fill();
     c.strokeStyle = '#7d4f31'; c.lineWidth = 3; c.lineCap = 'round';
