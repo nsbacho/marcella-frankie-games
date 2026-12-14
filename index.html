@@ -15,8 +15,35 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="home.css">
+<link rel="preload" as="image" href="title/title.jpg">
+<style>
+/* Title screen: the sisters' picture for 2 seconds when the app opens, then "Who's playing?".
+   The whole picture shows, with a soft blurred copy filling the edges on wide or tall screens. */
+#title{position:fixed;inset:0;z-index:2147483646;overflow:hidden;background:#3b3a86;transition:opacity .5s}
+#title.off{opacity:0;pointer-events:none}
+#title img{position:absolute;inset:0;width:100%;height:100%}
+#title .fill{object-fit:cover;filter:blur(28px) brightness(.85);transform:scale(1.15)}
+#title .pic{object-fit:contain}
+.seen #title{display:none}
+@media (prefers-reduced-motion:reduce){#title{transition:none}}
+</style>
+<script>try{if(sessionStorage.getItem('titleSeen'))document.documentElement.classList.add('seen')}catch(e){}</script>
 </head>
 <body class="who">
+<div id="title" aria-label="Marcella and Frankie in the ice castle"><img class="fill" src="title/title.jpg" alt=""><img class="pic" src="title/title.jpg" alt=""></div>
+<script>
+// Show the title for 2 seconds once each time the app opens (not when coming back from a kid's page).
+// A tap skips it.
+(function(){
+  var T=document.getElementById('title');if(document.documentElement.classList.contains('seen'))return;
+  try{sessionStorage.setItem('titleSeen','1')}catch(e){}
+  var pic=T.querySelector('.pic'),done=false,timer;
+  function hide(){if(done)return;done=true;clearTimeout(timer);T.classList.add('off');setTimeout(function(){T.style.display='none'},600)}
+  function start(){clearTimeout(timer);timer=setTimeout(hide,2000)}
+  if(pic.complete)start();else{pic.addEventListener('load',start);pic.addEventListener('error',hide);timer=setTimeout(hide,4000)}
+  T.addEventListener('click',hide);
+})();
+</script>
 <div id="loading" role="status" aria-live="polite" style="--lbg:#2b2a6e;--lfg:#fff;--lac:#ffd36b"><img src="apple-touch-icon.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
 <script src="home.js" data-root=""></script>
 <svg id="sky" aria-hidden="true"></svg>
