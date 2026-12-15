@@ -3,7 +3,7 @@
 // right after the iPad wakes up), it shows the saved copy at once and still saves the new version for next time.
 // After one slow answer it uses saved copies straight away for a short while, so a game's files
 // don't each wait another second in turn.
-const CACHE = 'family-games-v44';
+const CACHE = 'family-games-v36';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './title/title.jpg', './title/cinzel-decorative-700.woff2', './who/marcella.png', './who/frankie.png', './home.css', './snow.js', './home.js', './marcella/', './marcella/index.html', './frankie/', './frankie/index.html',
   './beauty/engine.js', './beauty/beauty.css',
