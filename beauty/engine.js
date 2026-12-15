@@ -95,7 +95,7 @@ const BLUSH=[{id:'none',name:'None'},{id:'pink',name:'Pink',c:'#ff8fb3'},{id:'pe
 const LIPS=[{id:'natural',name:'Natural',c:'#d9817f'},{id:'gloss',name:'Pink Gloss',c:'#ff6fa5'},{id:'berry',name:'Berry',c:'#b0305a'},{id:'coral',name:'Coral',c:'#ff7f66'},{id:'lilacl',name:'Lilac',c:'#b57be0'},{id:'glitter',name:'Glitter Red',c:'#e3263f',sp:1,lock:4}];
 const GEMS=[{id:'none',name:'None'},{id:'freckles',name:'Freckles'},{id:'hearts',name:'Hearts'},{id:'stars',name:'Stars'},{id:'pearls',name:'Pearls'},{id:'dots',name:'Rainbow Dots'},{id:'bflies',name:'Butterflies',lock:5}];
 const NAILS=[{id:'none',name:'Natural'},{id:'pinkn',name:'Pink',c:'#ff5c9a'},{id:'purplen',name:'Purple',c:'#9b5de5'},{id:'mintn',name:'Mint',c:'#5fd3a5'},{id:'goldn',name:'Gold',c:'#f2b53f'},{id:'rainn',name:'Rainbow',lock:2}];
-const PET=[{id:'kitten',name:'Kitten'},{id:'bunny',name:'Bunny'},{id:'puppy',name:'Puppy'},{id:'unicorn',name:'Baby Unicorn',lock:3},{id:'dragon',name:'Baby Dragon',lock:8}];
+const PET=[{id:'kitten',name:'Kitten'},{id:'bunny',name:'Bunny'},{id:'puppy',name:'Puppy'},{id:'unicorn',name:'Baby Unicorn',lock:3},{id:'hedgehog',name:'Hedgehog',lock:5},{id:'dragon',name:'Baby Dragon',lock:8}];
 const PETCOL={cream:['#fbe7c6','#eccb9a'],snow:['#ffffff','#e3dcec'],gray:['#c3bed2','#9f99b2'],ginger:['#f7b26e','#e08e47'],pinkp:['#ffc4dd','#f59cc3'],cocoa:['#9a6646','#76492f']};
 const PETC=[{id:'cream',name:'Cream'},{id:'snow',name:'Snowy'},{id:'gray',name:'Silver'},{id:'ginger',name:'Ginger'},{id:'pinkp',name:'Pink'},{id:'cocoa',name:'Cocoa'}];
 const PETACC=[{id:'none',name:'None'},{id:'bow',name:'Bow'},{id:'tiara',name:'Mini Tiara'},{id:'scarf',name:'Scarf'},{id:'wings',name:'Fairy Wings',lock:2}];
@@ -278,8 +278,36 @@ function char(L){const d=find('dress',L.dress),hc=HAIRC[L.hc]||HAIRC.choc,hp=hai
  +sleeves(d)+(L.cape!=='none'?capeClasp:'')+neckl(L.neck)
  +(hp[2]?`<g transform="${HT}">${hp[2]}</g>`:'')+`<g transform="${HT}">${EAR}${mir(EAR)}<path d="${FACEP}" fill="url(#skinG)"/>`+face(L)
  +hp[1]+accSvg(L.acc)+gemsSvg(L.gems)+'</g>'}
+// The girls' stuffed hedgehog: spiky brown back, cream face and tummy, big fuzzy nose and a red-and-yellow striped scarf.
+function hedgehog(){const r=rng(31),cx=365,cy=628;let sp='',tips='';
+ for(let i=0;i<=56;i++){const a=Math.PI*(.72+1.56*i/56),R=(i%2?50:59)+r()*4,x=cx+R*Math.cos(a),y=cy+R*1.12*Math.sin(a);sp+=(i?'L':'M')+f1(x)+' '+f1(y)}
+ sp+='Q365 694 '+f1(cx+57*Math.cos(Math.PI*.72))+' '+f1(cy+57*1.12*Math.sin(Math.PI*.72))+'Z';
+ for(let i=0;i<110;i++){const a=Math.PI*(.75+r()*1.5),R=24+r()*34,x=cx+R*Math.cos(a)*1.02,y=cy+R*Math.sin(a)*1.12,ang=a+(r()-.5)*.6,l=6+r()*6;
+  tips+=`<path d="M${f1(x)} ${f1(y)}l${f1(Math.cos(ang)*l)} ${f1(Math.sin(ang)*l)}" stroke="${r()<.5?'#c9b4a6':'#4a3a33'}" stroke-width="${f1(1.4+r())}" stroke-linecap="round" opacity=".8"/>`}
+ for(let i=0;i<26;i++){const y=610+r()*62,side=r()<.5?-1:1,x=cx+side*(34+r()*14);tips+=`<path d="M${f1(x)} ${f1(y)}l${f1(side*(5+r()*5))} ${f1(r()*6-3)}" stroke="${r()<.5?'#c9b4a6':'#4a3a33'}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`}
+ const C='#f4e4cf',C2='#e6cdb1';
+ let s=`<path d="${sp}" fill="#6e5a50" stroke="#4a3a33" stroke-width="2" stroke-linejoin="round" stroke-opacity=".5"/>${tips}`;
+ s+=`<ellipse cx="352" cy="676" rx="12" ry="8" fill="${C}" stroke="${C2}" stroke-width="1.5"/><ellipse cx="378" cy="676" rx="12" ry="8" fill="${C}" stroke="${C2}" stroke-width="1.5"/>`;
+ s+=`<ellipse cx="365" cy="648" rx="27" ry="28" fill="${C}"/><path d="M356 664Q365 670 374 664" stroke="${C2}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+ s+=`<ellipse cx="396" cy="630" rx="7.5" ry="11" transform="rotate(25 396 630)" fill="${C}" stroke="${C2}" stroke-width="1.5"/>`;
+ const ear=`<circle cx="343" cy="575" r="8.5" fill="${C}" stroke="${C2}" stroke-width="1.5"/><circle cx="343" cy="576" r="4.5" fill="${C2}"/>`;
+ s+=ear+mirP(ear)+`<ellipse cx="365" cy="598" rx="27" ry="26" fill="${C}"/>`;
+ s+='<circle cx="355" cy="593" r="3.8" fill="#1d1512"/><circle cx="375" cy="593" r="3.8" fill="#1d1512"/><circle cx="356.3" cy="591.6" r="1.3" fill="#fff"/><circle cx="376.3" cy="591.6" r="1.3" fill="#fff"/>';
+ s+='<circle cx="347" cy="606" r="4.5" fill="#ffb3cf" opacity=".55"/><circle cx="383" cy="606" r="4.5" fill="#ffb3cf" opacity=".55"/>';
+ s+='<path d="M365 612V616M360 617Q365 621 370 617" stroke="#5a3a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="365" cy="605" rx="8.5" ry="7" fill="#7b4a2c"/><ellipse cx="362.5" cy="602.5" rx="3" ry="2" fill="#a8704a"/>';
+ const band='M339 619Q365 633 391 619',tail='M343 626Q330 640 322 662';
+ s+=`<path d="${band}" stroke="#e23d3a" stroke-width="10" fill="none" stroke-linecap="round"/><path d="${band}" stroke="#e2cc3c" stroke-width="10" fill="none" stroke-dasharray="5 6"/>`;
+ s+=`<path d="${tail}" stroke="#e23d3a" stroke-width="10" fill="none" stroke-linecap="round"/><path d="${tail}" stroke="#e2cc3c" stroke-width="10" fill="none" stroke-dasharray="5 6"/>`;
+ s+=`<ellipse cx="336" cy="642" rx="7.5" ry="10" transform="rotate(-20 336 642)" fill="${C}" stroke="${C2}" stroke-width="1.5"/>`;
+ return s}
+function petAcc(L){let s='';
+ if(L.petacc==='bow')s+='<g transform="translate(388 570) rotate(20)"><path d="M0 0L-14 -9L-13 10Z" fill="#ff5c9a"/><path d="M0 0L14 -9L13 10Z" fill="#ff5c9a"/><circle r="4.5" fill="#e83e7d"/></g>';
+ if(L.petacc==='tiara')s+=`<path d="M351 568L353 552L359 560L365 546L371 560L377 552L379 568Q365 564 351 568Z" fill="#f6c443" stroke="#d39a1c" stroke-width="1.5"/><circle cx="365" cy="560" r="2.5" fill="#ff5c9a"/>`;
+ if(L.petacc==='scarf')s+='<path d="M336 624Q365 638 394 624L394 634Q365 648 336 634Z" fill="#ff6fa5"/><path d="M378 636L386 660L372 656Z" fill="#ff6fa5"/>';
+ return s}
 function pet(L){const [c,c2]=PETCOL[L.petc]||PETCOL.cream,t=L.pet;let s='<ellipse cx="365" cy="680" rx="46" ry="8" fill="#000" opacity=".12"/>';
  if(L.petacc==='wings')s+='<ellipse cx="332" cy="618" rx="20" ry="32" transform="rotate(-28 332 618)" fill="#cdeeff" opacity=".9" stroke="#fff" stroke-width="2"/><ellipse cx="398" cy="618" rx="20" ry="32" transform="rotate(28 398 618)" fill="#cdeeff" opacity=".9" stroke="#fff" stroke-width="2"/>';
+ if(t==='hedgehog'){s+=hedgehog();return s+petAcc(L)}
  if(t==='dragon')s+=mirP(`<path d="M392 630L438 584L432 610L450 606L424 646Z" fill="${c2}"/>`)+`<path d="M392 630L438 584L432 610L450 606L424 646Z" fill="${c2}"/>`;
  s+={kitten:`<path d="M396 655Q426 642 414 600" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/>`,bunny:'',puppy:`<path d="M398 650Q418 642 416 624" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round"/>`,unicorn:'<path d="M396 645Q432 650 422 690" stroke="#ff9ccf" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M398 650Q424 660 412 690" stroke="#b996f2" stroke-width="7" fill="none" stroke-linecap="round"/>',dragon:`<path d="M396 660Q430 668 434 640" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M426 642L440 628L442 646Z" fill="${c2}"/>`}[t]||'';
  s+=`<ellipse cx="365" cy="646" rx="36" ry="28" fill="${c}"/><ellipse cx="365" cy="652" rx="20" ry="16" fill="${t==='dragon'?c2:'#fff'}" opacity=".55"/><ellipse cx="349" cy="672" rx="11" ry="7" fill="${c2}"/><ellipse cx="381" cy="672" rx="11" ry="7" fill="${c2}"/>`;
@@ -293,9 +321,7 @@ function pet(L){const [c,c2]=PETCOL[L.petc]||PETCOL.cream,t=L.pet;let s='<ellips
  if(t==='unicorn')s+='<path d="M359 570L365 534L371 570Z" fill="#f6c443" stroke="#e0a91c" stroke-width="1.5"/><circle cx="342" cy="574" r="9" fill="#ff9ccf"/><circle cx="335" cy="591" r="9" fill="#b996f2"/><circle cx="335" cy="609" r="8" fill="#7cc0f5"/>';
  s+='<circle cx="353" cy="600" r="6" fill="#2b1a2e"/><circle cx="377" cy="600" r="6" fill="#2b1a2e"/><circle cx="355" cy="597.5" r="2.2" fill="#fff"/><circle cx="379" cy="597.5" r="2.2" fill="#fff"/><circle cx="345" cy="612" r="5" fill="#ffb3cf" opacity=".8"/><circle cx="385" cy="612" r="5" fill="#ffb3cf" opacity=".8"/><path d="M361 608h8l-4 5Z" fill="#ff8fb3"/><path d="M359 616Q365 621 371 616" stroke="#6b3a4a" stroke-width="2" fill="none" stroke-linecap="round"/>';
  if(t==='kitten')s+='<path d="M342 610H328M342 615L329 619M388 610H402M388 615L401 619" stroke="#9b8a99" stroke-width="1.5"/>';
- if(L.petacc==='bow')s+='<g transform="translate(388 570) rotate(20)"><path d="M0 0L-14 -9L-13 10Z" fill="#ff5c9a"/><path d="M0 0L14 -9L13 10Z" fill="#ff5c9a"/><circle r="4.5" fill="#e83e7d"/></g>';
- if(L.petacc==='tiara')s+=`<path d="M351 568L353 552L359 560L365 546L371 560L377 552L379 568Q365 564 351 568Z" fill="#f6c443" stroke="#d39a1c" stroke-width="1.5"/><circle cx="365" cy="560" r="2.5" fill="#ff5c9a"/>`;
- if(L.petacc==='scarf')s+='<path d="M336 624Q365 638 394 624L394 634Q365 648 336 634Z" fill="#ff6fa5"/><path d="M378 636L386 660L372 656Z" fill="#ff6fa5"/>';
+ s+=petAcc(L);
  return s}
 
 /* ---------- backdrops ---------- */
