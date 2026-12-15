@@ -27,8 +27,9 @@
 #title.off{opacity:0;pointer-events:none}
 #title .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(95vw,calc(95vh * 1238 / 1648));height:auto;display:block}
 @supports (height:1dvh){#title .frame{width:min(95vw,calc(95dvh * 1238 / 1648))}}
-#title .tap{position:absolute;left:50%;bottom:max(28px,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);margin:0;padding:14px 34px;border:4px solid #fff;border-radius:999px;background:linear-gradient(180deg,#f2fcff 0%,#bfeaff 45%,#7cc9f0 100%);color:#123a78;font:700 clamp(24px,4vw,36px)/1.1 'Cinzel Decorative',Georgia,'Times New Roman',serif;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,255,255,.9),0 0 10px rgba(255,255,255,.8);white-space:nowrap;box-shadow:0 6px 0 rgba(10,40,90,.35),0 0 26px rgba(190,235,255,.85),inset 0 2px 6px rgba(255,255,255,.9);cursor:pointer;animation:tapPulse 1.4s ease-in-out infinite}
-@keyframes tapPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.07)}}
+#title .tap{position:absolute;left:0;right:0;bottom:max(28px,calc(env(safe-area-inset-bottom) + 14px));width:max-content;max-width:calc(100% - 24px);margin:0 auto;box-sizing:border-box;padding:14px 34px;border:4px solid #fff;border-radius:999px;background:linear-gradient(180deg,#f2fcff 0%,#bfeaff 45%,#7cc9f0 100%);color:#123a78;font:700 clamp(24px,4vw,36px)/1.1 'Cinzel Decorative',Georgia,'Times New Roman',serif;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,255,255,.9),0 0 10px rgba(255,255,255,.8);white-space:nowrap;box-shadow:0 6px 0 rgba(10,40,90,.35),0 0 26px rgba(190,235,255,.85),inset 0 2px 6px rgba(255,255,255,.9);cursor:pointer;animation:tapPulse 1.4s ease-in-out infinite}
+/* Centered with left:0, right:0 and auto margins, so it needs no sideways shift. (With left:50% the button only had half the screen to size itself in, and on wide iPhones Safari drew it off-center to the right.) */
+@keyframes tapPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 @media (max-height:500px){#title .tap{bottom:max(14px,env(safe-area-inset-bottom));padding:10px 26px;font-size:22px}}
 .seen #title{display:none}
 @media (prefers-reduced-motion:reduce){#title{transition:none}#title .tap{animation:none}}
