@@ -543,7 +543,7 @@ const SW = 600, SH = 540, TX = 300;
 const TIERS = [{ ay: 230, by: 425, hw: 185 }, { ay: 140, by: 312, hw: 140 }, { ay: 66, by: 204, hw: 92 }];
 const GROUND = 440, GIFTY = [458, 508], GIFTX = [46, 470], HOGSPOT = { x: 530, y: 520, k: 0.62 };
 const tcv = $('tcv'), tc = tcv.getContext('2d');
-let fitL = 0, fitR = 0, tW = 0, tH = 0, tS = 1, tOX = 0, tOY = 0, tDPR = 1, treeSnow = [], tab = 'orn', hist = [], hogHop = 0, tLast = 0;
+let treeStill = null, fitL = 0, fitR = 0, tW = 0, tH = 0, tS = 1, tOX = 0, tOY = 0, tDPR = 1, treeSnow = [], tab = 'orn', hist = [], hogHop = 0, tLast = 0;
 for (let i = 0; i < 70; i++) treeSnow.push({ x: Math.random() * SW * 2 - SW / 2, y: Math.random() * SH, r: rand(1, 3), v: rand(10, 28), w: rand(0, 6) });
 function halfWidthAt(y) { let w = -1; for (const T of TIERS) if (y >= T.ay && y <= T.by) w = Math.max(w, T.hw * (y - T.ay) / (T.by - T.ay)); return w; }
 function inTree(x, y, m) { const w = halfWidthAt(y); return w > 0 && Math.abs(x - TX) <= w - (m || 0); }
@@ -562,6 +562,7 @@ function sizeTree() {
   fitL = tr.right - r.left + 6; fitR = sd.left - r.left - 6;
   const aw = Math.max(100, fitR - fitL);
   tS = Math.min(aw / SW, tH / SH); tOX = fitL + (aw - SW * tS) / 2; tOY = (tH - SH * tS);
+  treeStill = null;
   const h = $('hint'); h.style.left = fitL + 'px'; h.style.right = (tW - fitR) + 'px';
 }
 if (window.ResizeObserver) new ResizeObserver(sizeTree).observe($('stage'));
@@ -593,8 +594,13 @@ function drawTree(c) {
 // rows of lights and garland swags follow the tiers
 const ROWS = []; TIERS.slice().reverse().forEach(T => { for (const f of [0.5, 0.92]) ROWS.push({ y: T.ay + f * (T.by - T.ay), w: T.hw * f }); });
 const BULBS = []; ROWS.forEach((r, ri) => { const n = Math.max(3, Math.round(r.w * 2 / 30)); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, x = TX - r.w + 2 * r.w * u; BULBS.push({ x, y: r.y + 16 * 4 * u * (1 - u) - 6, i: BULBS.length, row: ri, u }); } });
+const GLOWS = {};
+function glowSprite(col) {
+  if (!GLOWS[col]) { const g = document.createElement('canvas'); g.width = g.height = 52; const x = g.getContext('2d'), gr = x.createRadialGradient(26, 26, 2, 26, 26, 26); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 52, 52); GLOWS[col] = g; }
+  return GLOWS[col];
+}
 function bulb(c, x, y, col, on) {
-  if (on > 0.4) { const g = c.createRadialGradient(x, y, 1, x, y, 13); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,255,255,0)'); c.globalAlpha = 0.55 * on; c.fillStyle = g; c.beginPath(); c.arc(x, y, 13, 0, TAU); c.fill(); c.globalAlpha = 1; }
+  if (on > 0.4) { c.globalAlpha = 0.55 * on; c.drawImage(glowSprite(col), x - 13, y - 13, 26, 26); c.globalAlpha = 1; }
   c.fillStyle = '#2a4a32'; c.fillRect(x - 2, y - 7, 4, 4);
   c.fillStyle = col; c.globalAlpha = 0.55 + 0.45 * on; c.beginPath(); c.ellipse(x, y, 4, 5.5, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
   c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(x - 1.3, y - 1.8, 1.3, 0, TAU); c.fill();
@@ -636,8 +642,7 @@ function sceneBg(c, w, h) {
   c.fillStyle = g; c.fillRect(0, 0, w, h);
 }
 // Draws the whole tree picture. time = null draws it still (for saved pictures).
-function drawScene(c, st, time, opts) {
-  opts = opts || {};
+function drawStill(c) {
   const q = rng(3); c.fillStyle = '#fff';
   for (let i = 0; i < 70; i++) { c.globalAlpha = 0.25 + q() * 0.5; c.beginPath(); c.arc(q() * SW * 2 - SW / 2, q() * 300, 0.6 + q() * 1.3, 0, TAU); c.fill(); }
   c.globalAlpha = 1;
@@ -645,6 +650,10 @@ function drawScene(c, st, time, opts) {
   c.fillStyle = '#eef8ff'; c.beginPath(); c.moveTo(-3000, GROUND + 10); c.lineTo(-200, GROUND + 4); c.quadraticCurveTo(TX, GROUND - 26, SW + 200, GROUND + 4); c.lineTo(SW + 3000, GROUND + 10); c.lineTo(SW + 3000, SH + 400); c.lineTo(-3000, SH + 400); c.closePath(); c.fill();
   c.fillStyle = 'rgba(120,170,210,.25)'; c.beginPath(); c.ellipse(TX, 452, 200, 16, 0, 0, TAU); c.fill();
   drawTree(c);
+}
+function drawScene(c, st, time, opts) {
+  opts = opts || {};
+  if (!opts.still) drawStill(c);
   drawGarland(c, BYID[st.garland], time);
   drawLights(c, BYID[st.lights], time);
   const decos = st.decos.filter(d => BYID[d.id]);
@@ -665,8 +674,13 @@ function drawTreeFrame(time) {
   hogHop = Math.max(0, hogHop - dt);
   for (const f of treeSnow) { f.y += f.v * dt; f.w += dt; f.x += Math.sin(f.w) * 8 * dt; if (f.y > SH) { f.y = -4; f.x = Math.random() * SW * 2 - SW / 2; } }
   const c = tc; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, tcv.width, tcv.height);
+  if (!treeStill || treeStill.width !== tcv.width || treeStill.height !== tcv.height) {
+    treeStill = document.createElement('canvas'); treeStill.width = tcv.width; treeStill.height = tcv.height;
+    const s2 = treeStill.getContext('2d'); s2.setTransform(tDPR * tS, 0, 0, tDPR * tS, tDPR * tOX, tDPR * tOY); drawStill(s2);
+  }
+  c.drawImage(treeStill, 0, 0);
   c.setTransform(tDPR * tS, 0, 0, tDPR * tS, tDPR * tOX, tDPR * tOY);
-  drawScene(c, save.tree, time, { lift: moving && moving.d });
+  drawScene(c, save.tree, time, { lift: moving && moving.d, still: true });
   for (const p of puffs) { p.age += dt; const a = 1 - p.age / 0.5; if (a <= 0) continue; c.globalAlpha = a; c.fillStyle = p.col; c.beginPath(); c.arc(p.x + p.vx * p.age, p.y + p.vy * p.age, p.r * (1 + p.age), 0, TAU); c.fill(); }
   c.globalAlpha = 1; puffs = puffs.filter(p => p.age < 0.5);
 }
@@ -735,6 +749,7 @@ function lockedMsg(it) { const n = it.need - save.total; toast(`Catch ${n} more 
 const ghost = $('drag'), gcv = ghost.querySelector('canvas');
 let tray = null;
 $('items').addEventListener('pointerdown', e => {
+  skipClick = false;
   const b = e.target.closest('.item'); if (!b) return; audio();
   tray = { b, it: BYID[b.dataset.id], x: e.clientX, y: e.clientY, id: e.pointerId, drag: false };
 });
@@ -747,23 +762,27 @@ $('items').addEventListener('pointermove', e => {
   }
   if (tray.drag) { ghost.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; e.preventDefault(); }
 });
+let skipClick = false;
 function trayEnd(e, cancelled) {
   if (!tray || e.pointerId !== tray.id) return;
   const tr = tray; tray = null; ghost.classList.remove('on');
   if (tr.drag) {
+    skipClick = true; // the click that iOS sends at the end of a drag is not a tap
     if (!cancelled && overStage(e)) {
       const [x, y] = toScene(e);
       if (tr.it.cat === 'orn' && distToTree(x, y) > 70) { SFX.poof(); toast('Put it on the tree!'); return; }
       place(tr.it.id, x, y);
     }
-    return;
   }
-  if (cancelled || Math.hypot(e.clientX - tr.x, e.clientY - tr.y) > 12) return;
-  const it = tr.it;
+}
+// A plain tap: iOS always delivers it as a click, even if the finger wobbled a little.
+$('items').addEventListener('click', e => {
+  const b = e.target.closest('.item'); if (!b || skipClick) return;
+  audio(); const it = BYID[b.dataset.id];
   if (!unlocked(it)) return lockedMsg(it);
   if (it.cat === 'orn' || it.cat === 'gift') { const s = freeSpot(it.cat); if (s) place(it.id, s[0], s[1]); }
   else pickOne(it);
-}
+});
 $('items').addEventListener('pointerup', e => trayEnd(e, false));
 $('items').addEventListener('pointercancel', e => trayEnd(e, true));
 
