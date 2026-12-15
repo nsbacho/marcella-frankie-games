@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hedgehog's Christmas</title>
+<meta name="claude:search" content="Hedgehog's Christmas is a gentle Christmas game for young kids on iPad and iPhone, played sideways. The girls' stuffed hedgehog, in a Santa hat and red-and-yellow striped scarf, slides along the snow catching falling presents, candy canes, gingerbread cookies and gold stars in a basket while dodging lumps of coal, and it gets faster over time. Every present caught unlocks ornaments, lights, tinsel, toppers and presents for the hedgehog's own Christmas tree, which the girls decorate in a calm mode with no way to lose, then save to their own album of trees.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hedgehog's Christmas">
+<meta name="theme-color" content="#0a1440">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="game.css">
+<style>
+#loading{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;background:var(--lbg);color:var(--lfg);font:600 clamp(22px,3.4vw,32px)/1.2 Fredoka,'Trebuchet MS',system-ui,sans-serif;text-align:center;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s;-webkit-user-select:none;user-select:none}
+#loading.on{opacity:1;visibility:visible;transition:opacity .12s}
+#loading img{width:min(30vmin,200px);aspect-ratio:3/4;object-fit:cover;object-position:50% 30%;border-radius:26px;background:rgba(255,255,255,.35);box-shadow:0 8px 0 rgba(0,0,0,.18);animation:ldBob .8s ease-in-out infinite alternate}
+#loading p{margin:0;max-width:90vw;text-wrap:balance}
+#loading .ldDots{display:flex;gap:14px}
+#loading .ldDots i{width:18px;height:18px;border-radius:50%;background:var(--lac);animation:ldHop .9s ease-in-out infinite}
+#loading .ldDots i:nth-child(2){animation-delay:.15s}#loading .ldDots i:nth-child(3){animation-delay:.3s}
+@keyframes ldBob{from{transform:translateY(6px) rotate(-2deg)}to{transform:translateY(-10px) rotate(2deg)}}
+@keyframes ldHop{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-16px);opacity:1}}
+@media (prefers-reduced-motion:reduce){#loading img,#loading .ldDots i{animation:none}}
+</style>
+</head>
+<body>
+<div id="loading" class="on" role="status" aria-live="polite" style="--lbg:#0a1440;--lfg:#fff;--lac:#e8394f"><img src="icon.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
+<script>
+// Loading screen: shows the moment a link to another page is tapped, and while this page starts up.
+(function(){
+var L=document.getElementById('loading'),img=L.querySelector('img'),txt=L.querySelector('p'),t;
+function hide(){L.classList.remove('on');clearTimeout(t)}
+window.ldShow=function(msg,pic){if(pic)img.src=pic;txt.textContent=msg;L.classList.add('on');clearTimeout(t);t=setTimeout(hide,15000)};
+document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href]');
+  if(!a||e.defaultPrevented||a.target||e.metaKey||e.ctrlKey||e.shiftKey)return;
+  var u=new URL(a.href,location.href);if(u.origin!==location.origin||u.pathname===location.pathname)return;
+  var o=a.getAttribute('data-loading');ldShow(o||'Getting ready…',a.getAttribute('data-loading-pic')||'../apple-touch-icon.png');
+});
+// Coming back with the Back gesture shows the saved page: take the loading screen off it.
+window.addEventListener('pageshow',function(e){if(e.persisted)hide()});
+// Take it off once the game has started.
+document.addEventListener('DOMContentLoaded',function(){requestAnimationFrame(hide)});
+})();
+</script>
+<div id="app">
+  <canvas id="cv" aria-label="Catch the presents"></canvas>
+
+  <div class="hud">
+    <div class="stats">
+      <div class="pill" id="hearts" aria-label="Hearts"></div>
+      <div class="pill"><canvas class="ico" data-ico="present" width="64" height="64"></canvas><span id="score">0</span></div>
+    </div>
+    <div class="btns">
+      <a class="icon" id="homeLink" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#7a1f2e"/></svg></a>
+      <button class="icon" id="muteBtn" aria-label="Sound on or off"></button>
+      <button class="icon" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#7a1f2e"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg></button>
+    </div>
+  </div>
+
+  <section class="screen on" id="menu">
+    <h1>Hedgehog's<br>Christmas</h1>
+    <div class="row">
+      <button class="big" id="playBtn"><canvas class="ico" data-ico="present" width="64" height="64"></canvas>Catch presents</button>
+      <button class="big green" id="treeBtn"><canvas class="ico" data-ico="tree" width="64" height="64"></canvas>Decorate the tree</button>
+    </div>
+    <div class="sub" id="menuInfo"></div>
+  </section>
+
+  <section class="screen dim" id="pause">
+    <div class="card">
+      <h2>Little rest</h2>
+      <p class="tiny">Hedgehog is waiting for you.</p>
+      <div class="row">
+        <button class="big" id="resumeBtn">Keep catching</button>
+        <button class="mid" id="quitBtn">Stop</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen dim" id="over">
+    <div class="card">
+      <div id="newBest"></div>
+      <h2>Great catching!</h2>
+      <div class="statline">
+        <div class="stat"><b id="oScore">0</b><span>presents caught</span></div>
+        <div class="stat"><b id="oBest">0</b><span>best ever</span></div>
+        <div class="stat"><b id="oTotal">0</b><span>all together</span></div>
+      </div>
+      <div id="unlocked"></div>
+      <div class="row">
+        <button class="big" id="againBtn">Play again</button>
+        <button class="big green" id="overTreeBtn">Decorate the tree</button>
+        <button class="mid" id="overMenuBtn">Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="tree">
+    <div class="tray">
+      <div class="tabs" id="tabs"></div>
+      <div class="items" id="items"></div>
+    </div>
+    <div class="gap"></div>
+    <div class="stage" id="stage"><canvas id="tcv" aria-label="Christmas tree"></canvas><div class="hint" id="hint">Drag things onto the tree, or just tap them!</div></div>
+    <div class="side">
+      <button class="sbtn" id="tBack" aria-label="Back to the menu"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="#7a1f2e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Menu</span></button>
+      <button class="sbtn" id="tSave" aria-label="Save a picture"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="14" rx="3" fill="#e8394f"/><path d="M8 6l1.6-2.5h4.8L16 6Z" fill="#e8394f"/><circle cx="12" cy="13" r="4.2" fill="#fff"/><circle cx="12" cy="13" r="2.4" fill="#7a1f2e"/></svg><span>Save</span></button>
+      <button class="sbtn" id="tAlbum" aria-label="My trees"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="#f2c14e"/><rect x="6" y="7" width="12" height="10" fill="#bfeaff"/><path d="M12 8l-4 8h8Z" fill="#2f8f5b"/></svg><span>My trees</span></button>
+      <button class="sbtn" id="tUndo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7H15a5 5 0 0 1 0 10H8" fill="none" stroke="#7a1f2e" stroke-width="3" stroke-linecap="round"/><path d="M10 2.5L5 7l5 4.5Z" fill="#7a1f2e"/></svg><span>Undo</span></button>
+      <button class="sbtn" id="tClear" aria-label="Start a new tree"><svg viewBox="0 0 24 24"><path d="M12 3l-6 9h3l-4 6h14l-4-6h3Z" fill="#2f8f5b"/><path d="M4 4l16 16" stroke="#e8394f" stroke-width="3" stroke-linecap="round"/></svg><span>New tree</span></button>
+    </div>
+    <div class="ask" id="askClear" hidden><div class="card"><h3>Start a new tree?</h3><p class="tiny">Save a picture first if you want to keep this one.</p><div class="row"><button class="big" id="clearYes">New tree</button><button class="mid" id="clearNo">Keep it</button></div></div></div>
+  </section>
+
+  <section class="screen dim" id="album">
+    <div class="card wide">
+      <h2>My trees</h2>
+      <p class="tiny" id="albumTip">Tap a tree to decorate it again.</p>
+      <div class="agrid" id="agrid"></div>
+      <div class="row"><button class="big" id="albumDone">Done</button></div>
+    </div>
+  </section>
+
+  <section class="screen dim" id="photo">
+    <div class="card wide">
+      <h2 id="photoTitle">Saved to My trees!</h2>
+      <img id="photoImg" alt="Your Christmas tree">
+      <p class="tiny">To keep it in Photos too, press and hold the picture.</p>
+      <div class="row"><button class="mid" id="shareBtn" hidden>Share</button><button class="big" id="photoDone">Done</button></div>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="drag" aria-hidden="true"><canvas width="160" height="160"></canvas></div>
+</div>
+
+<!-- Outside #app: its touch-action:none can swallow taps on iPad/iPhone after the screen turns. -->
+<div id="rotate"><svg viewBox="0 0 100 100" fill="none" stroke="#bfeaff" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="#123a78"/><circle cx="50" cy="78" r="3" fill="#bfeaff"/></svg><p>Turn your screen sideways</p></div>
+<script src="game.js"></script>
+</body>
+</html>
