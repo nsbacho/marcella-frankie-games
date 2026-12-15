@@ -15,11 +15,15 @@
 <link rel="icon" type="image/png" href="../icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../home.css">
+<link rel="preload" as="font" type="font/woff2" href="../title/cinzel-decorative-700.woff2" crossorigin>
+<script src="../snow.js"></script>
 </head>
 <body class="kid">
 <div id="loading" role="status" aria-live="polite" style="--lbg:#2b2a6e;--lfg:#fff;--lac:#ffd36b"><img src="../apple-touch-icon.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
 <script src="../home.js" data-root="../"></script>
 <svg id="sky" aria-hidden="true"></svg>
+<canvas id="pageSnow" aria-hidden="true"></canvas>
+<script>snowfall(document.getElementById('pageSnow'),function(){return false})</script>
 <header>
   <a class="back" href="../" aria-label="Who's playing?" data-loading="Who's playing?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="#7b3d8f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   <img class="face" src="../beauty-room/icon.png" alt="">
