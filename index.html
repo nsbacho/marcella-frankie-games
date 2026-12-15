@@ -32,10 +32,41 @@
 @media (max-height:500px){#title .tap{bottom:max(14px,env(safe-area-inset-bottom));padding:10px 26px;font-size:22px}}
 .seen #title{display:none}
 @media (prefers-reduced-motion:reduce){#title{transition:none}#title .tap{animation:none}}
+/* "Who's playing?" matches the title: the same midnight-to-icy sky and falling snow, and the title and names in
+   Cinzel Decorative, dark blue on icy blue like the "Tap to start" button. */
+body.who{background:linear-gradient(180deg,#0a1440 0%,#16306e 40%,#3f86c4 78%,#a9def5 100%)}
+.who #sky{display:none}
+#whoSnow{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+.who header h1{padding:.28em .9em .32em;border:4px solid #fff;border-radius:999px;background:linear-gradient(180deg,#f2fcff 0%,#bfeaff 45%,#7cc9f0 100%);color:#123a78;font:700 clamp(26px,4vw,42px)/1.1 'Cinzel Decorative',Georgia,'Times New Roman',serif;letter-spacing:.02em;text-shadow:0 1px 0 rgba(255,255,255,.9),0 0 10px rgba(255,255,255,.8);box-shadow:0 6px 0 rgba(10,40,90,.35),0 0 26px rgba(190,235,255,.85),inset 0 2px 6px rgba(255,255,255,.9);white-space:nowrap}
+.who .card h2{font-family:'Cinzel Decorative',Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:.02em}
+.who .card.marcella h2,.who .card.frankie h2{color:#123a78}
+.who .card.marcella,.who .card.frankie{background:linear-gradient(180deg,#f2fcff 0%,#d6f1ff 100%)}
+.who .card{box-shadow:0 8px 0 rgba(10,40,90,.45),0 0 22px rgba(190,235,255,.45)}
+@media (max-width:600px),(max-height:500px){.who header h1{font-size:clamp(18px,5.6vw,26px);border-width:3px}}
 </style>
 <script>try{if(sessionStorage.getItem('titleSeen'))document.documentElement.classList.add('seen')}catch(e){}</script>
 </head>
 <body class="who">
+<script>
+// Snowflakes drifting slowly down a canvas, on the title and behind "Who's playing?".
+// stop() says when to quit. With "reduce motion" turned on, the snowflakes stay still.
+function snowfall(C,stop){
+  var g=C.getContext('2d'),W,H,R,F=[];
+  function size(){R=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;C.width=W*R;C.height=H*R;g.setTransform(R,0,0,R,0,0);
+    var n=Math.round(W*H/9000);while(F.length<n)F.push(flake(true));F.length=n}
+  function flake(any){var z=Math.random();return{x:Math.random()*W,y:any?Math.random()*H:-20,s:3+z*z*14,v:12+z*28,w:Math.random()*6.3,a:Math.random()*6.3,spin:(Math.random()-.5)*.6,o:.45+z*.5}}
+  function draw(f){g.globalAlpha=f.o;if(f.s<7){g.beginPath();g.arc(f.x,f.y,f.s/3,0,7);g.fill();return}
+    g.lineWidth=Math.max(1,f.s/9);g.save();g.translate(f.x,f.y);g.rotate(f.a);g.beginPath();
+    for(var k=0;k<6;k++){g.rotate(Math.PI/3);g.moveTo(0,0);g.lineTo(0,-f.s);g.moveTo(0,-f.s*.55);g.lineTo(-f.s*.25,-f.s*.75);g.moveTo(0,-f.s*.55);g.lineTo(f.s*.25,-f.s*.75)}
+    g.stroke();g.restore()}
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,last=0;
+  function frame(t){if(stop())return;var dt=last?Math.min(.05,(t-last)/1000):0;last=t;
+    g.clearRect(0,0,W,H);g.fillStyle=g.strokeStyle='#fff';g.lineCap='round';g.shadowColor='rgba(255,255,255,.8)';g.shadowBlur=6;
+    for(var i=0;i<F.length;i++){var f=F[i];if(!still){f.y+=f.v*dt;f.w+=dt*.8;f.x+=Math.sin(f.w)*f.v*.35*dt;f.a+=f.spin*dt;if(f.y>H+20){F[i]=f=flake(false)}}draw(f)}
+    if(!still)requestAnimationFrame(frame)}
+  size();addEventListener('resize',function(){size();if(still)frame(0)});requestAnimationFrame(frame);
+}
+</script>
 <div id="title" aria-label="Marcella and Frankie in the ice castle"><canvas class="snow" aria-hidden="true"></canvas><svg class="frame" viewBox="0 -48 1238 1648" aria-hidden="true"><defs><linearGradient id="tf-g1" gradientTransform="rotate(35 .5 .5)">
 <stop offset="0" stop-color="#8a5a12"/><stop offset=".18" stop-color="#f6d77a"/><stop offset=".32" stop-color="#b8841f"/>
 <stop offset=".5" stop-color="#fff1b0"/><stop offset=".66" stop-color="#c8922a"/><stop offset=".82" stop-color="#f3d27a"/><stop offset="1" stop-color="#7a4e0e"/></linearGradient><linearGradient id="tf-g2" gradientTransform="rotate(-55 .5 .5)">
@@ -65,27 +96,14 @@
   var done=false;
   function hide(){if(done)return;done=true;try{sessionStorage.setItem('titleSeen','1')}catch(e){}T.classList.add('off');setTimeout(function(){T.style.display='none'},600)}
   T.addEventListener('click',hide);
-  // Snowflakes drifting slowly down behind the frame. Stops once the title is gone.
-  // With "reduce motion" turned on, the snowflakes stay still.
-  var C=T.querySelector('.snow'),g=C.getContext('2d'),W,H,R,F=[];
-  function size(){R=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;C.width=W*R;C.height=H*R;g.setTransform(R,0,0,R,0,0);
-    var n=Math.round(W*H/9000);while(F.length<n)F.push(flake(true));F.length=n}
-  function flake(any){var z=Math.random();return{x:Math.random()*W,y:any?Math.random()*H:-20,s:3+z*z*14,v:12+z*28,w:Math.random()*6.3,a:Math.random()*6.3,spin:(Math.random()-.5)*.6,o:.45+z*.5}}
-  function draw(f){g.globalAlpha=f.o;if(f.s<7){g.beginPath();g.arc(f.x,f.y,f.s/3,0,7);g.fill();return}
-    g.lineWidth=Math.max(1,f.s/9);g.save();g.translate(f.x,f.y);g.rotate(f.a);g.beginPath();
-    for(var k=0;k<6;k++){g.rotate(Math.PI/3);g.moveTo(0,0);g.lineTo(0,-f.s);g.moveTo(0,-f.s*.55);g.lineTo(-f.s*.25,-f.s*.75);g.moveTo(0,-f.s*.55);g.lineTo(f.s*.25,-f.s*.75)}
-    g.stroke();g.restore()}
-  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,last=0;
-  function frame(t){if(done&&T.style.display==='none')return;var dt=last?Math.min(.05,(t-last)/1000):0;last=t;
-    g.clearRect(0,0,W,H);g.fillStyle=g.strokeStyle='#fff';g.lineCap='round';g.shadowColor='rgba(255,255,255,.8)';g.shadowBlur=6;
-    for(var i=0;i<F.length;i++){var f=F[i];if(!still){f.y+=f.v*dt;f.w+=dt*.8;f.x+=Math.sin(f.w)*f.v*.35*dt;f.a+=f.spin*dt;if(f.y>H+20){F[i]=f=flake(false)}}draw(f)}
-    if(!still)requestAnimationFrame(frame)}
-  size();addEventListener('resize',function(){size();if(still)frame(0)});requestAnimationFrame(frame);
+  snowfall(T.querySelector('.snow'),function(){return done&&T.style.display==='none'});
 })();
 </script>
 <div id="loading" role="status" aria-live="polite" style="--lbg:#2b2a6e;--lfg:#fff;--lac:#ffd36b"><img src="apple-touch-icon.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
 <script src="home.js" data-root=""></script>
 <svg id="sky" aria-hidden="true"></svg>
+<canvas id="whoSnow" aria-hidden="true"></canvas>
+<script>snowfall(document.getElementById('whoSnow'),function(){return false})</script>
 <header>
   <svg class="tiara" viewBox="152 50 96 58" aria-hidden="true"><path d="M160 100Q200 78 240 100" stroke="#e8f6ff" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M176 92L180 76L188 88M224 92L220 76L212 88" stroke="#cfeeff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M184 70L216 70M192 56.1L208 83.9M208 56.1L192 83.9M209.6 70l3 -3.8M209.6 70l3 3.8M204.8 78.3l4.7 0.7M204.8 78.3l-1.8 4.5M195.2 78.3l1.8 4.5M195.2 78.3l-4.7 0.7M190.4 70l-3 3.8M190.4 70l-3 -3.8M195.2 61.7l-4.7 -0.7M195.2 61.7l1.8 -4.5M204.8 61.7l-1.8 -4.5M204.8 61.7l4.7 -0.7" stroke="#bfe8ff" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M184 70L216 70M192 56.1L208 83.9M208 56.1L192 83.9M209.6 70l3 -3.8M209.6 70l3 3.8M204.8 78.3l4.7 0.7M204.8 78.3l-1.8 4.5M195.2 78.3l1.8 4.5M195.2 78.3l-4.7 0.7M190.4 70l-3 3.8M190.4 70l-3 -3.8M195.2 61.7l-4.7 -0.7M195.2 61.7l1.8 -4.5M204.8 61.7l-1.8 -4.5M204.8 61.7l4.7 -0.7" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="200" cy="70" r="4" fill="#7cc8f5"/><circle cx="172" cy="94" r="3" fill="#7cc8f5"/><circle cx="228" cy="94" r="3" fill="#7cc8f5"/></svg>
   <h1>Who's playing?</h1>
