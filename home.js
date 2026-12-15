@@ -16,10 +16,12 @@ document.addEventListener('click',function(e){
 window.addEventListener('pageshow',function(e){if(e.persisted)hide()});
 // After a phone turns, iOS can leave the page scrolled: snap it back to the top (now and once the turn settles).
 function unscroll(){if(scrollY||document.documentElement.scrollTop||document.body.scrollTop){scrollTo(0,0);document.body.scrollTop=0}}
-// While the phone turns, iOS moves the page around for a moment. Hide the title and cards during the turn
-// (the sky and snow stay), then fade them back in once the screen has settled, so the jump isn't seen.
-var R=document.documentElement,land=innerWidth>innerHeight,settle;
-function turning(){R.classList.add('turning');clearTimeout(settle);settle=setTimeout(function(){unscroll();requestAnimationFrame(function(){R.classList.remove('turning')})},350)}
+// While the phone turns, iOS moves the page around for a moment. Fade the whole screen to black, hold until
+// the screen has settled, then fade back in, so the jump isn't seen.
+var R=document.documentElement,land=innerWidth>innerHeight,settle,shade=document.createElement('div');
+shade.id='turnShade';shade.setAttribute('aria-hidden','true');
+document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(shade)});
+function turning(){R.classList.add('turning');clearTimeout(settle);settle=setTimeout(function(){unscroll();requestAnimationFrame(function(){R.classList.remove('turning')})},450)}
 addEventListener('orientationchange',function(){unscroll();turning()});
 addEventListener('resize',function(){unscroll();setTimeout(unscroll,300);var l=innerWidth>innerHeight;if(l!==land){land=l;turning()}else if(R.classList.contains('turning'))turning()});
 // Buttons look pressed the moment a finger touches them (iPad needs this line for that).
