@@ -21,8 +21,8 @@
    A tap goes to "Who's playing?". The frame is one drawing (picture inside) that grows to fit the screen. */
 #title{position:fixed;inset:0;z-index:2147483646;overflow:hidden;background:#000;transition:opacity .5s}
 #title.off{opacity:0;pointer-events:none}
-#title .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(95vw,calc(95vh * 1238 / 1600));height:auto;display:block}
-@supports (height:1dvh){#title .frame{width:min(95vw,calc(95dvh * 1238 / 1600))}}
+#title .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(95vw,calc(95vh * 1238 / 1648));height:auto;display:block}
+@supports (height:1dvh){#title .frame{width:min(95vw,calc(95dvh * 1238 / 1648))}}
 #title .tap{position:absolute;left:50%;bottom:max(28px,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);margin:0;padding:14px 34px;border:4px solid #fff;border-radius:999px;background:#7b3d8f;color:#fff;font:700 clamp(24px,4vw,36px)/1 Fredoka,'Trebuchet MS',system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 0 rgba(0,0,0,.25),0 0 26px rgba(255,255,255,.55);cursor:pointer;animation:tapPulse 1.4s ease-in-out infinite}
 @keyframes tapPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.07)}}
 @media (max-height:500px){#title .tap{bottom:max(14px,env(safe-area-inset-bottom));padding:10px 26px;font-size:22px}}
@@ -32,7 +32,7 @@
 <script>try{if(sessionStorage.getItem('titleSeen'))document.documentElement.classList.add('seen')}catch(e){}</script>
 </head>
 <body class="who">
-<div id="title" aria-label="Marcella and Frankie in the ice castle"><svg class="frame" viewBox="0 0 1238 1600" aria-hidden="true"><defs><linearGradient id="tf-g1" gradientTransform="rotate(35 .5 .5)">
+<div id="title" aria-label="Marcella and Frankie in the ice castle"><svg class="frame" viewBox="0 -48 1238 1648" aria-hidden="true"><defs><linearGradient id="tf-g1" gradientTransform="rotate(35 .5 .5)">
 <stop offset="0" stop-color="#8a5a12"/><stop offset=".18" stop-color="#f6d77a"/><stop offset=".32" stop-color="#b8841f"/>
 <stop offset=".5" stop-color="#fff1b0"/><stop offset=".66" stop-color="#c8922a"/><stop offset=".82" stop-color="#f3d27a"/><stop offset="1" stop-color="#7a4e0e"/></linearGradient><linearGradient id="tf-g2" gradientTransform="rotate(-55 .5 .5)">
 <stop offset="0" stop-color="#8a5a12"/><stop offset=".18" stop-color="#f6d77a"/><stop offset=".32" stop-color="#b8841f"/>
