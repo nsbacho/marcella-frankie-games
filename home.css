@@ -68,3 +68,13 @@ header img.face{width:72px;height:72px;flex:none;border-radius:50%;object-fit:co
   .who .grid,.kid .grid{flex-direction:column}
   .who .card,.kid .card{height:calc(50% - 8px);max-width:100%}
 }
+/* "Who's playing?" and the girls' pages: icy blue. The chooser title sits between two snowflake tiaras */
+body.who,body.kid{background:radial-gradient(ellipse at 50% -10%,#e4f7ff 0,#9fdcf7 22%,transparent 60%),radial-gradient(circle at 0 100%,#7fc4ee 0,transparent 45%),radial-gradient(circle at 100% 100%,#7fc4ee 0,transparent 45%),linear-gradient(180deg,#5fb2e8 0,#2f86cf 55%,#1d5fa8 100%)}
+.who header{justify-content:center;gap:clamp(12px,2.4vw,26px)}
+.who header h1{text-align:center}
+.who header h1,.kid header h1{text-shadow:0 3px 0 #1d5fa8,0 0 18px rgba(255,255,255,.7)}
+.kid header p{color:#fff;text-shadow:0 2px 0 #1d5fa8}
+.who header svg.tiara{width:clamp(64px,8vw,96px);height:auto;aspect-ratio:96/58;filter:drop-shadow(0 3px 0 rgba(29,95,168,.7)) drop-shadow(0 0 8px rgba(255,255,255,.6))}
+.who .card,.kid .card{box-shadow:0 8px 0 rgba(15,60,120,.45)}
+.kid .back{box-shadow:0 5px 0 rgba(15,60,120,.45)}
+@media (max-width:600px),(max-height:500px){.who header svg.tiara{width:52px;height:auto}}
