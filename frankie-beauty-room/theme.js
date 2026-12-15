@@ -4,6 +4,7 @@ BeautyRoom.start({
   home: '../frankie/', homeLabel: "Frankie's games", homePic: '../frankie-beauty-room/icon.png',
   name: "Frankie's Secret Beauty Room",
   saveKey: 'fsbr-v1',
+  pets: ['babyfox'],
   face: 'young',
   welcome: 'Welcome to your castle, Princess Frankie!',
   look: { style: 'braids', hc: 'chestnut', dress: 'snowlayers', shoes: 'ballet', blush: 'pink', bg: 'palace', pet: 'bunny', petc: 'snow' }
