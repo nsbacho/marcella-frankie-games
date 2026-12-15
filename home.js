@@ -17,10 +17,10 @@ window.addEventListener('pageshow',function(e){if(e.persisted)hide()});
 // After a phone turns, iOS can leave the page scrolled: snap it back to the top (now and once the turn settles).
 function unscroll(){if(scrollY||document.documentElement.scrollTop||document.body.scrollTop){scrollTo(0,0);document.body.scrollTop=0}}
 ['resize','orientationchange'].forEach(function(ev){addEventListener(ev,function(){unscroll();setTimeout(unscroll,300)})});
-// The app is played sideways. iPhones can't be locked sideways from a web app, so these pages cover themselves
-// with a "turn sideways" message when an iPhone is upright (see #sideways in home.css). iPads aren't affected.
+// The app is played sideways. iOS can't lock the screen sideways from a web app, so these pages cover themselves
+// with a "turn sideways" message when an iPhone or iPad is upright (see #sideways in home.css).
 document.addEventListener('DOMContentLoaded',function(){var u=document.createElement('div');u.id='sideways';u.setAttribute('role','status');
-  u.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#bfeaff" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="#123a78"/><circle cx="50" cy="78" r="3" fill="#bfeaff"/></svg><p>Turn your iPhone sideways</p>';
+  u.innerHTML='<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#bfeaff" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="#123a78"/><circle cx="50" cy="78" r="3" fill="#bfeaff"/></svg><p>Turn your '+(Math.min(screen.width,screen.height)>500?'iPad':'iPhone')+' sideways</p>';
   document.body.appendChild(u)});
 // Buttons look pressed the moment a finger touches them (iPad needs this line for that).
 document.addEventListener('touchstart',function(){},{passive:true});
