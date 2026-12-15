@@ -2,6 +2,8 @@
 // The theme calls BeautyRoom.start({name, saveKey, welcome, look}): name shows in the titles, saveKey keeps
 // each game's crowns, portraits and password separate on the iPad, and look sets the starting outfit.
 window.BeautyRoom={start(T){
+// The app is played sideways; on an upright iPhone, cover the room with a "turn sideways" message (see #sideways in beauty.css).
+document.body.insertAdjacentHTML('beforeend','<div id="sideways" role="status"><svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="#bfeaff" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="#123a78"/><circle cx="50" cy="78" r="3" fill="#bfeaff"/></svg><p>Turn your iPhone sideways</p></div>');
 // T.home is the kid's own page that the house buttons go back to.
 const HOME=`href="${T.home||'../'}" data-loading="Back to ${T.homeLabel||'all games'}…" data-loading-pic="${T.homePic||'../apple-touch-icon.png'}"`;
 document.body.insertAdjacentHTML('afterbegin',`<div id="door">

@@ -108,6 +108,11 @@ header img.face{border-color:#bfeaff}
 .kid header .lead{min-width:max-content}
 /* Phones: no room for the face beside a centred title, so the back arrow stands alone */
 @media (max-width:600px),(max-height:500px){.kid header img.face{display:none}}
-/* While a phone turns, the whole screen fades to black, holds a moment while iOS settles, then fades back in */
-#turnShade{position:fixed;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax 0 0 -150vmax;background:#000;z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .35s ease-in-out}
-.turning #turnShade{opacity:1;transition:opacity .12s ease-out}
+/* iPhone held upright: the app is played sideways (a web app can't lock the screen on iPhone), so cover
+   everything with a "turn sideways" message. Phones only: iPads are never under 600px wide. */
+#sideways{display:none;position:fixed;inset:0;z-index:2147483647;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:linear-gradient(180deg,#0a1440 0%,#16306e 40%,#3f86c4 78%,#a9def5 100%);text-align:center}
+#sideways svg{width:110px;height:110px;animation:sideTilt 2s ease-in-out infinite}
+#sideways p{margin:0;padding:.3em .9em .34em;border:4px solid #fff;border-radius:999px;background:linear-gradient(180deg,#f2fcff 0%,#bfeaff 45%,#7cc9f0 100%);color:#123a78;font:700 22px/1.15 'Cinzel Decorative',Georgia,'Times New Roman',serif;box-shadow:0 6px 0 rgba(10,40,90,.35),0 0 26px rgba(190,235,255,.85)}
+@keyframes sideTilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:600px){#sideways{display:flex}}
+@media (prefers-reduced-motion:reduce){#sideways svg{animation:none}}
