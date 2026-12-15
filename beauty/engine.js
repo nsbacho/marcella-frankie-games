@@ -385,6 +385,8 @@ const nextLock=()=>{const n=ALL().map(i=>i.lock).filter(l=>l>S.crowns).sort((a,b
 let askDel=-1;
 function tileSvg(k,it){const c=CATS[k];if(k==='bg')return `<svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice">${BGS[it.id]('t'+(UID++))}</svg>`;
  const L={...S.look,...(c.pre||{}),[k]:it.id};return `<svg viewBox="${c.vb}">${k.startsWith('pet')?pet(L):char(L)}</svg>`}
+// After a phone rotates, iOS can leave the page scrolled; snap it back to the top.
+['resize','orientationchange'].forEach(ev=>addEventListener(ev,()=>{if(scrollY||document.documentElement.scrollTop)scrollTo(0,0)}));
 function renderPanel(keep){const R=ROOMS.find(r=>r.id===S.room)||ROOMS[0],cat=R.cats.includes(S.cat[R.id])?S.cat[R.id]:R.cats[0],g=$('#grid'),top=keep?g.scrollTop:0;
  $('#tabs').innerHTML=ROOMS.map(r=>`<button class="tab" role="tab" data-room="${r.id}" aria-selected="${r.id===R.id}">${ICON[r.id]}<span>${r.tab}</span></button>`).join('');
  $('#rname').textContent=R.name;const nl=nextLock();$('#rtip').textContent=R.id==='gallery'?(nl?`Each new look earns a crown. Next surprise at ${nl} crown${nl===1?'':'s'}!`:'You unlocked every surprise. Amazing!'):R.tip;
