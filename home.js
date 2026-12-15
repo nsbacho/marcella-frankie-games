@@ -14,6 +14,9 @@ document.addEventListener('click',function(e){
 });
 // Coming back with the Back gesture shows the saved page: take the loading screen off it.
 window.addEventListener('pageshow',function(e){if(e.persisted)hide()});
+// After a phone turns, iOS can leave the page scrolled: snap it back to the top (now and once the turn settles).
+function unscroll(){if(scrollY||document.documentElement.scrollTop||document.body.scrollTop){scrollTo(0,0);document.body.scrollTop=0}}
+['resize','orientationchange'].forEach(function(ev){addEventListener(ev,function(){unscroll();setTimeout(unscroll,300)})});
 // Buttons look pressed the moment a finger touches them (iPad needs this line for that).
 document.addEventListener('touchstart',function(){},{passive:true});
 

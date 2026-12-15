@@ -2,7 +2,7 @@
 // stop() says when to quit. With "reduce motion" turned on, the snowflakes stay still.
 function snowfall(C,stop){
   var g=C.getContext('2d'),W,H,R,F=[];
-  function size(){R=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;C.width=W*R;C.height=H*R;g.setTransform(R,0,0,R,0,0);
+  function size(){R=Math.min(2,window.devicePixelRatio||1);W=C.clientWidth||innerWidth;H=C.clientHeight||innerHeight;C.width=W*R;C.height=H*R;g.setTransform(R,0,0,R,0,0);
     var n=Math.round(W*H/9000);while(F.length<n)F.push(flake(true));F.length=n}
   function flake(any){var z=Math.random();return{x:Math.random()*W,y:any?Math.random()*H:-20,s:3+z*z*14,v:12+z*28,w:Math.random()*6.3,a:Math.random()*6.3,spin:(Math.random()-.5)*.6,o:.45+z*.5}}
   function draw(f){g.globalAlpha=f.o;if(f.s<7){g.beginPath();g.arc(f.x,f.y,f.s/3,0,7);g.fill();return}
@@ -14,5 +14,7 @@ function snowfall(C,stop){
     g.clearRect(0,0,W,H);g.fillStyle=g.strokeStyle='#fff';g.lineCap='round';g.shadowColor='rgba(255,255,255,.8)';g.shadowBlur=6;
     for(var i=0;i<F.length;i++){var f=F[i];if(!still){f.y+=f.v*dt;f.w+=dt*.8;f.x+=Math.sin(f.w)*f.v*.35*dt;f.a+=f.spin*dt;if(f.y>H+20){F[i]=f=flake(false)}}draw(f)}
     if(!still)requestAnimationFrame(frame)}
-  size();addEventListener('resize',function(){size();if(still)frame(0)});requestAnimationFrame(frame);
+  // iOS can report the old size right after a turn, so size again a moment later too.
+  function again(){size();if(still)frame(0)}
+  size();addEventListener('resize',again);addEventListener('orientationchange',function(){again();setTimeout(again,300);setTimeout(again,800)});requestAnimationFrame(frame);
 }

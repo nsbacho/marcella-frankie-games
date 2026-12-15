@@ -6,7 +6,10 @@ LAYOUT: title on top, cards in a grid that wraps; one column on phones */
 :root{color-scheme:dark;--bg:#2b2a6e;--ink:#fff;--gold:#ffd36b}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(circle at 20% 0,#4b3f9c 0,transparent 55%),radial-gradient(circle at 100% 100%,#6a3f8f 0,transparent 50%),var(--bg);color:var(--ink);font:500 18px/1.35 Fredoka,'Trebuchet MS',system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
+/* Pin the page to the screen so turning an iPhone sideways and back can't leave it scrolled, with the title
+   pushed off the top and a black gap at the bottom (iOS keeps the old scroll position after rotating). */
+html{overflow:hidden;overscroll-behavior:none;background:#0a1440}
+body{margin:0;position:fixed;inset:0;height:auto;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(circle at 20% 0,#4b3f9c 0,transparent 55%),radial-gradient(circle at 100% 100%,#6a3f8f 0,transparent 50%),var(--bg);color:var(--ink);font:500 18px/1.35 Fredoka,'Trebuchet MS',system-ui,sans-serif;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));-webkit-user-select:none;user-select:none}
 #sky{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
 header{width:100%;max-width:1100px;margin:0 auto 20px;display:flex;align-items:center;gap:16px;flex:none}
 header svg{width:60px;height:60px;flex:none}
