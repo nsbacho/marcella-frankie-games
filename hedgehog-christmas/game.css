@@ -10,7 +10,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .ico{width:30px;height:30px;flex:none}
 
 /* HUD */
-.hud{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));pointer-events:none}
+.hud{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));pointer-events:none}
 .stats{display:flex;gap:10px}
 body:not(.playing) .stats,body:not(.playing) #pauseBtn{visibility:hidden}
 body.playing #homeLink,body.treeing .hud{display:none}
