@@ -700,6 +700,16 @@ addEventListener('keydown', e => {
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest('a, button')) e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault());
+// The house button on the turn-sideways screen: go home on touchend too, so the tap always works
+// right after the screen turns (iOS can drop the click then).
+{
+  const rh = document.querySelector('#rotate a.icon');
+  if (rh) rh.addEventListener('touchend', e => {
+    e.preventDefault();
+    if (window.ldShow) ldShow(rh.getAttribute('data-loading') || 'Getting ready…', rh.getAttribute('data-loading-pic'));
+    location.assign(rh.href);
+  });
+}
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 addEventListener('resize', resize);
 
@@ -787,12 +797,14 @@ function buildPage() {
     </div>
   </section>
 
-  <div id="rotate">
+</div>
+
+<!-- Outside #game: its touch-action:none can swallow taps on iPad/iPhone after the screen turns. -->
+<div id="rotate">
     <a class="icon" ${HOME} aria-label="Home">${home}</a>
     <svg viewBox="0 0 100 100" fill="none" stroke="${C.deep}" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="${C.cream}"/><circle cx="50" cy="78" r="3" fill="${C.deep}"/></svg>
     <span>Turn the <span class="dev-pad">iPad</span><span class="dev-phone">iPhone</span> sideways to play</span>
   </div>
-</div>
 
 <svg width="0" height="0" style="position:absolute">
   <defs>
