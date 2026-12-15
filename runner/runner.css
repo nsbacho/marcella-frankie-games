@@ -55,7 +55,7 @@ h2{font-size:clamp(36px,5vw,56px);line-height:1.05;margin:0 0 6px;color:var(--ac
 .tile.locked{opacity:.55}
 .tile.locked.can{opacity:1}
 .tile:active{transform:translateY(3px)}
-#rotate{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--sky);font-size:30px;font-weight:700;text-align:center;padding:30px;z-index:5}
+#rotate{position:fixed;inset:0;touch-action:manipulation;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--sky);font-size:30px;font-weight:700;text-align:center;padding:30px;z-index:50}
 #rotate svg{width:120px;height:120px;animation:tilt 2s ease-in-out infinite}
 #rotate .icon{position:absolute;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left))}
 #rotate .icon svg{width:30px;height:30px;animation:none}
