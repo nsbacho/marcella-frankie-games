@@ -7,5 +7,7 @@ BeautyRoom.start({
   pets: ['babyfox'],
   face: 'young',
   welcome: 'Welcome to your castle, Princess Frankie!',
-  look: { style: 'braids', hc: 'chestnut', dress: 'snowlayers', shoes: 'ballet', blush: 'pink', bg: 'palace', pet: 'bunny', petc: 'snow' }
+  look: { style: 'braids', hc: 'chestnut', dress: 'snowlayers', shoes: 'ballet', blush: 'pink', bg: 'palace', pet: 'babyfox', petc: 'snow' },
+  // One-time cleanup: swap the old starting bunny for Baby Fox (a bunny she picks later stays).
+  migrate(S) { if (S.foxPet) return false; if (S.look.pet === 'bunny') S.look.pet = 'babyfox'; S.foxPet = 1; return true; }
 });
