@@ -98,3 +98,10 @@ body.who,body.kid{background:linear-gradient(180deg,#0a1440 0%,#16306e 40%,#3f86
 @media (max-width:600px),(max-height:500px){.kid header h1{font-size:clamp(16px,4.8vw,22px)}.kid header p{margin-top:4px;font-size:12px}}
 .kid .back{box-shadow:0 5px 0 rgba(10,40,90,.45),0 0 18px rgba(190,235,255,.6)}
 header img.face{border-color:#bfeaff}
+/* Girls' pages: "[Name]'s Games" centred at the top, back arrow and face on the left */
+.kid header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.kid header .lead{display:flex;align-items:center;gap:inherit}
+.kid header h1{justify-self:center;text-align:center}
+.kid header .lead{min-width:max-content}
+/* Phones: no room for the face beside a centred title, so the back arrow stands alone */
+@media (max-width:600px),(max-height:500px){.kid header img.face{display:none}}
