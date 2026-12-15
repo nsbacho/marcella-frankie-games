@@ -112,3 +112,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .key{width:clamp(56px,17dvh,72px);height:clamp(56px,17dvh,72px);border-radius:18px}.key svg{width:70%;height:70%}
 .link{font-size:14px;min-height:32px}
 }
+/* Pin the game to the screen so turning a phone sideways and back can't leave the page scrolled
+   with the top bar hidden (iOS keeps the old scroll position after rotating). */
+#app{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);height:auto}
