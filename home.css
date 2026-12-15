@@ -116,3 +116,6 @@ header img.face{border-color:#bfeaff}
 @keyframes sideTilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (pointer:coarse){#sideways{display:flex}}
 @media (prefers-reduced-motion:reduce){#sideways svg{animation:none}}
+/* Girls' pages hold three games (beauty room, runner, Hedgehog's Christmas): three cards side by side */
+.kid .grid{grid-template-columns:repeat(3,minmax(0,1fr));max-width:1100px}
+@media (max-width:600px),(max-height:500px){.kid .card{max-width:calc((100% - 32px) / 3)}}
