@@ -67,3 +67,7 @@ h2{font-size:clamp(36px,5vw,56px);line-height:1.05;margin:0 0 6px;color:var(--ac
 @media (max-width:700px){.wcard{grid-template-columns:minmax(0,1fr)}#wPreview{width:160px;height:140px}.pill{font-size:20px;padding:4px 12px}.big{font-size:28px;padding:12px 36px}}
 @media (max-height:520px){.card{padding:16px 22px}.statline{margin:6px 0 12px}.stat b{font-size:30px}#overFox{height:80px}}
 @media (prefers-reduced-motion:reduce){#rotate svg{animation:none}}
+/* medal on the end screen */
+#medal{display:flex;align-items:center;justify-content:center;gap:10px;font-size:26px;font-weight:700;color:var(--deep)}
+#medal:empty{display:none}
+@media (max-height:520px){#medal svg{width:40px;height:52px}}

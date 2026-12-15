@@ -68,7 +68,8 @@ function computePalette(d) {
 // ---------- state ----------
 let state = 'title', cam = 0, time = 0, speed = 0, dist = 0;
 let trail = [], fox, ents = [], parts = [], nextX = 0, hearts = MAXH, berries = 0, banner = null, endT = 0, lastHUD = '';
-function resetFox() { fox = { y: GY, vy: 0, ground: true, jumps: 0, buf: 0, inv: 0, slow: 1, dash: 0, ouch: 0, rp: 0, rb: 0, fly: 0, wf: 0 }; trail = []; }
+function resetFox() { fox = { y: GY, vy: 0, ground: true, jumps: 0, buf: 0, inv: 0, slow: 1, dash: 0, ouch: 0, rp: 0, rb: 0, fly: 0, wf: 0, shield: false, mag: 0, duck: 0, duckHold: false }; trail = []; }
+let mileNext = 1000;
 resetFox();
 
 // ---------- audio ----------
@@ -127,6 +128,10 @@ const sfx = {
   wings() { const t = AC && AC.currentTime; [72, 79, 84, 79, 88, 91].forEach((n, i) => tone(mf(n), t + i * 0.07, 0.28, 'triangle', 0.12)); },
   boing() { const t = AC && AC.currentTime; tone(260, t, 0.28, 'sine', 0.3, null, 780); tone(520, t + 0.04, 0.2, 'triangle', 0.08, null, 1300); },
   boop() { const t = AC && AC.currentTime; tone(600, t, 0.18, 'square', 0.06, null, 1200); },
+  mile() { const t = AC && AC.currentTime; [72, 76, 79, 84, 79, 84, 88].forEach((n, i) => tone(mf(n), t + i * 0.09, 0.3, 'triangle', 0.14)); },
+  shield() { const t = AC && AC.currentTime; tone(520, t, 0.35, 'sine', 0.18, null, 1040); tone(780, t + 0.08, 0.3, 'sine', 0.1, null, 1560); },
+  pop() { const t = AC && AC.currentTime; tone(900, t, 0.12, 'triangle', 0.2, null, 300); },
+  duck() { const t = AC && AC.currentTime; tone(420, t, 0.12, 'sine', 0.14, null, 220); },
   over() { const t = AC && AC.currentTime; [79, 76, 72, 67].forEach((n, i) => tone(mf(n), t + i * 0.18, 0.4, 'sine', 0.18)); },
   buy() { const t = AC && AC.currentTime; [72, 79, 84].forEach((n, i) => tone(mf(n), t + i * 0.08, 0.3, 'triangle', 0.14)); },
   tap() { const t = AC && AC.currentTime; tone(880, t, 0.06, 'sine', 0.1); }
@@ -232,7 +237,7 @@ function hills(c, col, base, off, f1, a1, f2, a2) {
 }
 
 // ---------- obstacles & pickups ----------
-const DIMS = { log: [92, 38], mushroom: [58, 64], hedgehog: [78, 44], puddle: [118, 8], mush2: [104, 74], snail: [72, 44], turtle: [90, 42], frog: [58, 44], bunny: [60, 52], ducks: [118, 36] };
+const DIMS = { tall: [62, 178], ball: [54, 54], bird: [58, 34], branch: [132, 0], gap: [128, 0], log: [92, 38], mushroom: [58, 64], hedgehog: [78, 44], puddle: [118, 8], mush2: [104, 74], snail: [72, 44], turtle: [90, 42], frog: [58, 44], bunny: [60, 52], ducks: [118, 36] };
 const MEET = { hedgehog: 'Look, a hedgehog!', snail: 'Look, a snail!', turtle: 'Look, a turtle!', frog: 'Look, a frog!', bunny: 'Look, a bunny!', ducks: 'Look, ducklings!' };
 let met = {};
 function zzz(c, x, y, seed) {
@@ -344,6 +349,49 @@ function drawOb(c, e) {
     if (!e.kn) zzz(c, x + 58, GY - 46, e.x);
   } else if (DIMS[e.type] && MEET[e.type]) {
     drawCreature(c, e, x);
+  } else if (e.type === 'tall') {
+    // tall tree stump: too high for one jump
+    c.fillStyle = '#8a5a3c'; rr(c, x, GY - h, w, h + 4, 10); c.fill();
+    c.strokeStyle = '#6e4430'; c.lineWidth = 3; c.lineCap = 'round';
+    for (let i = 0; i < 5; i++) { const yy = GY - h + 26 + i * 30; c.beginPath(); c.moveTo(x + 10 + (i % 2) * 14, yy); c.lineTo(x + 26 + (i % 2) * 14, yy + 12); c.stroke(); }
+    c.fillStyle = '#e2b583'; c.beginPath(); c.ellipse(x + w / 2, GY - h + 2, w / 2, 9, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#b8845a'; c.lineWidth = 2; c.beginPath(); c.ellipse(x + w / 2, GY - h + 2, w / 4, 4.5, 0, 0, TAU); c.stroke();
+    c.fillStyle = '#6cbf5a'; c.beginPath(); c.ellipse(x + w / 2 - 6, GY - h - 8, 8, 4, -0.6, 0, TAU); c.ellipse(x + w / 2 + 6, GY - h - 9, 8, 4, 0.6, 0, TAU); c.fill();
+    c.fillStyle = '#7fbf6a'; c.beginPath(); c.ellipse(x + 4, GY - 30, 7, 12, 0, 0, TAU); c.fill();
+  } else if (e.type === 'ball') {
+    // big rolling beach ball
+    const cxb = x + w / 2, cyb = GY - h / 2, rb = h / 2;
+    c.save(); c.translate(cxb, cyb); c.rotate(e.spin || 0);
+    const bc = ['#ff6b6b', '#ffffff', '#5ab0ff', '#ffffff', '#ffe156', '#ffffff'];
+    for (let i = 0; i < 6; i++) { c.fillStyle = bc[i]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, rb, i * TAU / 6, (i + 1) * TAU / 6); c.closePath(); c.fill(); }
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fill();
+    c.restore();
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.ellipse(cxb - 9, cyb - 11, 7, 4, -0.6, 0, TAU); c.fill();
+  } else if (e.type === 'bird') {
+    // bluebird swooping toward the runner (faces left)
+    const by = e.by || GY - 98, bx = x + w / 2, fl = Math.sin(time * 14 + e.ph);
+    c.fillStyle = '#5aa6e8'; c.beginPath(); c.ellipse(bx, by, 22, 13, 0, 0, TAU); c.fill();
+    c.fillStyle = '#ffd7a8'; c.beginPath(); c.ellipse(bx - 4, by + 5, 12, 7, 0, 0, TAU); c.fill();
+    c.fillStyle = '#5aa6e8'; c.beginPath(); c.arc(bx - 18, by - 6, 10, 0, TAU); c.fill();
+    c.fillStyle = '#ffb02e'; c.beginPath(); c.moveTo(bx - 27, by - 8); c.lineTo(bx - 36, by - 4); c.lineTo(bx - 27, by - 1); c.closePath(); c.fill();
+    c.fillStyle = '#2b1a14'; c.beginPath(); c.arc(bx - 21, by - 8, 2.4, 0, TAU); c.fill();
+    c.fillStyle = '#3d86c9'; c.beginPath(); c.moveTo(bx + 16, by - 2); c.lineTo(bx + 30, by - 8); c.lineTo(bx + 28, by + 4); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(bx - 4, by - 4); c.quadraticCurveTo(bx + 8, by - 4 - 22 * fl, bx + 18, by - 6 - 18 * fl); c.quadraticCurveTo(bx + 8, by + 2, bx - 4, by - 4); c.fill();
+  } else if (e.type === 'branch') {
+    // low leafy branch hanging on vines: duck under it
+    const by = GY - 62;
+    c.strokeStyle = '#5c8f45'; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(x + 16, 0); c.quadraticCurveTo(x + 22, by / 2, x + 16, by); c.moveTo(x + w - 16, 0); c.quadraticCurveTo(x + w - 10, by / 2, x + w - 16, by); c.stroke();
+    c.fillStyle = '#7d5236'; rr(c, x, by - 9, w, 18, 9); c.fill();
+    c.fillStyle = '#5fb35a';
+    for (let i = 0; i < 6; i++) { const lx = x + 10 + i * (w - 20) / 5; c.beginPath(); c.ellipse(lx, by + 10, 10, 8, 0.4 * (i % 2 ? 1 : -1), 0, TAU); c.fill(); }
+    c.fillStyle = '#7fcf6a';
+    for (let i = 0; i < 5; i++) { const lx = x + 20 + i * (w - 40) / 4; c.beginPath(); c.ellipse(lx, by - 12, 9, 6, 0, 0, TAU); c.fill(); }
+  } else if (e.type === 'gap') {
+    // a hole in the ground
+    c.fillStyle = '#3a2a24'; rr(c, x, GY - 2, w, VH - GY + 10, 6); c.fill();
+    c.fillStyle = '#2a1d18'; c.fillRect(x + 8, GY + 20, w - 16, VH - GY);
+    c.fillStyle = P.grass; c.beginPath(); c.ellipse(x, GY + 4, 10, 8, 0, 0, TAU); c.ellipse(x + w, GY + 4, 10, 8, 0, 0, TAU); c.fill();
   } else if (e.type === 'puddle') {
     c.fillStyle = '#6fbfea'; c.beginPath(); c.ellipse(x + w / 2, GY + 5, w / 2, 9, 0, 0, TAU); c.fill();
     c.fillStyle = '#a9ddf7'; c.beginPath(); c.ellipse(x + w / 2 - 14, GY + 3, w / 4, 3.5, 0, 0, TAU); c.fill();
@@ -382,6 +430,18 @@ function drawPickup(c, e) {
     RAINBOW.forEach((col, i) => { c.strokeStyle = col; c.beginPath(); c.arc(x, y + 8, 22 - i * 3.4, Math.PI, 0); c.stroke(); });
     c.fillStyle = '#fff'; c.beginPath(); c.arc(x - 18, y + 9, 6, 0, TAU); c.arc(x - 25, y + 11, 5, 0, TAU); c.arc(x + 18, y + 9, 6, 0, TAU); c.arc(x + 25, y + 11, 5, 0, TAU); c.fill();
     c.restore();
+  } else if (e.k === 'shield') {
+    c.fillStyle = 'rgba(150,215,255,.45)'; c.strokeStyle = '#8fd3ff'; c.lineWidth = 3;
+    c.beginPath(); c.arc(x, y, 22, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#ffffff'; star(c, x, y + 1, 10); c.fill();
+    c.globalAlpha = 0.8; c.beginPath(); c.ellipse(x - 9, y - 10, 6, 3.5, -0.6, 0, TAU); c.fill(); c.globalAlpha = 1;
+  } else if (e.k === 'magnet') {
+    c.save(); c.translate(x, y); c.rotate(Math.sin(time * 4) * 0.2);
+    c.strokeStyle = '#e94b4b'; c.lineWidth = 10; c.lineCap = 'butt';
+    c.beginPath(); c.arc(0, -2, 12, Math.PI, 0, true); c.stroke();
+    c.fillStyle = '#e94b4b'; c.fillRect(-17, -4, 10, 10); c.fillRect(7, -4, 10, 10);
+    c.fillStyle = '#d8dde3'; c.fillRect(-17, 6, 10, 7); c.fillRect(7, 6, 10, 7);
+    c.restore();
   } else if (e.k === 'heart') {
     const s = 15 + Math.sin(time * 5) * 1.5;
     c.fillStyle = '#fff'; heartPath(c, x, y, s + 4); c.fill();
@@ -397,11 +457,42 @@ function drawParts(c) {
   for (const p of parts) {
     c.globalAlpha = Math.max(0, p.l / p.m); c.fillStyle = p.c;
     if (p.sh === 'star') { star(c, p.x - cam, p.y, p.s * 1.4, 4, 0.35); c.fill(); }
+    else if (p.sh === 'conf') { c.save(); c.translate(p.x - cam, p.y); c.rotate(p.r + time * 6); c.fillRect(-p.s, -p.s * 0.45, p.s * 2, p.s * 0.9); c.restore(); }
     else { c.beginPath(); c.arc(p.x - cam, p.y, p.s, 0, TAU); c.fill(); }
   }
   c.globalAlpha = 1;
 }
 const RAINBOW = ['#ff6b6b', '#ffb347', '#ffe156', '#6bd36b', '#5ab0ff', '#a685ff'];
+
+// A banner message; it won't cover the 1000 m announcement while that is still showing.
+function say(text, t) { if (banner && banner.big && banner.t > 0.8) return; banner = { text, t, m: t }; }
+
+// ---------- getting harder every 1000 m ----------
+// Each 1000 m mark brings one new thing, easiest first, announced with confetti.
+// Past the last one, everything just keeps coming a little more often.
+const LEVELS = [
+  null,
+  { tall: 0.12, say: 'New: tall stumps! Tap again in the air to jump higher' },
+  { tall: 0.22, shield: true, say: 'More tall stumps, and shields that block one bump!' },
+  { pairs: 0.28, say: 'New: obstacles in pairs! Land, then jump again' },
+  { magnet: true, say: 'New: magnets that pull in the ' + T.coin.many + '!' },
+  { gaps: 0.14, say: 'New: holes in the ground! Jump over them' },
+  { movers: 0.16, say: 'New: rolling balls and swooping birds!' },
+  { duck: 0.14, say: 'New: low branches! Swipe down to duck' }];
+function level(d) {
+  const n = Math.floor(d / 1000), o = { tall: 0, pairs: 0, gaps: 0, movers: 0, duck: 0, shield: false, magnet: false };
+  for (let i = 1; i <= Math.min(n, LEVELS.length - 1); i++) for (const k in LEVELS[i]) if (k !== 'say') o[k] = LEVELS[i][k];
+  const more = 1 + Math.min(0.8, Math.max(0, n - (LEVELS.length - 1)) * 0.1);
+  for (const k of ['tall', 'pairs', 'gaps', 'movers', 'duck']) o[k] *= more;
+  return o;
+}
+const MEDALS = [[5000, 'Gold', '#ffcc33', '#d99a14'], [3000, 'Silver', '#dfe6ee', '#9aa7b4'], [1000, 'Bronze', '#e8a36a', '#b06a34']];
+const medalFor = d => MEDALS.find(m => d >= m[0]);
+const medalSvg = m => `<svg viewBox="0 0 40 52" width="54" height="70" aria-hidden="true"><path d="M10 0h8l4 16-8 4zM30 0h-8l-4 16 8 4z" fill="${C.accent}"/><circle cx="20" cy="34" r="15" fill="${m[2]}" stroke="${m[3]}" stroke-width="3"/><path d="M20 25l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="#fff" opacity=".85"/></svg>`;
+function confetti() {
+  const cols = RAINBOW.concat(['#ffffff', '#ff8fb1']);
+  for (let i = 0; i < 90; i++) parts.push({ x: cam + rand(0, VW), y: rand(-60, 40), vx: speed + rand(-70, 70), vy: rand(20, 160), l: rand(1.8, 2.8), m: 2.8, c: pick(cols), s: rand(4, 7), sh: 'conf', r: rand(0, 6) });
+}
 
 // ---------- game flow ----------
 function show(id) { for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id); }
@@ -410,14 +501,15 @@ function startGame() {
   audioInit(); playSfx('tap');
   cam = 0; ents = []; parts = []; hearts = MAXH; berries = 0; dist = 0; resetFox();
   nextX = VW + 260; state = 'play'; document.body.classList.add('playing');
-  met = {}; phaseIdx = 0; banner = { text: PH[0].n, t: 2.6 };
+  met = {}; phaseIdx = 0; mileNext = 1000; banner = null; say(PH[0].n, 2.6);
   show(null); lastHUD = ''; updateHUD();
 }
 function pauseGame() { if (state !== 'play') return; state = 'pause'; show('pause'); }
 function resumeGame() { if (state !== 'pause') return; if (isPortraitTouch()) return; state = 'play'; show(null); }
 function goHome() { state = 'title'; document.body.classList.remove('playing'); ents = []; parts = []; resetFox(); show('title'); titleInfo(); }
 function titleInfo() {
-  $('titleInfo').textContent = save.best > 0 ? `Best run: ${save.best} m · ${T.coin.jar}: ${save.bank}` : T.text.firstInfo;
+  const md = medalFor(save.best);
+  $('titleInfo').textContent = save.best > 0 ? `Best run: ${save.best} m${md ? ' · ' + md[1] + ' medal' : ''} · ${T.coin.jar}: ${save.bank}` : T.text.firstInfo;
 }
 function gameOver() {
   state = 'over'; document.body.classList.remove('playing');
@@ -425,6 +517,9 @@ function gameOver() {
   save.bank += berries; if (isBest) save.best = d; persist();
   $('oDist').textContent = d + ' m'; $('oBerries').textContent = berries; $('oBest').textContent = save.best + ' m';
   $('newBest').innerHTML = isBest && d > 0 ? '<span class="badge">New best!</span>' : '';
+  const md = medalFor(d), nx = MEDALS.slice().reverse().find(m => d < m[0]);
+  $('medal').innerHTML = md ? `${medalSvg(md)}<span>${md[1]} medal!</span>` : '';
+  $('medalNext').textContent = nx ? `${nx[0] - d} m more for a ${nx[1].toLowerCase()} medal` : 'You have the gold medal!';
   const oc = $('overFox').getContext('2d'); oc.clearRect(0, 0, 440, 240);
   oc.fillStyle = C.ground; oc.beginPath(); oc.ellipse(220, 212, 150, 18, 0, 0, TAU); oc.fill();
   drawFox(oc, 215, 208, 1.9, { face: 'sleep', sit: true, hat: save.hat, scarf: save.scarf, t: 0 });
@@ -433,12 +528,28 @@ function gameOver() {
 }
 function jump() {
   if (state !== 'play') return;
+  fox.duck = 0; fox.duckHold = false;
   if (fox.fly > 0) { fox.vy = -640; fox.ground = false; fox.jumps = 1; fox.wf = 0.3; playSfx('flap'); burst(cam + FX - 20, fox.y - 30, 5, ['#fff', '#d6ecff'], 120, 'dot', 0.4); return; }
   if (fox.ground) { fox.vy = -880; fox.ground = false; fox.jumps = 1; playSfx('jump'); burst(cam + FX, fox.y, 6, ['#fff', '#e8d6c0'], 120); }
   else if (fox.jumps < 2) { fox.vy = -780; fox.jumps = 2; playSfx('jump2'); burst(cam + FX, fox.y - 10, 10, ['#fff', '#ffe9a8', '#ffd0dc'], 160, 'star', 0.5); }
   else fox.buf = 0.15;
 }
+// Swipe down (or the down arrow): duck under low branches. In the air it drops back down fast.
+function duck() {
+  if (state !== 'play') return;
+  if (!fox.ground && fox.fly <= 0) fox.vy = Math.max(fox.vy, 1150);
+  if (fox.duck <= 0) playSfx('duck');
+  fox.duck = 0.55; fox.duckHold = true; fox.buf = 0;
+}
 function hurt(e) {
+  const solid = e.type !== 'gap' && e.type !== 'branch';
+  if (fox.dash > 0 && !solid) return;
+  if (fox.shield && fox.inv <= 0) {
+    fox.shield = false; fox.inv = 1.0; playSfx('pop');
+    burst(cam + FX + 10, fox.y - 36, 16, ['#bfe9ff', '#ffffff', '#8fd3ff'], 240, 'star');
+    if (solid) { e.kn = true; e.kvy = -620; e.ky = 0; e.rot = 0; }
+    return;
+  }
   if (fox.dash > 0) {
     e.kn = true; e.kvy = -620; e.ky = 0; e.rot = 0; playSfx('boop');
     burst(e.x + e.w / 2, GY - e.h / 2, 12, RAINBOW, 260, 'star'); return;
@@ -461,22 +572,38 @@ function spawnChunk() {
   if (d > 650) types.push('frog', 'frog');
   if (d > 900) types.push('bunny', 'bunny');
   if (d > 1200) types.push('ducks', 'ducks');
-  const type = pick(types), [w, h] = DIMS[type], x = nextX;
-  ents.push({ k: 'ob', type, x, w, h });
+  const L = level(d), r0 = Math.random(), vt = targetSpeed(d);
+  let type = pick(types), lim = 0;
+  if (r0 < (lim += L.gaps)) type = 'gap';
+  else if (r0 < (lim += L.duck)) type = 'branch';
+  else if (r0 < (lim += L.movers)) type = pick(['ball', 'bird']);
+  else if (r0 < (lim += L.tall)) type = 'tall';
+  const [w, h] = DIMS[type], x = nextX;
+  ents.push({ k: 'ob', type, x, w, h, ph: Math.random() * TAU });
+  let extra = 0;
+  // pairs: a second ground obstacle just far enough away to land and jump again
+  if (L.pairs && DIMS[type] && !['gap', 'branch', 'ball', 'bird', 'tall', 'puddle'].includes(type) && Math.random() < L.pairs) {
+    const t2 = pick(['log', 'mushroom', 'hedgehog', 'puddle']), [w2, h2] = DIMS[t2], sp = vt * rand(0.5, 0.62);
+    ents.push({ k: 'ob', type: t2, x: x + w + sp, w: w2, h: h2 });
+    extra = sp + w2;
+  }
   const r = Math.random();
-  if (r < 0.45) for (let i = 0; i < 5; i++) { const tt = i / 4; ents.push({ k: 'berry', x: x + w / 2 - 100 + tt * 200, y: GY - 80 - Math.sin(tt * Math.PI) * (type === 'mush2' ? 110 : 90) }); }
+  if (type === 'branch') for (let i = 0; i < 4; i++) ents.push({ k: 'berry', x: x + 10 + i * 38, y: GY - 24 });
+  else if (r < 0.45) for (let i = 0; i < 5; i++) { const tt = i / 4; ents.push({ k: 'berry', x: x + w / 2 - 100 + tt * 200, y: GY - 80 - Math.sin(tt * Math.PI) * (type === 'tall' ? 200 : type === 'mush2' ? 110 : 90) }); }
   else if (r < 0.8) { const n = 3 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) ents.push({ k: 'berry', x: x - 70 - (n - i) * 44, y: GY - 30 }); }
-  const vt = targetSpeed(d), gm = d < 200 ? rand(1.5, 2.3) : d < 700 ? rand(1.15, 1.9) : rand(0.95, 1.6);
-  const gap = w + 150 + vt * gm;
+  const gm = d < 200 ? rand(1.5, 2.3) : d < 700 ? rand(1.15, 1.9) : rand(0.95, 1.6);
+  const gap = w + extra + 150 + vt * gm * (type === 'tall' || type === 'branch' || type === 'gap' ? 1.25 : 1);
   if (d > 120 && fox.dash <= 0 && Math.random() < 0.07) ents.push({ k: 'acorn', x: x + w + gap * 0.45, y: GY - 150 });
   else if (d > 80 && fox.fly <= 0 && Math.random() < 0.06) ents.push({ k: 'wings', x: x + w + gap * 0.45, y: GY - 140 });
   else if (d > 50 && fox.rb <= 0 && Math.random() < 0.08) ents.push({ k: 'rainbow', x: x + w + gap * 0.45, y: GY - 135 });
   else if (hearts < MAXH && d > 150 && Math.random() < 0.07) ents.push({ k: 'heart', x: x + w + gap * 0.45, y: GY - 140 });
+  else if (L.shield && !fox.shield && Math.random() < 0.06) ents.push({ k: 'shield', x: x + w + gap * 0.45, y: GY - 140 });
+  else if (L.magnet && fox.mag <= 0 && Math.random() < 0.06) ents.push({ k: 'magnet', x: x + w + gap * 0.45, y: GY - 140 });
   nextX += gap;
 }
 function update(dt) {
   time += dt;
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; p.l -= dt; }
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.sh === 'conf' ? 90 : 600) * dt; if (p.sh === 'conf') p.vx = speed + Math.sin(time * 3 + p.r) * 60; p.l -= dt; }
   parts = parts.filter(p => p.l > 0);
   if (banner) { banner.t -= dt; if (banner.t <= 0) banner = null; }
   if (state === 'pause' || state === 'over') return;
@@ -489,7 +616,12 @@ function update(dt) {
   }
   cam += speed * dt; dist = cam / PX_PER_M;
   const pi = computePalette(dist);
-  if (pi !== phaseIdx && !ending) { phaseIdx = pi; banner = { text: PH[pi % 4].n, t: 2.6 }; }
+  if (pi !== phaseIdx && !ending) { phaseIdx = pi; say(PH[pi % 4].n, 2.6); }
+  if (dist >= mileNext && !ending) {
+    const n = mileNext / 1000, lvl = LEVELS[n];
+    banner = { text: `${mileNext} m!`, sub: lvl ? lvl.say : pick(['Amazing running!', 'Keep going!', 'Wow, so far!']), t: 4, m: 4, big: true };
+    confetti(); playSfx('mile'); mileNext += 1000;
+  }
   // fox physics
   fox.rp += dt * speed / 22;
   if (fox.fly > 0) { fox.fly -= dt; fox.wf = Math.max(0, fox.wf - dt); if (fox.fly <= 0) { fox.jumps = 1; } }
@@ -497,10 +629,19 @@ function update(dt) {
   fox.py = fox.y; fox.vy += (flying ? G * 0.5 : G) * dt; if (flying) fox.vy = Math.min(fox.vy, 420); fox.y += fox.vy * dt;
   if (fox.y < 120) { fox.y = 120; fox.vy = Math.max(fox.vy, 0); }
   let floor = GY;
+  const fcx0 = cam + FX + 8;
+  for (const e of ents) if (e.k === 'ob' && e.type === 'gap' && fcx0 > e.x + 16 && fcx0 < e.x + e.w - 16) floor = GY + 400;
   if (!ending) for (const e of ents) {
     if (e.k !== 'ob' || e.type !== 'log' || e.kn) continue;
     const top = GY - e.h + 2;
     if (cam + FX + 34 > e.x + 6 && cam + FX - 18 < e.x + e.w - 6 && fox.py <= top + 4) floor = Math.min(floor, top);
+  }
+  if (fox.y > GY + 46 && !ending) {
+    // fell into a hole: lose a heart (unless protected) and pop back out
+    const g = ents.find(e => e.k === 'ob' && e.type === 'gap' && fcx0 > e.x && fcx0 < e.x + e.w);
+    if (g && !g.hit) { g.hit = true; hurt(g); }
+    fox.y = GY + 46; fox.vy = -1050; fox.jumps = 1; fox.duck = 0;
+    burst(cam + FX, GY, 10, ['#fff', '#e8d6c0'], 160);
   }
   if (fox.y < floor) fox.ground = false;
   else {
@@ -509,6 +650,8 @@ function update(dt) {
     if (fox.buf > 0 && !ending) { fox.buf = 0; jump(); }
   }
   fox.buf = Math.max(0, fox.buf - dt); fox.inv = Math.max(0, fox.inv - dt); fox.ouch = Math.max(0, fox.ouch - dt);
+  if (fox.duckHold && fox.ground) fox.duck = Math.max(fox.duck, 0.12); else fox.duck = Math.max(0, fox.duck - dt);
+  fox.mag = Math.max(0, fox.mag - dt);
   if (fox.dash > 0) {
     fox.dash -= dt;
     parts.push({ x: cam + FX - 30 + rand(-8, 8), y: fox.y - rand(10, 60), vx: -rand(40, 120), vy: rand(-40, 20), l: 0.6, m: 0.6, c: pick(RAINBOW), s: rand(3, 6), sh: Math.random() < 0.4 ? 'star' : 'dot' });
@@ -517,13 +660,15 @@ function update(dt) {
   while (trail.length && time - trail[0].t > 0.55) trail.shift();
   if (!ending) while (nextX < cam + VW + 300) spawnChunk();
   // collisions
-  const fl = cam + FX - 18, fr = cam + FX + 34, ft = fox.y - 52, fb = fox.y - 4, fcx = cam + FX + 10, fcy = fox.y - 34;
+  const fl = cam + FX - 18, fr = cam + FX + 34, ft = fox.y - (fox.duck > 0 ? 30 : 52), fb = fox.y - 4, fcx = cam + FX + 10, fcy = fox.y - 34;
   for (const e of ents) {
     if (e.k === 'ob') {
       if (e.kn) { e.kvy += G * dt; e.ky += e.kvy * dt; e.rot += dt * 7; continue; }
       if (e.type === 'snail') e.x -= 22 * dt; else if (e.type === 'ducks') e.x -= 45 * dt;
+      else if (e.type === 'ball') { e.x -= 170 * dt; e.spin = (e.spin || 0) - dt * 170 / 27; }
+      else if (e.type === 'bird') { e.x -= 110 * dt; e.by = GY - 98 + Math.sin(time * 2.2 + e.ph) * 52; }
       if (e.type === 'frog') e.yo = frogHop(e);
-      if (MEET[e.type] && !met[e.type] && e.x - cam < VW - 60 && !ending) { met[e.type] = 1; banner = { text: MEET[e.type], t: 2 }; }
+      if (MEET[e.type] && !met[e.type] && e.x - cam < VW - 60 && !ending) { met[e.type] = 1; say(MEET[e.type], 2); }
       if (e.sq > 0) e.sq = Math.max(0, e.sq - dt * 3);
       if (ending) continue;
       if ((e.type === 'mushroom' || e.type === 'mush2') && fox.vy > 0 && fr > e.x + 4 && fl < e.x + e.w - 4) {
@@ -532,21 +677,26 @@ function update(dt) {
       }
       if (e.hit) continue;
       let hit = false;
+      if (e.type === 'gap') continue;
       if (e.type === 'puddle') hit = fox.ground && fox.y >= GY - 1 && fr - 8 > e.x + 24 && fl + 8 < e.x + e.w - 24;
+      else if (e.type === 'branch') hit = fr > e.x + 14 && fl < e.x + e.w - 14 && ft < GY - 44;
+      else if (e.type === 'bird') hit = fr > e.x + 8 && fl < e.x + e.w - 8 && fb > e.by - 12 && ft < e.by + 12;
       else { const pad = e.type === 'log' ? 8 : 10; const yo = e.yo || 0; hit = fr > e.x + pad && fl < e.x + e.w - pad && fb > GY - e.h + 8 - yo && ft < GY - yo; }
       if (hit) { e.hit = true; hurt(e); }
     } else if (!e.got && !ending) {
       let dx = e.x - fcx, dy = e.y - fcy;
-      if (fox.dash > 0 && e.k === 'berry' && Math.abs(dx) < 280) { e.x -= dx * Math.min(1, dt * 8); e.y -= dy * Math.min(1, dt * 8); dx = e.x - fcx; dy = e.y - fcy; }
+      if ((fox.dash > 0 || fox.mag > 0) && e.k === 'berry' && Math.abs(dx) < (fox.mag > 0 ? 340 : 280)) { e.x -= dx * Math.min(1, dt * 8); e.y -= dy * Math.min(1, dt * 8); dx = e.x - fcx; dy = e.y - fcy; }
       if (dx * dx + dy * dy < (e.k === 'berry' ? 46 : 54) ** 2) {
         e.got = true;
         if (e.k === 'berry') { berries++; playSfx('berry'); burst(e.x, e.y, 6, T.coin.burst, 140); }
-        else if (e.k === 'acorn') { fox.dash = 5; fox.slow = 1; playSfx('acorn'); burst(e.x, e.y, 24, RAINBOW, 300, 'star', 0.9); banner = { text: 'Sparkle dash!', t: 1.6 }; }
+        else if (e.k === 'acorn') { fox.dash = 5; fox.slow = 1; playSfx('acorn'); burst(e.x, e.y, 24, RAINBOW, 300, 'star', 0.9); say('Sparkle dash!', 1.6); }
         else if (e.k === 'wings') {
-          fox.fly = 5; fox.wf = 0.3; fox.vy = -640; fox.ground = false; playSfx('wings'); burst(e.x, e.y, 18, ['#fff', '#d6ecff', '#ffe156'], 240, 'star', 0.8); banner = { text: 'Tap to flap!', t: 1.8 };
+          fox.fly = 5; fox.wf = 0.3; fox.vy = -640; fox.ground = false; playSfx('wings'); burst(e.x, e.y, 18, ['#fff', '#d6ecff', '#ffe156'], 240, 'star', 0.8); say('Tap to flap!', 1.8);
           for (let i = 0; i < 12; i++) ents.push({ k: 'berry', x: cam + FX + 380 + i * 75, y: 210 + Math.sin(i * 0.7) * 70 });
         }
-        else if (e.k === 'rainbow') { fox.rb = 6; playSfx('rainbow'); burst(e.x, e.y, 18, RAINBOW, 240, 'star', 0.8); banner = { text: 'Rainbow!', t: 1.6 }; }
+        else if (e.k === 'rainbow') { fox.rb = 6; playSfx('rainbow'); burst(e.x, e.y, 18, RAINBOW, 240, 'star', 0.8); say('Rainbow!', 1.6); }
+        else if (e.k === 'shield') { fox.shield = true; playSfx('shield'); burst(e.x, e.y, 16, ['#bfe9ff', '#fff', '#8fd3ff'], 220, 'star', 0.8); say('Shield!', 1.6); }
+        else if (e.k === 'magnet') { fox.mag = 8; playSfx('rainbow'); burst(e.x, e.y, 16, ['#ff5f5f', '#fff', '#d8dde3'], 220, 'star', 0.8); say('Magnet!', 1.6); }
         else if (e.k === 'heart') { hearts = Math.min(MAXH, hearts + 1); playSfx('heart'); burst(e.x, e.y, 14, ['#ff5f7e', '#fff', '#ffa5b5'], 200); }
         updateHUD();
       }
@@ -571,8 +721,8 @@ function updateHUD() {
 function render() {
   cx.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
   drawScene(cx);
-  for (const e of ents) if (e.k === 'ob' && e.type === 'puddle') drawOb(cx, e);
-  for (const e of ents) if (e.k === 'ob' && e.type !== 'puddle') drawOb(cx, e);
+  for (const e of ents) if (e.k === 'ob' && (e.type === 'puddle' || e.type === 'gap')) drawOb(cx, e);
+  for (const e of ents) if (e.k === 'ob' && e.type !== 'puddle' && e.type !== 'gap') drawOb(cx, e);
   for (const e of ents) if (e.k !== 'ob') drawPickup(cx, e);
   if (state !== 'over' || true) {
     const fx = FX, fy = fox.y;
@@ -601,16 +751,37 @@ function render() {
     }
     cx.globalAlpha = blinkOut ? 0.4 : 1;
     const air = !fox.ground && state !== 'title';
+    const ducking = fox.duck > 0 && fox.ground;
+    cx.save(); if (ducking) { cx.translate(fx, fy); cx.scale(1.14, 0.6); cx.translate(-fx, -fy); }
     drawFox(cx, fx, fy, 1.2, { t: time, rp: fox.rp, air, face: (fox.ouch > 0 || state === 'ending') ? 'ouch' : 'happy', blink: (time % 3.7) < 0.12, hat: save.hat, scarf: save.scarf });
+    cx.restore();
     cx.globalAlpha = 1;
+    if (fox.shield) {
+      const r = 50 + Math.sin(time * 5) * 2, sy = fy - (ducking ? 22 : 36);
+      cx.fillStyle = 'rgba(150,215,255,.22)'; cx.strokeStyle = 'rgba(143,211,255,.9)'; cx.lineWidth = 3;
+      cx.beginPath(); cx.arc(fx + 8, sy, r, 0, TAU); cx.fill(); cx.stroke();
+      cx.fillStyle = 'rgba(255,255,255,.7)'; cx.beginPath(); cx.ellipse(fx - 14, sy - 26, 10, 5, -0.6, 0, TAU); cx.fill();
+    }
+    if (fox.mag > 0 && !(fox.mag < 1.5 && Math.floor(fox.mag * 8) % 2 === 0)) {
+      cx.save(); cx.translate(fx + 36, fy - 82); cx.scale(0.7, 0.7);
+      cx.strokeStyle = '#e94b4b'; cx.lineWidth = 10; cx.beginPath(); cx.arc(0, -2, 12, Math.PI, 0, true); cx.stroke();
+      cx.fillStyle = '#d8dde3'; cx.fillRect(-17, -4, 10, 9); cx.fillRect(7, -4, 10, 9);
+      cx.restore();
+    }
   }
   drawParts(cx);
   if (banner && state !== 'title') {
-    const a = Math.min(1, banner.t * 2, (2.6 - banner.t) * 4 + 0.2);
+    const a = Math.min(1, banner.t * 2, ((banner.m || 2.6) - banner.t) * 4 + 0.2);
     cx.globalAlpha = Math.max(0, Math.min(1, a));
-    cx.font = '700 38px Fredoka, sans-serif'; const tw = cx.measureText(banner.text).width;
-    cx.fillStyle = 'rgba(255,248,238,.92)'; rr(cx, VW / 2 - tw / 2 - 28, 112, tw + 56, 62, 31); cx.fill();
-    cx.fillStyle = C.deep; cx.textAlign = 'center'; cx.fillText(banner.text, VW / 2, 156); cx.textAlign = 'start';
+    cx.textAlign = 'center';
+    cx.font = `700 ${banner.big ? 50 : 38}px Fredoka, sans-serif`; let tw = cx.measureText(banner.text).width;
+    let sub = banner.sub, sw = 0, sf = 26;
+    if (sub) { cx.font = `600 ${sf}px Fredoka, sans-serif`; sw = cx.measureText(sub).width; if (sw > VW - 90) { sf = Math.floor(sf * (VW - 90) / sw); cx.font = `600 ${sf}px Fredoka, sans-serif`; sw = cx.measureText(sub).width; } }
+    const bw = Math.max(tw, sw) + 56, bh = banner.big ? 76 : 62, th = sub ? bh + sf + 14 : bh;
+    cx.fillStyle = 'rgba(255,248,238,.94)'; rr(cx, VW / 2 - bw / 2, 108, bw, th, 31); cx.fill();
+    cx.fillStyle = C.deep; cx.font = `700 ${banner.big ? 50 : 38}px Fredoka, sans-serif`; cx.fillText(banner.text, VW / 2, 108 + (banner.big ? 56 : 48));
+    if (sub) { cx.fillStyle = C.ink; cx.font = `600 ${sf}px Fredoka, sans-serif`; cx.fillText(sub, VW / 2, 108 + bh + sf - 4); }
+    cx.textAlign = 'start';
     cx.globalAlpha = 1;
   }
 }
@@ -685,18 +856,28 @@ $('fsBtn').addEventListener('click', () => {
     else { const r = (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl); if (r && r.catch) r.catch(() => {}); }
   } catch (e) {}
 });
+let swipe = null;
 $('game').addEventListener('pointerdown', e => {
   audioInit();
   if (e.target.closest('button, a, .card')) return;
   e.preventDefault();
-  if (state === 'play') jump();
+  if (state === 'play') { jump(); swipe = { id: e.pointerId, y: e.clientY }; }
 });
+// Swipe down to duck: a finger that moves down after touching the screen.
+$('game').addEventListener('pointermove', e => {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  if (e.clientY - swipe.y > Math.max(26, innerHeight * 0.04)) { duck(); swipe.done = true; }
+});
+const swipeEnd = e => { if (swipe && e.pointerId === swipe.id) { swipe = null; fox.duckHold = false; } };
+addEventListener('pointerup', swipeEnd); addEventListener('pointercancel', swipeEnd);
 addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'ArrowUp') {
     e.preventDefault(); audioInit();
     if (state === 'play') jump(); else if (state === 'title' || state === 'over') startGame();
-  } else if (e.code === 'Escape' || e.code === 'KeyP') { state === 'play' ? pauseGame() : resumeGame(); }
+  } else if (e.code === 'ArrowDown') { e.preventDefault(); if (!e.repeat) duck(); }
+  else if (e.code === 'Escape' || e.code === 'KeyP') { state === 'play' ? pauseGame() : resumeGame(); }
 });
+addEventListener('keyup', e => { if (e.code === 'ArrowDown') fox.duckHold = false; });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('touchmove', e => { if (!e.target.closest('a, button')) e.preventDefault(); }, { passive: false });
 document.addEventListener('dblclick', e => e.preventDefault());
@@ -767,7 +948,9 @@ function buildPage() {
     <div class="card">
       <canvas id="overFox" width="440" height="240"></canvas>
       <div id="newBest"></div>
+      <div id="medal"></div>
       <h2>Great run!</h2>
+      <p class="tiny" id="medalNext" style="margin:0 0 4px"></p>
       <div class="statline">
         <div class="stat"><b id="oDist">0 m</b><span>ran</span></div>
         <div class="stat"><b id="oBerries">0</b><span>${T.coin.many}</span></div>
