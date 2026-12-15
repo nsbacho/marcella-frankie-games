@@ -95,7 +95,7 @@ const BLUSH=[{id:'none',name:'None'},{id:'pink',name:'Pink',c:'#ff8fb3'},{id:'pe
 const LIPS=[{id:'natural',name:'Natural',c:'#d9817f'},{id:'gloss',name:'Pink Gloss',c:'#ff6fa5'},{id:'berry',name:'Berry',c:'#b0305a'},{id:'coral',name:'Coral',c:'#ff7f66'},{id:'lilacl',name:'Lilac',c:'#b57be0'},{id:'glitter',name:'Glitter Red',c:'#e3263f',sp:1,lock:4}];
 const GEMS=[{id:'none',name:'None'},{id:'freckles',name:'Freckles'},{id:'hearts',name:'Hearts'},{id:'stars',name:'Stars'},{id:'pearls',name:'Pearls'},{id:'dots',name:'Rainbow Dots'},{id:'bflies',name:'Butterflies',lock:5}];
 const NAILS=[{id:'none',name:'Natural'},{id:'pinkn',name:'Pink',c:'#ff5c9a'},{id:'purplen',name:'Purple',c:'#9b5de5'},{id:'mintn',name:'Mint',c:'#5fd3a5'},{id:'goldn',name:'Gold',c:'#f2b53f'},{id:'rainn',name:'Rainbow',lock:2}];
-const PET=[{id:'kitten',name:'Kitten'},{id:'bunny',name:'Bunny'},{id:'puppy',name:'Puppy'},{id:'unicorn',name:'Baby Unicorn',lock:3},{id:'hedgehog',name:'Hedgehog',lock:5},{id:'dragon',name:'Baby Dragon',lock:8}];
+const PET=[{id:'kitten',name:'Kitten'},{id:'bunny',name:'Bunny'},{id:'puppy',name:'Puppy'},{id:'deeters',name:'Deeters',only:1},{id:'babyfox',name:'Baby Fox',only:1},{id:'unicorn',name:'Baby Unicorn',lock:3},{id:'hedgehog',name:'Hedgehog',lock:5},{id:'dragon',name:'Baby Dragon',lock:8}];
 const PETCOL={cream:['#fbe7c6','#eccb9a'],snow:['#ffffff','#e3dcec'],gray:['#c3bed2','#9f99b2'],ginger:['#f7b26e','#e08e47'],pinkp:['#ffc4dd','#f59cc3'],cocoa:['#9a6646','#76492f']};
 const PETC=[{id:'cream',name:'Cream'},{id:'snow',name:'Snowy'},{id:'gray',name:'Silver'},{id:'ginger',name:'Ginger'},{id:'pinkp',name:'Pink'},{id:'cocoa',name:'Cocoa'}];
 const PETACC=[{id:'none',name:'None'},{id:'bow',name:'Bow'},{id:'tiara',name:'Mini Tiara'},{id:'scarf',name:'Scarf'},{id:'wings',name:'Fairy Wings',lock:2}];
@@ -103,7 +103,7 @@ const BG=[{id:'palace',name:'Lavender Ice Hall'},{id:'tealhall',name:'Teal Ice H
 const CATS={dress:{label:'Dresses',items:DRESS,vb:'50 250 320 430'},cape:{label:'Capes',items:CAPE,vb:'40 250 340 430'},shoes:{label:'Shoes',items:SHOES,vb:'140 585 120 105',pre:{dress:'party'}},neck:{label:'Jewels',items:NECK,vb:'145 250 110 90',pre:{style:'pony'}},
 style:{label:'Hairstyles',items:STYLE,vb:'40 30 320 470'},hc:{label:'Hair color',items:HC,vb:'80 50 240 240'},acc:{label:'Tiaras and bows',items:ACC,vb:'100 30 200 170'},
 shadow:{label:'Eyes',items:SHADOW,vb:'134 142 132 72'},blush:{label:'Cheeks',items:BLUSH,vb:'120 160 160 100'},lips:{label:'Lips',items:LIPS,vb:'165 208 70 46'},gems:{label:'Face gems',items:GEMS,vb:'115 160 170 80'},nails:{label:'Nails',items:NAILS,vb:'102 428 64 56'},
-pet:{label:'Pets',items:PET,vb:'285 515 160 175'},petc:{label:'Fur color',items:PETC,vb:'285 515 160 175'},petacc:{label:'Pet style',items:PETACC,vb:'285 515 160 175'},bg:{label:'Backdrops',items:BG}};
+pet:{label:'Pets',items:PET.filter(i=>!i.only||(T.pets||[]).includes(i.id)),vb:'285 515 160 175'},petc:{label:'Fur color',items:PETC,vb:'285 515 160 175'},petacc:{label:'Pet style',items:PETACC,vb:'285 515 160 175'},bg:{label:'Backdrops',items:BG}};
 const ROOMS=[{id:'wardrobe',name:'Royal Wardrobe',tab:'Wardrobe',tip:'Pick a gown, a cape, shoes and jewels.',cats:['dress','cape','shoes','neck']},
 {id:'salon',name:'Hair Salon',tab:'Hair Salon',tip:'Choose a hairstyle, a color and something sparkly for your hair.',cats:['style','hc','acc']},
 {id:'vanity',name:'Sparkle Vanity',tab:'Vanity',tip:'Add eye shadow, blush, lip gloss, face gems and nail polish.',cats:['shadow','blush','lips','gems','nails']},
@@ -300,6 +300,43 @@ function hedgehog(){const r=rng(31),cx=365,cy=628;let sp='',tips='';
  s+=`<path d="${tail}" stroke="#e23d3a" stroke-width="10" fill="none" stroke-linecap="round"/><path d="${tail}" stroke="#e2cc3c" stroke-width="10" fill="none" stroke-dasharray="5 6"/>`;
  s+=`<ellipse cx="336" cy="642" rx="7.5" ry="10" transform="rotate(-20 336 642)" fill="${C}" stroke="${C2}" stroke-width="1.5"/>`;
  return s}
+// Deeters, Marcella's fluffy stuffed unicorn (matches Run, Deeters, Run!): cream curly fur, pink quilted horn,
+// pink inner ears, shaggy mane, big brown eyes with a blue glint, round muzzle and pink hooves.
+function deetersPet(){const FUR='#fdfaf1',FUR_S='#f1eadb',LINE='#d9cdb4',CURL='#e6dcc6',HORN='#f2448c',HORN_D='#c42a69',HORN_L='#ff9cc6',EAR_IN='#f6a3c2';
+ const blob=(x,y,rx,ry,b,n,col)=>{let o='',f='';for(let i=0;i<n;i++){const a=i*Math.PI*2/n,bx=x+Math.cos(a)*rx,by=y+Math.sin(a)*ry,br=b*(.8+.4*((i*7)%5)/4);o+=`<circle cx="${f1(bx)}" cy="${f1(by)}" r="${f1(br+1.6)}"/>`;f+=`<circle cx="${f1(bx)}" cy="${f1(by)}" r="${f1(br)}"/>`}
+  return `<g fill="${LINE}"><ellipse cx="${x}" cy="${y}" rx="${rx+1.6}" ry="${ry+1.6}"/>${o}</g><g fill="${col||FUR}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>${f}</g>`};
+ const curls=pts=>`<path d="${pts.map(([x,y])=>`M${x+2} ${y}a2 2 0 1 1 -1.2 -1.6`).join('')}" stroke="${CURL}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+ let s=blob(404,650,10,9,6,7)+blob(398,628,7,7,5,6);
+ s+=blob(365,648,26,25,7,14)+curls([[352,640],[372,652],[360,660],[380,636],[348,656]]);
+ const hoof=x=>`<rect x="${x-8}" y="656" width="16" height="24" rx="8" fill="${LINE}"/><rect x="${x-6.5}" y="657.5" width="13" height="21" rx="6.5" fill="${FUR}"/><rect x="${x-5.5}" y="673" width="11" height="5" rx="2.5" fill="#f7b9cf"/>`;
+ s+=hoof(352)+hoof(378);
+ const ear=`<path d="M342 584Q334 566 336 552Q348 560 356 576Z" fill="${FUR}" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/><path d="M343 579Q339 568 340 560Q347 566 351 575Z" fill="${EAR_IN}"/>`;
+ s+=ear+mirP(ear);
+ s+=blob(365,600,26,23,6,14);
+ s+=blob(365,577,12,6,5,7)+blob(345,584,6,6,4,5)+blob(385,584,6,6,4,5);
+ s+=`<g transform="translate(365 566)"><path d="M-8 6Q-7 -6 -4 -14A4.5 4.5 0 0 1 4 -14Q7 -6 8 6Z" fill="${HORN}" stroke="${HORN_D}" stroke-width="1.5" stroke-linejoin="round"/><path d="M-7 1L6 -4M-6 -4L5 -9M-4.5 -9L4 -13" stroke="${HORN_L}" stroke-width="1.6" stroke-linecap="round"/><path d="M-6 4L7 -1" stroke="${HORN_D}" stroke-width="1" opacity=".5"/></g>`;
+ s+=curls([[350,596],[382,594],[372,584],[356,588]]);
+ const eye=x=>`<ellipse cx="${x}" cy="600" rx="6" ry="7" fill="#5a3220"/><ellipse cx="${x}" cy="601.5" rx="4" ry="5" fill="#8a5232"/><circle cx="${x+1.8}" cy="597.5" r="2.2" fill="#fff"/><circle cx="${x-1.8}" cy="604" r="1.3" fill="#8fd3f5"/>`;
+ s+=eye(354)+eye(376);
+ s+=`<ellipse cx="365" cy="614" rx="12" ry="8.5" fill="${FUR_S}" stroke="${LINE}" stroke-width="1.2"/><circle cx="361" cy="612" r="1.3" fill="#c9a98f"/><circle cx="369" cy="612" r="1.3" fill="#c9a98f"/><path d="M360 617Q365 621 370 617" stroke="#8a5a4a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+ s+='<ellipse cx="344" cy="610" rx="5" ry="3.5" fill="#ffb3cf" opacity=".7"/><ellipse cx="386" cy="610" rx="5" ry="3.5" fill="#ffb3cf" opacity=".7"/>';
+ return s}
+// Baby Fox, Frankie's stuffed fox (matches Run, Baby Fox, Run!): bright orange plush, white muzzle, cheeks and chest,
+// big ears with pale pink insides, small black eyes and nose, white paws, a fluffy white-tipped tail and a sage scarf bow.
+function foxPet(){const O='#f26b21',OD='#d9561a',W='#fffaf6',PAW='#f3ece6',EIN='#f8dcd8',INK='#1f1512';
+ let s=`<path d="M386 668C420 672 432 640 422 612C418 600 408 596 404 604C414 624 406 650 384 652Z" fill="${O}" stroke="${OD}" stroke-width="1.5"/><path d="M422 612C418 600 408 596 404 604C406 610 410 616 412 624C418 622 422 618 422 612Z" fill="${W}"/>`;
+ s+=`<ellipse cx="365" cy="648" rx="27" ry="28" fill="${O}"/><path d="M352 628Q365 622 378 628Q382 650 365 670Q348 650 352 628Z" fill="${W}"/>`;
+ const paw=x=>`<rect x="${x-7.5}" y="652" width="15" height="26" rx="7.5" fill="${O}" stroke="${OD}" stroke-width="1"/><ellipse cx="${x}" cy="675" rx="8.5" ry="6" fill="${PAW}"/>`;
+ s+=paw(353)+paw(377);
+ const ear=`<path d="M340 586L336 548L362 574Z" fill="${O}" stroke="${OD}" stroke-width="1.2" stroke-linejoin="round"/><path d="M342 580L340 558L355 573Z" fill="${EIN}"/>`;
+ s+=ear+mirP(ear);
+ s+=`<path d="M365 574C386 574 396 586 396 598C396 606 392 612 386 616L365 622L344 616C338 612 334 606 334 598C334 586 344 574 365 574Z" fill="${O}"/>`;
+ s+=`<path d="M334 600C336 614 350 622 365 622C380 622 394 614 396 600C390 610 380 606 372 606L365 612L358 606C350 606 340 610 334 600Z" fill="${W}"/>`;
+ s+=`<circle cx="354" cy="595" r="4" fill="${INK}"/><circle cx="376" cy="595" r="4" fill="${INK}"/><circle cx="355.3" cy="593.6" r="1.4" fill="#fff"/><circle cx="377.3" cy="593.6" r="1.4" fill="#fff"/>`;
+ s+=`<ellipse cx="365" cy="607" rx="4.5" ry="3.2" fill="${INK}"/><path d="M365 610V614M360 615Q365 618 370 615" stroke="#5a3a2a" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+ s+='<ellipse cx="346" cy="610" rx="4.5" ry="3" fill="#ffb3c0" opacity=".6"/><ellipse cx="384" cy="610" rx="4.5" ry="3" fill="#ffb3c0" opacity=".6"/>';
+ s+=`<path d="M343 624Q365 634 387 624L387 630Q365 640 343 630Z" fill="#a9b59a" stroke="#909c82" stroke-width="1.2"/><path d="M365 632L352 626L354 640Z M365 632L378 626L376 640Z" fill="#a9b59a" stroke="#909c82" stroke-width="1.2" stroke-linejoin="round"/><circle cx="365" cy="632" r="3.2" fill="#98a588" stroke="#909c82" stroke-width="1"/><path d="M363 634L358 650M367 634L371 649" stroke="#a9b59a" stroke-width="4" stroke-linecap="round"/>`;
+ return s}
 function petAcc(L){let s='';
  if(L.petacc==='bow')s+='<g transform="translate(388 570) rotate(20)"><path d="M0 0L-14 -9L-13 10Z" fill="#ff5c9a"/><path d="M0 0L14 -9L13 10Z" fill="#ff5c9a"/><circle r="4.5" fill="#e83e7d"/></g>';
  if(L.petacc==='tiara')s+=`<path d="M351 568L353 552L359 560L365 546L371 560L377 552L379 568Q365 564 351 568Z" fill="#f6c443" stroke="#d39a1c" stroke-width="1.5"/><circle cx="365" cy="560" r="2.5" fill="#ff5c9a"/>`;
@@ -308,6 +345,8 @@ function petAcc(L){let s='';
 function pet(L){const [c,c2]=PETCOL[L.petc]||PETCOL.cream,t=L.pet;let s='<ellipse cx="365" cy="680" rx="46" ry="8" fill="#000" opacity=".12"/>';
  if(L.petacc==='wings')s+='<ellipse cx="332" cy="618" rx="20" ry="32" transform="rotate(-28 332 618)" fill="#cdeeff" opacity=".9" stroke="#fff" stroke-width="2"/><ellipse cx="398" cy="618" rx="20" ry="32" transform="rotate(28 398 618)" fill="#cdeeff" opacity=".9" stroke="#fff" stroke-width="2"/>';
  if(t==='hedgehog'){s+=hedgehog();return s+petAcc(L)}
+ if(t==='deeters'){s+=deetersPet();return s+petAcc(L)}
+ if(t==='babyfox'){s+=foxPet();return s+petAcc(L)}
  if(t==='dragon')s+=mirP(`<path d="M392 630L438 584L432 610L450 606L424 646Z" fill="${c2}"/>`)+`<path d="M392 630L438 584L432 610L450 606L424 646Z" fill="${c2}"/>`;
  s+={kitten:`<path d="M396 655Q426 642 414 600" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/>`,bunny:'',puppy:`<path d="M398 650Q418 642 416 624" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round"/>`,unicorn:'<path d="M396 645Q432 650 422 690" stroke="#ff9ccf" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M398 650Q424 660 412 690" stroke="#b996f2" stroke-width="7" fill="none" stroke-linecap="round"/>',dragon:`<path d="M396 660Q430 668 434 640" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M426 642L440 628L442 646Z" fill="${c2}"/>`}[t]||'';
  s+=`<ellipse cx="365" cy="646" rx="36" ry="28" fill="${c}"/><ellipse cx="365" cy="652" rx="20" ry="16" fill="${t==='dragon'?c2:'#fff'}" opacity=".55"/><ellipse cx="349" cy="672" rx="11" ry="7" fill="${c2}"/><ellipse cx="381" cy="672" rx="11" ry="7" fill="${c2}"/>`;

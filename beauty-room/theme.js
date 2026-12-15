@@ -5,6 +5,7 @@ BeautyRoom.start({
   name: "Marcella's Secret Beauty Room",
   saveKey: 'msbr-v1',
   welcome: 'Welcome to your castle, Princess Marcella!',
+  pets: ['deeters'],
   face: 'teen',
   look: { bg: 'tealhall' },
   // One-time cleanups: take off the freckles that were briefly her default look,
