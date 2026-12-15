@@ -108,6 +108,6 @@ header img.face{border-color:#bfeaff}
 .kid header .lead{min-width:max-content}
 /* Phones: no room for the face beside a centred title, so the back arrow stands alone */
 @media (max-width:600px),(max-height:500px){.kid header img.face{display:none}}
-/* While a phone turns, the title and cards (and the start screen's picture and button) hide, then fade back in */
-header,.wrap,#title .frame,#title .tap{transition:opacity .3s ease-out}
-.turning header,.turning .wrap,.turning #title .frame,.turning #title .tap{opacity:0;transition:none}
+/* While a phone turns, the whole screen fades to black, holds a moment while iOS settles, then fades back in */
+#turnShade{position:fixed;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax 0 0 -150vmax;background:#000;z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .35s ease-in-out}
+.turning #turnShade{opacity:1;transition:opacity .12s ease-out}
