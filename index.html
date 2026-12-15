@@ -22,7 +22,8 @@
    A tap goes to "Who's playing?". The frame is one drawing (picture inside) that grows to fit the screen. */
 /* "Tap to start" uses Cinzel Decorative (free SIL Open Font License, see title/OFL.txt): an icy, Frozen-style lookalike. */
 @font-face{font-family:'Cinzel Decorative';font-style:normal;font-weight:700;font-display:block;src:url(title/cinzel-decorative-700.woff2) format('woff2')}
-#title{position:fixed;inset:0;z-index:2147483646;overflow:hidden;background:#000;transition:opacity .5s}
+#title{position:fixed;inset:0;z-index:2147483646;overflow:hidden;background:linear-gradient(180deg,#0a1440 0%,#16306e 40%,#3f86c4 78%,#a9def5 100%);transition:opacity .5s}
+#title .snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #title.off{opacity:0;pointer-events:none}
 #title .frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(95vw,calc(95vh * 1238 / 1648));height:auto;display:block}
 @supports (height:1dvh){#title .frame{width:min(95vw,calc(95dvh * 1238 / 1648))}}
@@ -35,7 +36,7 @@
 <script>try{if(sessionStorage.getItem('titleSeen'))document.documentElement.classList.add('seen')}catch(e){}</script>
 </head>
 <body class="who">
-<div id="title" aria-label="Marcella and Frankie in the ice castle"><svg class="frame" viewBox="0 -48 1238 1648" aria-hidden="true"><defs><linearGradient id="tf-g1" gradientTransform="rotate(35 .5 .5)">
+<div id="title" aria-label="Marcella and Frankie in the ice castle"><canvas class="snow" aria-hidden="true"></canvas><svg class="frame" viewBox="0 -48 1238 1648" aria-hidden="true"><defs><linearGradient id="tf-g1" gradientTransform="rotate(35 .5 .5)">
 <stop offset="0" stop-color="#8a5a12"/><stop offset=".18" stop-color="#f6d77a"/><stop offset=".32" stop-color="#b8841f"/>
 <stop offset=".5" stop-color="#fff1b0"/><stop offset=".66" stop-color="#c8922a"/><stop offset=".82" stop-color="#f3d27a"/><stop offset="1" stop-color="#7a4e0e"/></linearGradient><linearGradient id="tf-g2" gradientTransform="rotate(-55 .5 .5)">
 <stop offset="0" stop-color="#8a5a12"/><stop offset=".18" stop-color="#f6d77a"/><stop offset=".32" stop-color="#b8841f"/>
@@ -64,6 +65,22 @@
   var done=false;
   function hide(){if(done)return;done=true;try{sessionStorage.setItem('titleSeen','1')}catch(e){}T.classList.add('off');setTimeout(function(){T.style.display='none'},600)}
   T.addEventListener('click',hide);
+  // Snowflakes drifting slowly down behind the frame. Stops once the title is gone.
+  // With "reduce motion" turned on, the snowflakes stay still.
+  var C=T.querySelector('.snow'),g=C.getContext('2d'),W,H,R,F=[];
+  function size(){R=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;C.width=W*R;C.height=H*R;g.setTransform(R,0,0,R,0,0);
+    var n=Math.round(W*H/9000);while(F.length<n)F.push(flake(true));F.length=n}
+  function flake(any){var z=Math.random();return{x:Math.random()*W,y:any?Math.random()*H:-20,s:3+z*z*14,v:12+z*28,w:Math.random()*6.3,a:Math.random()*6.3,spin:(Math.random()-.5)*.6,o:.45+z*.5}}
+  function draw(f){g.globalAlpha=f.o;if(f.s<7){g.beginPath();g.arc(f.x,f.y,f.s/3,0,7);g.fill();return}
+    g.lineWidth=Math.max(1,f.s/9);g.save();g.translate(f.x,f.y);g.rotate(f.a);g.beginPath();
+    for(var k=0;k<6;k++){g.rotate(Math.PI/3);g.moveTo(0,0);g.lineTo(0,-f.s);g.moveTo(0,-f.s*.55);g.lineTo(-f.s*.25,-f.s*.75);g.moveTo(0,-f.s*.55);g.lineTo(f.s*.25,-f.s*.75)}
+    g.stroke();g.restore()}
+  var still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,last=0;
+  function frame(t){if(done&&T.style.display==='none')return;var dt=last?Math.min(.05,(t-last)/1000):0;last=t;
+    g.clearRect(0,0,W,H);g.fillStyle=g.strokeStyle='#fff';g.lineCap='round';g.shadowColor='rgba(255,255,255,.8)';g.shadowBlur=6;
+    for(var i=0;i<F.length;i++){var f=F[i];if(!still){f.y+=f.v*dt;f.w+=dt*.8;f.x+=Math.sin(f.w)*f.v*.35*dt;f.a+=f.spin*dt;if(f.y>H+20){F[i]=f=flake(false)}}draw(f)}
+    if(!still)requestAnimationFrame(frame)}
+  size();addEventListener('resize',function(){size();if(still)frame(0)});requestAnimationFrame(frame);
 })();
 </script>
 <div id="loading" role="status" aria-live="polite" style="--lbg:#2b2a6e;--lfg:#fff;--lac:#ffd36b"><img src="apple-touch-icon.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
