@@ -81,12 +81,19 @@ function hogSVG(pose, face) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="720" viewBox="285 512 160 180">${s}</svg>`;
 }
 const HOGBOX = { x: 285, y: 512, w: 160, h: 180, footY: 684, cx: 365 };
-function hogImg(pose, face) { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(hogSVG(pose, face)); return i; }
+// Safari redraws an SVG picture from scratch every time it is put on a canvas, which made every frame slow
+// (and buttons slow to answer). So each pose is turned into a plain bitmap once, as soon as it loads.
+function hogImg(pose, face) {
+  const i = new Image(), h = { bmp: null };
+  i.onload = () => { const b = document.createElement('canvas'); b.width = 640; b.height = 720; b.getContext('2d').drawImage(i, 0, 0, 640, 720); h.bmp = b; };
+  i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(hogSVG(pose, face));
+  return h;
+}
 const HOG = { happy: hogImg('basket'), ouch: hogImg('basket', 'ouch'), wave: hogImg('wave') };
 // Draws the hedgehog with its feet at (x, y), k = size of one drawing unit.
 function drawHog(c, img, x, y, k) {
-  if (!img.complete || !img.naturalWidth) return;
-  c.drawImage(img, x + (HOGBOX.x - HOGBOX.cx) * k, y + (HOGBOX.y - HOGBOX.footY) * k, HOGBOX.w * k, HOGBOX.h * k);
+  if (!img.bmp) return;
+  c.drawImage(img.bmp, x + (HOGBOX.x - HOGBOX.cx) * k, y + (HOGBOX.y - HOGBOX.footY) * k, HOGBOX.w * k, HOGBOX.h * k);
 }
 
 // ---------- drawings: presents, treats and ornaments (centred on 0,0, about 16 units across the middle) ----------
@@ -276,7 +283,13 @@ function setMuteIcon() {
     ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" fill="#7a1f2e"/><path d="M17 9l5 6M22 9l-5 6" stroke="#7a1f2e" stroke-width="2.4" stroke-linecap="round"/></svg>'
     : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" fill="#7a1f2e"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" stroke="#7a1f2e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
 }
-$('muteBtn').addEventListener('click', () => { save.muted = !save.muted; persist(); setMuteIcon(); audio(); if (master) master.gain.value = save.muted ? 0 : 0.8; });
+// Buttons over the game answer the moment a finger touches them, not when iOS gets round to a click.
+function quickTap(el, fn) {
+  let at = 0;
+  el.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); at = Date.now(); fn(); });
+  el.addEventListener('click', () => { if (Date.now() - at > 800) fn(); }); // keyboard, or a click with no touch before it
+}
+quickTap($('muteBtn'), () => { save.muted = !save.muted; persist(); setMuteIcon(); audio(); if (master) master.gain.value = save.muted ? 0 : 0.8; });
 
 // ---------- small canvas icons ----------
 function paintIcon(cv, fn, scale) {
@@ -523,7 +536,7 @@ addEventListener('keydown', e => {
 });
 $('playBtn').addEventListener('click', startGame);
 $('againBtn').addEventListener('click', startGame);
-$('pauseBtn').addEventListener('click', () => { SFX.tap(); pauseGame(); });
+quickTap($('pauseBtn'), () => { SFX.tap(); pauseGame(); });
 $('resumeBtn').addEventListener('click', () => { SFX.tap(); resumeGame(); });
 $('quitBtn').addEventListener('click', () => { SFX.tap(); state = 'ending'; endGame(); });
 $('overMenuBtn').addEventListener('click', () => { SFX.tap(); toMenu(); });
