@@ -97,3 +97,18 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(370px,44%);gap:14px
 @media (prefers-reduced-motion:reduce){.cf,.spk{display:none}#leafL,#leafR{transition:none}}
 @media (orientation:portrait){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}#door{grid-template-columns:1fr;align-content:center}#door svg.big{max-height:34vh}}
 @media (max-width:600px){h1{font-size:24px}.pill{height:46px;font-size:17px;padding:0 12px}.ib{width:46px;height:46px}.tab{font-size:11px;min-height:64px}.tab svg{width:30px;height:30px}.soft,.snap{width:64px;height:64px;font-size:11px}.soft svg,.snap svg{width:24px;height:24px}.keys{grid-template-columns:repeat(3,88px)}.key{width:88px;height:88px}.grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}}
+/* Phones turned sideways: the entry page is short, so shrink it to fit (iPads are taller than 500px and keep their look). */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#door{overflow-y:auto}
+@media (orientation:landscape) and (max-height:500px){
+#door{gap:12px;padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#door svg.big{max-height:calc(100dvh - 24px)}
+.doorHome{width:48px;height:48px;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left))}.doorHome svg{width:26px;height:26px}
+.dpanel{gap:6px}
+.dpanel h1{font-size:clamp(24px,4.2vw,34px);line-height:1.2}
+#dmsg{font-size:16px;min-height:2.5em}
+#dots{height:36px;gap:10px}.dot{width:34px;height:34px}.dot svg{width:24px;height:24px}
+.keys{grid-template-columns:repeat(3,clamp(56px,17dvh,72px));gap:10px}
+.key{width:clamp(56px,17dvh,72px);height:clamp(56px,17dvh,72px);border-radius:18px}.key svg{width:70%;height:70%}
+.link{font-size:14px;min-height:32px}
+}
