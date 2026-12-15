@@ -975,7 +975,7 @@ function buildPage() {
 <!-- Outside #game: its touch-action:none can swallow taps on iPad/iPhone after the screen turns. -->
 <div id="rotate">
     <svg viewBox="0 0 100 100" fill="none" stroke="${C.deep}" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="${C.cream}"/><circle cx="50" cy="78" r="3" fill="${C.deep}"/></svg>
-    <span>Turn the <span class="dev-pad">iPad</span><span class="dev-phone">iPhone</span> sideways to play</span>
+    <span>Turn your screen sideways</span>
   </div>
 
 <svg width="0" height="0" style="position:absolute">
