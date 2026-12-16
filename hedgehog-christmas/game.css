@@ -57,10 +57,10 @@ h3{font-size:30px;margin:0 0 6px;color:var(--red)}
 
 /* Tree screen: items on the left, the tree in the middle, buttons on the right */
 #tree{flex-direction:row;align-items:stretch;justify-content:stretch;gap:14px;background:linear-gradient(180deg,#0a1440 0%,#16306e 45%,#3f86c4 85%,#a9def5 100%);touch-action:none}
-.tray{position:relative;z-index:1;flex:0 0 clamp(250px,30vw,360px);display:flex;flex-direction:column;background:var(--cream);border-radius:28px;box-shadow:0 8px 0 rgba(var(--sh),.3);overflow:hidden}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 8px 6px;background:#f6e6d6}
-.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;border-radius:16px;background:transparent;font-size:14px;font-weight:600;line-height:1.1;color:var(--ink)}
-.tab canvas{width:34px;height:34px}
+.tray{position:relative;z-index:1;flex:0 0 auto;width:max-content;min-width:clamp(250px,30vw,360px);display:flex;flex-direction:column;background:var(--cream);border-radius:28px;box-shadow:0 8px 0 rgba(var(--sh),.3);overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px 10px 8px;background:#f6e6d6}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 7px 7px;border-radius:18px;background:transparent;font-size:14px;white-space:nowrap;font-weight:600;line-height:1.1;color:var(--ink)}
+.tab canvas{width:38px;height:38px}
 .tab.on{background:#fff;box-shadow:0 3px 0 rgba(var(--sh),.15);color:var(--redD)}
 .items{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));align-content:start;gap:10px;padding:10px 10px 16px}
 .item{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border-radius:20px;padding:6px 4px 8px;border:3px solid transparent;box-shadow:0 4px 0 rgba(var(--sh),.12);font-size:14px;font-weight:600;line-height:1.1;touch-action:pan-y}
@@ -134,8 +134,8 @@ h3{font-size:30px;margin:0 0 6px;color:var(--red)}
   #unlocked{margin-top:8px;padding:6px 10px}#unlocked p{font-size:17px;margin-bottom:2px}
   #unlocked .new{width:76px;font-size:13px}#unlocked .new canvas{width:44px;height:44px}
   #tree{gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
-  .tray{flex-basis:clamp(210px,31vw,280px);border-radius:22px}
-  .tabs{padding:5px 5px 4px;gap:2px}.tab{font-size:11px;padding:4px 1px;border-radius:12px}.tab canvas{width:26px;height:26px}
+  .tray{min-width:clamp(210px,31vw,280px);border-radius:22px}
+  .tabs{padding:6px 6px 5px;gap:4px}.tab{font-size:11px;padding:5px 4px 4px;border-radius:14px}.tab canvas{width:28px;height:28px}
   .items{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:7px;padding:7px 7px 12px}
   .item{border-radius:16px;font-size:12px;padding:4px 2px 6px}.item canvas{width:50px;height:50px}
   .item .lock{font-size:11px}
