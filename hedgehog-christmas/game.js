@@ -841,7 +841,7 @@ $('tBack').addEventListener('click', () => { SFX.tap(); toMenu(); });
 $('tUndo').addEventListener('click', () => { if (!hist.length) return; save.tree = JSON.parse(hist.pop()); persist(); renderItems(); SFX.poof(); $('tUndo').disabled = !hist.length; });
 $('tClear').addEventListener('click', () => { SFX.tap(); $('askClear').hidden = false; });
 $('clearNo').addEventListener('click', () => { SFX.tap(); $('askClear').hidden = true; });
-$('clearYes').addEventListener('click', () => { remember(); const keep = save.tree; save.tree = NEWTREE(); save.tree.lights = keep.lights; save.tree.topper = keep.topper; persist(); renderItems(); $('askClear').hidden = true; SFX.poof(); puff(TX, 260, ['#ffffff', '#dff3ff']); });
+$('clearYes').addEventListener('click', () => { remember(); save.tree = NEWTREE(); persist(); renderItems(); $('askClear').hidden = true; SFX.poof(); puff(TX, 260, ['#ffffff', '#dff3ff']); });
 
 // pictures: save to the album, show a big copy to keep in Photos
 function renderPicture(st, w) {
