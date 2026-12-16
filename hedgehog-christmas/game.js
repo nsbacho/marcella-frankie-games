@@ -839,9 +839,15 @@ function openTree() {
 }
 $('tBack').addEventListener('click', () => { SFX.tap(); toMenu(); });
 $('tUndo').addEventListener('click', () => { if (!hist.length) return; save.tree = JSON.parse(hist.pop()); persist(); renderItems(); SFX.poof(); $('tUndo').disabled = !hist.length; });
-$('tClear').addEventListener('click', () => { SFX.tap(); $('askClear').hidden = false; });
-$('clearNo').addEventListener('click', () => { SFX.tap(); $('askClear').hidden = true; });
-$('clearYes').addEventListener('click', () => { remember(); save.tree = NEWTREE(); persist(); renderItems(); $('askClear').hidden = true; SFX.poof(); puff(TX, 260, ['#ffffff', '#dff3ff']); });
+// New tree takes two taps, like Start fresh in the beauty rooms: the first changes the label to "Tap again".
+const clearBtn = $('tClear'), clearLabel = clearBtn.querySelector('span');
+let clearT = 0;
+function resetClear() { clearBtn.dataset.ok = ''; clearLabel.textContent = 'New tree'; clearBtn.classList.remove('armed'); }
+clearBtn.addEventListener('click', () => {
+  clearTimeout(clearT);
+  if (!clearBtn.dataset.ok) { clearBtn.dataset.ok = '1'; clearLabel.textContent = 'Tap again'; clearBtn.classList.add('armed'); SFX.tap(); clearT = setTimeout(resetClear, 3000); return; }
+  resetClear(); remember(); save.tree = NEWTREE(); persist(); renderItems(); SFX.poof(); puff(TX, 260, ['#ffffff', '#dff3ff']);
+});
 
 // pictures: save to the album, show a big copy to keep in Photos
 function renderPicture(st, w) {
