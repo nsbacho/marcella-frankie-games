@@ -187,6 +187,38 @@ function miniHog(c) {
   c.strokeStyle = '#e2cc3c'; c.setLineDash([2, 3]); c.stroke(); c.setLineDash([]);
   c.strokeStyle = '#c28d23'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -17, 3, 0, TAU); c.stroke();
 }
+// Marcella's Deeters (fluffy cream unicorn, chunky pink horn) and Frankie's Baby Fox, as little head ornaments.
+function deetersOrn(c) {
+  const FUR = '#fdfaf1', LINE = '#d9cdb4';
+  c.strokeStyle = '#c28d23'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -21, 3, 0, TAU); c.stroke();
+  // ears
+  for (const s of [-1, 1]) { c.save(); c.scale(s, 1); c.fillStyle = FUR; c.strokeStyle = LINE; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-8, -9); c.lineTo(-13, -19); c.lineTo(-3, -12); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#f6a3c2'; c.beginPath(); c.moveTo(-8, -11); c.lineTo(-11, -16); c.lineTo(-5, -12); c.closePath(); c.fill(); c.restore(); }
+  // fluffy head
+  c.fillStyle = LINE; for (let i = 0; i < 12; i++) { const a = i * TAU / 12; c.beginPath(); c.arc(Math.cos(a) * 12, 2 + Math.sin(a) * 11.5, 5.2, 0, TAU); c.fill(); }
+  c.fillStyle = FUR; for (let i = 0; i < 12; i++) { const a = i * TAU / 12; c.beginPath(); c.arc(Math.cos(a) * 12, 2 + Math.sin(a) * 11.5, 4.2, 0, TAU); c.fill(); }
+  c.beginPath(); c.ellipse(0, 2, 13, 12.5, 0, 0, TAU); c.fill();
+  // horn
+  c.fillStyle = '#f2448c'; c.strokeStyle = '#c42a69'; c.lineWidth = 1; c.beginPath(); c.moveTo(-4.5, -9); c.lineTo(0, -22); c.lineTo(4.5, -9); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = '#ff9cc6'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-3.5, -12); c.lineTo(3, -14); c.moveTo(-2.2, -16); c.lineTo(2, -17.5); c.stroke();
+  // eyes, muzzle, cheeks
+  for (const x of [-5, 5]) { c.fillStyle = '#5a3220'; c.beginPath(); c.ellipse(x, 0, 2.6, 3, 0, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 0.8, -1.2, 1, 0, TAU); c.fill(); }
+  c.fillStyle = '#f1eadb'; c.strokeStyle = LINE; c.lineWidth = 0.8; c.beginPath(); c.ellipse(0, 7.5, 5.5, 3.8, 0, 0, TAU); c.fill(); c.stroke();
+  c.strokeStyle = '#8a5a4a'; c.lineWidth = 1; c.beginPath(); c.arc(0, 7.8, 2.2, 0.3, Math.PI - 0.3); c.stroke();
+  c.fillStyle = 'rgba(255,150,190,.6)'; c.beginPath(); c.ellipse(-9, 5, 2.4, 1.6, 0, 0, TAU); c.ellipse(9, 5, 2.4, 1.6, 0, 0, TAU); c.fill();
+}
+function foxOrn(c) {
+  const O = '#f26b21', OD = '#d9561a', W = '#fffaf6';
+  c.strokeStyle = '#c28d23'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -21, 3, 0, TAU); c.stroke();
+  for (const s of [-1, 1]) { c.save(); c.scale(s, 1); c.fillStyle = O; c.strokeStyle = OD; c.lineWidth = 1; c.beginPath(); c.moveTo(-12, -4); c.lineTo(-13, -19); c.lineTo(-2, -10); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#f8dcd8'; c.beginPath(); c.moveTo(-10.5, -6); c.lineTo(-11.5, -15); c.lineTo(-5, -10); c.closePath(); c.fill(); c.restore(); }
+  c.fillStyle = O; c.beginPath(); c.ellipse(0, 1, 14, 13, 0, 0, TAU); c.fill();
+  c.fillStyle = W; c.beginPath(); c.moveTo(-14, 2); c.quadraticCurveTo(-8, 15, 0, 14); c.quadraticCurveTo(8, 15, 14, 2); c.quadraticCurveTo(8, 6, 3, 4); c.lineTo(0, 7); c.lineTo(-3, 4); c.quadraticCurveTo(-8, 6, -14, 2); c.fill();
+  for (const x of [-5.5, 5.5]) { c.fillStyle = '#1f1512'; c.beginPath(); c.arc(x, -1, 2.3, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 0.8, -1.9, 0.8, 0, TAU); c.fill(); }
+  c.fillStyle = '#1f1512'; c.beginPath(); c.ellipse(0, 6.5, 2.6, 1.9, 0, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(255,170,180,.6)'; c.beginPath(); c.ellipse(-9.5, 5, 2.3, 1.5, 0, 0, TAU); c.ellipse(9.5, 5, 2.3, 1.5, 0, 0, TAU); c.fill();
+  // sage scarf bow
+  c.fillStyle = '#a9b59a'; c.strokeStyle = '#909c82'; c.lineWidth = 1; rr(c, -11, 12.5, 22, 5, 2.5); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(0, 15); c.lineTo(-6, 11.5); c.lineTo(-6, 18.5); c.closePath(); c.moveTo(0, 15); c.lineTo(6, 11.5); c.lineTo(6, 18.5); c.closePath(); c.fill(); c.stroke();
+}
 function starShape(c, r, a, b, glow) {
   if (glow) { const g = c.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 1.7); g.addColorStop(0, glow); g.addColorStop(1, 'rgba(255,240,180,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 1.7, 0, TAU); c.fill(); }
   c.fillStyle = b; starPath(c, 0, 0, r + 2.5, 5, 0.47); c.fill();
@@ -244,6 +276,8 @@ const ITEMS = [
   { id: 'r4', cat: 'garland', name: 'Silver tinsel', need: 140, cols: ['#e6eef6', '#b9c8d8', '#ffffff'] },
   { id: 'g5', cat: 'gift', name: 'Gold present', need: 150, draw: c => gift(c, 60, 50, 'gold') },
   { id: 'g6', cat: 'gift', name: 'Pink present', need: 160, draw: c => gift(c, 40, 34, 'pink', true) },
+  { id: 'o14', cat: 'orn', name: 'Deeters', need: 180, draw: deetersOrn },
+  { id: 'o15', cat: 'orn', name: 'Baby Fox', need: 190, draw: foxOrn },
   { id: 'l4', cat: 'lights', name: 'Rainbow lights', need: 170, rainbow: true, cols: ['#ff5f7e', '#ffb03a', '#ffe14d', '#5fd38a', '#4fb3f2', '#a77bf3'] },
   { id: 't4', cat: 'topper', name: 'Rainbow star', need: 200, draw: (c, t) => rainbowStar(c, 27, t) }
 ];
