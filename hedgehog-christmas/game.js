@@ -557,7 +557,8 @@ const TIERS = [{ ay: 230, by: 425, hw: 185 }, { ay: 140, by: 312, hw: 140 }, { a
 const GROUND = 440, GIFTY = [458, 508], GIFTX = [46, 470], HOGSPOT = { x: 530, y: 520, k: 0.62 };
 const tcv = $('tcv'), tc = tcv.getContext('2d');
 let treeStill = null, fitL = 0, fitR = 0, tW = 0, tH = 0, tS = 1, tOX = 0, tOY = 0, tDPR = 1, treeSnow = [], tab = 'orn', hist = [], hogHop = 0, tLast = 0;
-for (let i = 0; i < 70; i++) treeSnow.push({ x: Math.random() * SW * 2 - SW / 2, y: Math.random() * SH, r: rand(1, 3), v: rand(10, 28), w: rand(0, 6) });
+// Snow on the tree screen falls over the whole screen, from its very top (x is a share of the width, y is in pixels).
+for (let i = 0; i < 80; i++) treeSnow.push({ x: Math.random(), y: Math.random() * 900, r: rand(1, 2.6), v: rand(14, 36), w: rand(0, 6) });
 function halfWidthAt(y) { let w = -1; for (const T of TIERS) if (y >= T.ay && y <= T.by) w = Math.max(w, T.hw * (y - T.ay) / (T.by - T.ay)); return w; }
 function inTree(x, y, m) { const w = halfWidthAt(y); return w > 0 && Math.abs(x - TX) <= w - (m || 0); }
 function clampToTree(x, y) {
@@ -678,14 +679,13 @@ function drawScene(c, st, time, opts) {
     drawHog(c, HOG.wave, HOGSPOT.x, HOGSPOT.y - hop, hk);
   }
   decos.filter(d => BYID[d.id].cat === 'gift' && d !== opts.lift).sort((a, b) => a.y - b.y).forEach(d => drawItemAt(c, BYID[d.id], d.x, d.y, time));
-  if (time != null) { c.fillStyle = '#fff'; for (const f of treeSnow) { c.globalAlpha = 0.7; c.beginPath(); c.arc(f.x, f.y, f.r, 0, TAU); c.fill(); } c.globalAlpha = 1; }
   if (opts.lift) drawItemAt(c, BYID[opts.lift.id], opts.lift.x, opts.lift.y, time, 1.15);
 }
 function drawTreeFrame(time) {
   if (!tW) sizeTree(); if (!tW) return;
   const dt = tLast ? Math.min(0.05, time - tLast) : 0; tLast = time;
   hogHop = Math.max(0, hogHop - dt);
-  for (const f of treeSnow) { f.y += f.v * dt; f.w += dt; f.x += Math.sin(f.w) * 8 * dt; if (f.y > SH) { f.y = -4; f.x = Math.random() * SW * 2 - SW / 2; } }
+  for (const f of treeSnow) { f.y += f.v * dt; f.w += dt; f.x += Math.sin(f.w) * 6 * dt / tW; if (f.y > tH + 4) { f.y = -4; f.x = Math.random(); } }
   const c = tc; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, tcv.width, tcv.height);
   if (!treeStill || treeStill.width !== tcv.width || treeStill.height !== tcv.height) {
     treeStill = document.createElement('canvas'); treeStill.width = tcv.width; treeStill.height = tcv.height;
@@ -696,6 +696,9 @@ function drawTreeFrame(time) {
   drawScene(c, save.tree, time, { lift: moving && moving.d, still: true });
   for (const p of puffs) { p.age += dt; const a = 1 - p.age / 0.5; if (a <= 0) continue; c.globalAlpha = a; c.fillStyle = p.col; c.beginPath(); c.arc(p.x + p.vx * p.age, p.y + p.vy * p.age, p.r * (1 + p.age), 0, TAU); c.fill(); }
   c.globalAlpha = 1; puffs = puffs.filter(p => p.age < 0.5);
+  c.setTransform(tDPR, 0, 0, tDPR, 0, 0); c.fillStyle = '#fff'; c.globalAlpha = 0.7;
+  for (const f of treeSnow) { c.beginPath(); c.arc(f.x * tW, f.y, f.r, 0, TAU); c.fill(); }
+  c.globalAlpha = 1;
 }
 let puffs = [];
 function puff(x, y, cols) { for (let i = 0; i < 12; i++) { const a = rand(0, TAU), s = rand(30, 120); puffs.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: rand(2, 5), age: 0, col: pick(cols || ['#ffd23f', '#ffffff', '#ff8a96']) }); } }
