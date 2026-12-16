@@ -124,3 +124,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @keyframes sideTilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (pointer:coarse){#sideways{display:flex}}
 @media (prefers-reduced-motion:reduce){#sideways svg{animation:none}}
+
+/* Start fresh: a recycle symbol; red while it waits for the second tap */
+#fresh .recycle{color:var(--plum)}
+#fresh.armed{background:#e23d3a;color:#fff;box-shadow:0 4px 0 #a81f2e}
+#fresh.armed .recycle{color:#fff}

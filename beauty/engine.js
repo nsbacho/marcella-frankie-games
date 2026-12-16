@@ -433,10 +433,10 @@ gallery:'<svg viewBox="0 0 48 48"><rect x="5" y="7" width="38" height="34" rx="4
 const SVGI={sound:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" style="fill:var(--plum)"/><path d="M16 8q3 4 0 8M18.5 5.5q5 6.5 0 13" style="stroke:var(--plum)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
 muted:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" style="fill:var(--plum)"/><path d="M16 9l5 6M21 9l-5 6" style="stroke:var(--plum)" stroke-width="2.2" stroke-linecap="round"/></svg>',
 lock:'<svg viewBox="0 0 24 24"><path d="M5 22V10A7 7 0 0 1 19 10V22Z" fill="#b65a9a"/><circle cx="15" cy="15" r="1.6" fill="#f6c443"/><path d="M12 6V22" stroke="#8a3f74" stroke-width="1.5"/></svg>',
-dice:'<svg viewBox="0 0 24 24">'+star(12,12,10,'#ffc93c')+'</svg>',fresh:'<svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2-5" style="stroke:var(--plum)" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M3 4v5h5" style="stroke:var(--plum)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+dice:'<svg viewBox="0 0 24 24">'+star(12,12,10,'#ffc93c')+'</svg>',fresh:'<svg viewBox="0 0 24 24" class="recycle"><path d="M13.00 4.87A7.2 7.2 0 0 1 19.20 12.00M17.67 16.43A7.2 7.2 0 0 1 8.40 18.24M5.32 14.70A7.2 7.2 0 0 1 8.40 5.76" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M19.20 15.60L22.20 12.00L16.20 12.00ZM5.28 16.44L6.90 20.83L9.90 15.64ZM11.52 3.96L6.90 3.17L9.90 8.36Z" fill="currentColor"/></svg>',
 cam:'<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3" fill="#fff"/><path d="M8 7l2-3h4l2 3Z" fill="#fff"/><circle cx="12" cy="14" r="4.5" style="fill:var(--rose)"/><circle cx="12" cy="14" r="2" fill="#fff"/></svg>'};
 $('#surprise').innerHTML=SVGI.dice+'<span>Surprise me</span>';$('#snap').innerHTML=SVGI.cam+'<span>Portrait</span>';$('#snap').setAttribute('aria-label','Take a portrait');$('#lockBtn').innerHTML=SVGI.lock;
-const resetFresh=()=>{$('#fresh').innerHTML=SVGI.fresh+'<span>Start fresh</span>';$('#fresh').dataset.ok=''};resetFresh();
+const resetFresh=()=>{$('#fresh').innerHTML=SVGI.fresh+'<span>Start fresh</span>';$('#fresh').dataset.ok='';$('#fresh').classList.remove('armed')};resetFresh();
 
 let tq=[],tOn=false;
 function toast(m,crown){tq.push([m,crown]);if(!tOn)nextT()}
@@ -476,7 +476,7 @@ function snap(){SFX.snap();const f=$('#flash');f.classList.add('on');requestAnim
  save();renderTop();renderPanel(1)}
 $('#snap').addEventListener('click',snap);
 $('#surprise').addEventListener('click',()=>{for(const k in DEF){const ok=CATS[k].items.filter(i=>!locked(i));S.look[k]=ok[Math.floor(Math.random()*ok.length)].id}save();SFX.sparkle();const r=$('#stage').getBoundingClientRect();sparkles(r.left+r.width/2,r.top+r.height/3);renderStage();renderPanel(1)});
-let freshT;$('#fresh').addEventListener('click',()=>{const b=$('#fresh');if(b.dataset.ok){S.look={...DEF};save();SFX.tap();renderStage();renderPanel(1);resetFresh();clearTimeout(freshT);return}b.dataset.ok='1';b.innerHTML=SVGI.fresh+'<span>Tap again</span>';SFX.tap();clearTimeout(freshT);freshT=setTimeout(resetFresh,3000)});
+let freshT;$('#fresh').addEventListener('click',()=>{const b=$('#fresh');if(b.dataset.ok){S.look={...DEF};save();SFX.tap();renderStage();renderPanel(1);resetFresh();clearTimeout(freshT);return}b.dataset.ok='1';b.classList.add('armed');b.innerHTML=SVGI.fresh+'<span>Tap again</span>';SFX.tap();clearTimeout(freshT);freshT=setTimeout(resetFresh,3000)});
 $('#scene').addEventListener('pointerdown',e=>{sparkles(e.clientX,e.clientY);tone(1568,.2,'sine',.06);tone(2093,.25,'sine',.05,.07)});
 $('#mute').addEventListener('click',()=>{S.muted=!S.muted;save();renderTop();SFX.tap()});
 $('#crowns').addEventListener('click',()=>{SFX.tap();const n=nextLock();toast(n?`You have ${S.crowns} crown${S.crowns===1?'':'s'}. Next surprise at ${n}! Take portraits of new looks to earn more.`:`You have ${S.crowns} crowns and every surprise is unlocked!`,1)});
