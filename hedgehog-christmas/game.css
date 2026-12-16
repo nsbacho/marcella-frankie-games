@@ -82,7 +82,9 @@ h3{font-size:30px;margin:0 0 6px;color:var(--red)}
 .sbtn svg{width:36px;height:36px}
 .sbtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(var(--sh),.3)}
 .sbtn:disabled{opacity:.45}
-.sbtn.armed{background:#ffe1e5;color:var(--redD);box-shadow:0 5px 0 var(--redD)}
+.sbtn .recycle{color:var(--green)}
+.sbtn.armed{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--redD)}
+.sbtn.armed .recycle{color:#fff}
 .ask{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(6,12,40,.45)}
 .ask[hidden]{display:none}
 
