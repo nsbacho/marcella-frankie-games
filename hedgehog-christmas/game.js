@@ -559,6 +559,11 @@ const tcv = $('tcv'), tc = tcv.getContext('2d');
 let treeStill = null, fitL = 0, fitR = 0, tW = 0, tH = 0, tS = 1, tOX = 0, tOY = 0, tDPR = 1, treeSnow = [], tab = 'orn', hist = [], hogHop = 0, tLast = 0;
 // Snow on the tree screen falls over the whole screen, from its very top (x is a share of the width, y is in pixels).
 for (let i = 0; i < 80; i++) treeSnow.push({ x: Math.random(), y: Math.random() * 900, r: rand(1, 2.6), v: rand(14, 36), w: rand(0, 6) });
+// On a tall screen the tree grows taller to fill it (TV = how much taller), keeping the topper clear of the top edge.
+// Decorations are saved in the normal-height tree's space; Y() moves a height from there onto the taller tree, Yi() back.
+const BASE = 425, TOPR = 40;
+let TV = 1;
+const Y = y => y >= BASE ? y : BASE - (BASE - y) * TV, Yi = y => y >= BASE ? y : BASE - (BASE - y) / TV;
 function halfWidthAt(y) { let w = -1; for (const T of TIERS) if (y >= T.ay && y <= T.by) w = Math.max(w, T.hw * (y - T.ay) / (T.by - T.ay)); return w; }
 function inTree(x, y, m) { const w = halfWidthAt(y); return w > 0 && Math.abs(x - TX) <= w - (m || 0); }
 function clampToTree(x, y) {
@@ -576,19 +581,22 @@ function sizeTree() {
   fitL = tr.right - r.left + 6; fitR = sd.left - r.left - 6;
   const aw = Math.max(100, fitR - fitL);
   tS = Math.min(aw / SW, tH / SH); tOX = fitL + (aw - SW * tS) / 2; tOY = (tH - SH * tS);
+  // the biggest topper (with its glow) reaches TOPR above its centre; leave 10 screen pixels above it
+  const top = -tOY / tS, gap = 10 / tS, tc0 = TIERS[2].ay - 8;
+  TV = clamp((BASE - TOPR - gap - top) / (BASE - tc0), 0.85, 2.4);
   treeStill = null;
   const h = $('hint'); h.style.left = fitL + 'px'; h.style.right = (tW - fitR) + 'px';
 }
 if (window.ResizeObserver) new ResizeObserver(sizeTree).observe($('stage'));
-function toScene(e) { const r = tcv.getBoundingClientRect(); return [(e.clientX - r.left - tOX) / tS, (e.clientY - r.top - tOY) / tS]; }
+function toScene(e) { const r = tcv.getBoundingClientRect(); return [(e.clientX - r.left - tOX) / tS, Yi((e.clientY - r.top - tOY) / tS)]; }
 function overStage(e) { const r = tcv.getBoundingClientRect(); return e.clientX >= r.left + fitL && e.clientX <= r.left + fitR && e.clientY >= r.top && e.clientY <= r.bottom; }
 
 function tierPath(c, T) {
-  const mid = (T.ay + T.by) / 2, n = Math.max(4, Math.round(T.hw / 34));
-  c.beginPath(); c.moveTo(TX, T.ay);
-  c.quadraticCurveTo(TX - T.hw * 0.42, mid, TX - T.hw, T.by);
-  for (let i = 0; i < n; i++) { const x0 = TX - T.hw + (2 * T.hw) * i / n, x1 = TX - T.hw + (2 * T.hw) * (i + 1) / n; c.quadraticCurveTo((x0 + x1) / 2, T.by + 14, x1, T.by); }
-  c.quadraticCurveTo(TX + T.hw * 0.42, mid, TX, T.ay); c.closePath();
+  const ay = Y(T.ay), by = Y(T.by), mid = (ay + by) / 2, n = Math.max(4, Math.round(T.hw / 34));
+  c.beginPath(); c.moveTo(TX, ay);
+  c.quadraticCurveTo(TX - T.hw * 0.42, mid, TX - T.hw, by);
+  for (let i = 0; i < n; i++) { const x0 = TX - T.hw + (2 * T.hw) * i / n, x1 = TX - T.hw + (2 * T.hw) * (i + 1) / n; c.quadraticCurveTo((x0 + x1) / 2, by + 14, x1, by); }
+  c.quadraticCurveTo(TX + T.hw * 0.42, mid, TX, ay); c.closePath();
 }
 function drawTree(c) {
   c.fillStyle = '#6b4226'; rr(c, TX - 22, 400, 44, 50, 6); c.fill(); c.fillStyle = '#835233'; c.fillRect(TX - 10, 404, 8, 44);
@@ -598,12 +606,13 @@ function drawTree(c) {
     c.fillStyle = g; tierPath(c, T); c.fill();
     // needles
     c.strokeStyle = 'rgba(120,210,150,.35)'; c.lineWidth = 2; c.lineCap = 'round';
-    const q = rng(40 + i); for (let k = 0; k < 26; k++) { const y = T.ay + 20 + q() * (T.by - T.ay - 24), w = T.hw * (y - T.ay) / (T.by - T.ay) - 8, x = TX + (q() * 2 - 1) * w; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (x < TX ? -7 : 7), y + 6); c.stroke(); }
+    const q = rng(40 + i); for (let k = 0; k < 26; k++) { const y = T.ay + 20 + q() * (T.by - T.ay - 24), w = T.hw * (y - T.ay) / (T.by - T.ay) - 8, x = TX + (q() * 2 - 1) * w, yy = Y(y); c.beginPath(); c.moveTo(x, yy); c.lineTo(x + (x < TX ? -7 : 7), yy + 6); c.stroke(); }
     // snow along the bottom edge
     c.fillStyle = '#f4fbff'; const n = Math.max(4, Math.round(T.hw / 34));
-    for (let k = 0; k < n; k++) { const x0 = TX - T.hw + (2 * T.hw) * k / n, x1 = TX - T.hw + (2 * T.hw) * (k + 1) / n; c.beginPath(); c.ellipse((x0 + x1) / 2, T.by + 3, (x1 - x0) / 2.8, 3.6, 0, 0, TAU); c.fill(); }
+    for (let k = 0; k < n; k++) { const x0 = TX - T.hw + (2 * T.hw) * k / n, x1 = TX - T.hw + (2 * T.hw) * (k + 1) / n; c.beginPath(); c.ellipse((x0 + x1) / 2, Y(T.by) + 3, (x1 - x0) / 2.8, 3.6, 0, 0, TAU); c.fill(); }
   });
-  c.fillStyle = '#f4fbff'; c.beginPath(); c.moveTo(TX - 14, TIERS[2].ay + 26); c.quadraticCurveTo(TX, TIERS[2].ay - 4, TX + 14, TIERS[2].ay + 26); c.quadraticCurveTo(TX, TIERS[2].ay + 20, TX - 14, TIERS[2].ay + 26); c.fill();
+  const ta = Y(TIERS[2].ay);
+  c.fillStyle = '#f4fbff'; c.beginPath(); c.moveTo(TX - 14, ta + 26); c.quadraticCurveTo(TX, ta - 4, TX + 14, ta + 26); c.quadraticCurveTo(TX, ta + 20, TX - 14, ta + 26); c.fill();
 }
 // rows of lights and garland swags follow the tiers
 const ROWS = []; TIERS.slice().reverse().forEach(T => { for (const f of [0.5, 0.92]) ROWS.push({ y: T.ay + f * (T.by - T.ay), w: T.hw * f }); });
@@ -622,11 +631,11 @@ function bulb(c, x, y, col, on) {
 function drawLights(c, it, time) {
   if (!it || it.none) return;
   c.strokeStyle = '#1f4a2c'; c.lineWidth = 1.6;
-  ROWS.forEach(r => { c.beginPath(); c.moveTo(TX - r.w, r.y - 6); c.quadraticCurveTo(TX, r.y + 26 - 6, TX + r.w, r.y - 6); c.stroke(); });
+  ROWS.forEach(r => { const y = Y(r.y); c.beginPath(); c.moveTo(TX - r.w, y - 6); c.quadraticCurveTo(TX, y + 26 - 6, TX + r.w, y - 6); c.stroke(); });
   for (const b of BULBS) {
     const ph = time == null ? 1 : 0.6 + 0.4 * Math.sin(time * 3 + b.i * 1.7);
     const col = it.rainbow && time != null ? it.cols[(b.i + Math.floor(time * 2)) % it.cols.length] : it.cols[b.i % it.cols.length];
-    bulb(c, b.x, b.y, col, ph);
+    bulb(c, b.x, Y(b.y), col, ph);
   }
 }
 function swag(c, it, x0, y0, x1, y1, sag, time) {
@@ -648,7 +657,7 @@ function swag(c, it, x0, y0, x1, y1, sag, time) {
 }
 function drawGarland(c, it, time) {
   if (!it || it.none) return;
-  TIERS.forEach(T => { const f = 0.7, y = T.ay + f * (T.by - T.ay), w = T.hw * f; swag(c, it, TX - w, y - 10, TX + w, y - 10, 20, time); });
+  TIERS.forEach(T => { const f = 0.7, y = Y(T.ay + f * (T.by - T.ay)), w = T.hw * f; swag(c, it, TX - w, y - 10, TX + w, y - 10, 20, time); });
 }
 function drawItemAt(c, it, x, y, time, k) { c.save(); c.translate(x, y); if (k) c.scale(k, k); it.draw(c, time); c.restore(); }
 function sceneBg(c, w, h) {
@@ -658,7 +667,7 @@ function sceneBg(c, w, h) {
 // Draws the whole tree picture. time = null draws it still (for saved pictures).
 function drawStill(c) {
   const q = rng(3); c.fillStyle = '#fff';
-  for (let i = 0; i < 70; i++) { c.globalAlpha = 0.25 + q() * 0.5; c.beginPath(); c.arc(q() * SW * 2 - SW / 2, q() * 300, 0.6 + q() * 1.3, 0, TAU); c.fill(); }
+  for (let i = 0; i < 160; i++) { c.globalAlpha = 0.25 + q() * 0.5; c.beginPath(); c.arc(q() * SW * 2 - SW / 2, q() * 900 - 600, 0.6 + q() * 1.3, 0, TAU); c.fill(); }
   c.globalAlpha = 1;
   // snowy ground
   c.fillStyle = '#eef8ff'; c.beginPath(); c.moveTo(-3000, GROUND + 10); c.lineTo(-200, GROUND + 4); c.quadraticCurveTo(TX, GROUND - 26, SW + 200, GROUND + 4); c.lineTo(SW + 3000, GROUND + 10); c.lineTo(SW + 3000, SH + 400); c.lineTo(-3000, SH + 400); c.closePath(); c.fill();
@@ -671,15 +680,15 @@ function drawScene(c, st, time, opts) {
   drawGarland(c, BYID[st.garland], time);
   drawLights(c, BYID[st.lights], time);
   const decos = st.decos.filter(d => BYID[d.id]);
-  for (const d of decos) if (BYID[d.id].cat === 'orn' && d !== opts.lift) drawItemAt(c, BYID[d.id], d.x, d.y, time);
-  const top = BYID[st.topper]; if (top && !top.none) { c.save(); c.translate(TX, TIERS[2].ay - 8); if (time != null) c.rotate(Math.sin(time * 1.5) * 0.04); top.draw(c, time || 0); c.restore(); }
+  for (const d of decos) if (BYID[d.id].cat === 'orn' && d !== opts.lift) drawItemAt(c, BYID[d.id], d.x, Y(d.y), time);
+  const top = BYID[st.topper]; if (top && !top.none) { c.save(); c.translate(TX, Y(TIERS[2].ay - 8)); if (time != null) c.rotate(Math.sin(time * 1.5) * 0.04); top.draw(c, time || 0); c.restore(); }
   const hk = HOGSPOT.k, hop = hogHop > 0 ? Math.sin((0.5 - hogHop) / 0.5 * Math.PI) * 18 : 0;
   if (!opts.noHog) {
     c.fillStyle = 'rgba(60,100,140,.18)'; c.beginPath(); c.ellipse(HOGSPOT.x, HOGSPOT.y + 2, 44, 7, 0, 0, TAU); c.fill();
     drawHog(c, HOG.wave, HOGSPOT.x, HOGSPOT.y - hop, hk);
   }
-  decos.filter(d => BYID[d.id].cat === 'gift' && d !== opts.lift).sort((a, b) => a.y - b.y).forEach(d => drawItemAt(c, BYID[d.id], d.x, d.y, time));
-  if (opts.lift) drawItemAt(c, BYID[opts.lift.id], opts.lift.x, opts.lift.y, time, 1.15);
+  decos.filter(d => BYID[d.id].cat === 'gift' && d !== opts.lift).sort((a, b) => a.y - b.y).forEach(d => drawItemAt(c, BYID[d.id], d.x, Y(d.y), time));
+  if (opts.lift) drawItemAt(c, BYID[opts.lift.id], opts.lift.x, Y(opts.lift.y), time, 1.15);
 }
 function drawTreeFrame(time) {
   if (!tW) sizeTree(); if (!tW) return;
@@ -694,7 +703,7 @@ function drawTreeFrame(time) {
   c.drawImage(treeStill, 0, 0);
   c.setTransform(tDPR * tS, 0, 0, tDPR * tS, tDPR * tOX, tDPR * tOY);
   drawScene(c, save.tree, time, { lift: moving && moving.d, still: true });
-  for (const p of puffs) { p.age += dt; const a = 1 - p.age / 0.5; if (a <= 0) continue; c.globalAlpha = a; c.fillStyle = p.col; c.beginPath(); c.arc(p.x + p.vx * p.age, p.y + p.vy * p.age, p.r * (1 + p.age), 0, TAU); c.fill(); }
+  for (const p of puffs) { p.age += dt; const a = 1 - p.age / 0.5; if (a <= 0) continue; c.globalAlpha = a; c.fillStyle = p.col; c.beginPath(); c.arc(p.x + p.vx * p.age, Y(p.y) + p.vy * p.age, p.r * (1 + p.age), 0, TAU); c.fill(); }
   c.globalAlpha = 1; puffs = puffs.filter(p => p.age < 0.5);
   c.setTransform(tDPR, 0, 0, tDPR, 0, 0); c.fillStyle = '#fff'; c.globalAlpha = 0.7;
   for (const f of treeSnow) { c.beginPath(); c.arc(f.x * tW, f.y, f.r, 0, TAU); c.fill(); }
@@ -808,7 +817,7 @@ tcv.addEventListener('pointerdown', e => {
   audio(); const [x, y] = toScene(e);
   for (let i = save.tree.decos.length - 1; i >= 0; i--) {
     const d = save.tree.decos[i], it = BYID[d.id]; if (!it) continue;
-    const hit = it.cat === 'gift' ? Math.abs(x - d.x) < 34 && Math.abs(y - d.y) < 32 : Math.hypot(x - d.x, y - d.y) < 24;
+    const hit = it.cat === 'gift' ? Math.abs(x - d.x) < 34 && Math.abs(y - d.y) < 32 : Math.hypot(x - d.x, Y(y) - Y(d.y)) < 24;
     if (hit) { const before = JSON.stringify(save.tree); save.tree.decos.splice(i, 1); save.tree.decos.push(d); moving = { d, ox: d.x - x, oy: d.y - y, before, moved: false, id: e.pointerId }; try { tcv.setPointerCapture(e.pointerId); } catch (er) {} SFX.tap(); hideHint(); return; }
   }
   if (Math.hypot(x - HOGSPOT.x, y - (HOGSPOT.y - 50)) < 50) { hogHop = 0.5; SFX.star(); puff(HOGSPOT.x, HOGSPOT.y - 90, ['#ffd23f', '#ffffff', '#e8394f']); }
@@ -855,7 +864,7 @@ clearBtn.addEventListener('click', () => {
 // pictures: save to the album, show a big copy to keep in Photos
 function renderPicture(st, w) {
   const k = w / SW, cn = document.createElement('canvas'); cn.width = w; cn.height = Math.round(SH * k);
-  const c = cn.getContext('2d'); sceneBg(c, cn.width, cn.height); c.scale(k, k); drawScene(c, st, null); return cn;
+  const c = cn.getContext('2d'), tv = TV; TV = 1; sceneBg(c, cn.width, cn.height); c.scale(k, k); drawScene(c, st, null); TV = tv; return cn;
 }
 let photoBlob = null;
 $('tSave').addEventListener('click', () => {
