@@ -434,6 +434,7 @@ const SVGI={sound:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" styl
 muted:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" style="fill:var(--plum)"/><path d="M16 9l5 6M21 9l-5 6" style="stroke:var(--plum)" stroke-width="2.2" stroke-linecap="round"/></svg>',
 lock:'<svg viewBox="0 0 24 24"><path d="M5 22V10A7 7 0 0 1 19 10V22Z" fill="#b65a9a"/><circle cx="15" cy="15" r="1.6" fill="#f6c443"/><path d="M12 6V22" stroke="#8a3f74" stroke-width="1.5"/></svg>',
 dice:'<svg viewBox="0 0 24 24">'+star(12,12,10,'#ffc93c')+'</svg>',fresh:'<svg viewBox="0 0 24 24" class="recycle"><path d="M13.00 4.87A7.2 7.2 0 0 1 19.20 12.00M17.67 16.43A7.2 7.2 0 0 1 8.40 18.24M5.32 14.70A7.2 7.2 0 0 1 8.40 5.76" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M19.20 15.60L22.20 12.00L16.20 12.00ZM5.28 16.44L6.90 20.83L9.90 15.64ZM11.52 3.96L6.90 3.17L9.90 8.36Z" fill="currentColor"/></svg>',
+trash:'<svg viewBox="0 0 24 24" class="trash"><path d="M4 6.5h16M9.5 6.5V4.5h5v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 8.5h12l-1 12a1.6 1.6 0 0 1-1.6 1.5H8.6A1.6 1.6 0 0 1 7 20.5Z" fill="currentColor"/><path d="M10 11.5v7M14 11.5v7" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>',
 cam:'<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3" fill="#fff"/><path d="M8 7l2-3h4l2 3Z" fill="#fff"/><circle cx="12" cy="14" r="4.5" style="fill:var(--rose)"/><circle cx="12" cy="14" r="2" fill="#fff"/></svg>'};
 $('#surprise').innerHTML=SVGI.dice+'<span>Surprise me</span>';$('#snap').innerHTML=SVGI.cam+'<span>Portrait</span>';$('#snap').setAttribute('aria-label','Take a portrait');$('#lockBtn').innerHTML=SVGI.lock;
 const resetFresh=()=>{$('#fresh').innerHTML=SVGI.fresh+'<span>Start fresh</span>';$('#fresh').dataset.ok='';$('#fresh').classList.remove('armed')};resetFresh();
@@ -459,7 +460,9 @@ function panelAt(){const R=ROOMS.find(r=>r.id===S.room)||ROOMS[0];return{R,cat:R
 // The words above the tiles: room name, tip (crowns) and the category chips (portrait count). Cheap to redo.
 function renderHead(){const{R,cat}=panelAt();
  $('#rname').textContent=R.name;const nl=nextLock();$('#rtip').textContent=R.id==='gallery'?(nl?`Each new look earns a crown. Next surprise at ${nl} crown${nl===1?'':'s'}!`:'You unlocked every surprise. Amazing!'):R.tip;
- $('#chips').innerHTML=R.cats.map(k=>`<button class="chip" data-cat="${k}" aria-pressed="${k===cat}">${k==='saved'?`My Portraits (${S.gallery.length})`:CATS[k].label}</button>`).join('')}
+ $('#chips').innerHTML=R.cats.map(k=>`<button class="chip" data-cat="${k}" aria-pressed="${k===cat}">${k==='saved'?`My Portraits (${S.gallery.length})`:CATS[k].label}</button>`).join('')+(R.id==='gallery'&&cat==='saved'&&S.gallery.length?`<button class="chip clearall" id="clearAll" aria-label="Delete all portraits">${SVGI.trash}<span>Delete all</span></button>`:'');clearTimeout(clearT)}
+// Delete all portraits takes two taps, like Start fresh: the first turns it red with "Tap again" for 3 seconds.
+let clearT;const resetClear=()=>{const b=$('#clearAll');if(!b)return;b.classList.remove('armed');b.dataset.ok='';b.lastChild.textContent='Delete all'};
 const ASK=i=>`<div class="ask">Remove this portrait?<div><button class="y" data-yes="${i}">Remove</button><button data-no="1">Keep</button></div></div>`;
 const ptile=(p,i)=>`<div class="tile ptile"><button class="pv" data-wear="${i}" aria-label="Wear this look"><svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice">${scene(p.look)}</svg></button><button class="del" data-del="${i}" aria-label="Remove portrait"><span>×</span></button>${askDel===i?ASK(i):''}</div>`;
 // Every tile is a whole drawing of the girl, which is slow for Safari to build. So small changes only touch
@@ -476,7 +479,10 @@ function renderPanel(keep){const{R,cat}=panelAt(),g=$('#grid'),top=keep?g.scroll
  else g.innerHTML=CATS[cat].items.map(it=>{const lk=locked(it);return `<button class="tile${lk?' locked':''}" data-k="${cat}" data-id="${it.id}" aria-pressed="${S.look[cat]===it.id}">${tileSvg(cat,it)}${lk?`<span class="lock">${CROWN}${it.lock}</span>`:''}<span class="nm">${it.name}</span></button>`}).join('');
  g.scrollTop=top}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-room]');if(!b)return;SFX.tap();S.room=b.dataset.room;askDel=-1;save();renderPanel()});
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;SFX.tap();S.cat[S.room]=b.dataset.cat;askDel=-1;save();renderPanel()});
+$('#chips').addEventListener('click',e=>{if(e.target.closest('#clearAll')){const b=$('#clearAll');clearTimeout(clearT);SFX.tap();
+  if(!b.dataset.ok){b.dataset.ok='1';b.classList.add('armed');b.lastChild.textContent='Tap again';clearT=setTimeout(resetClear,3000);return}
+  S.gallery=[];askDel=-1;save();renderPanel(1);toast('All your portraits are gone. Your crowns stay!');return}
+ const b=e.target.closest('[data-cat]');if(!b)return;SFX.tap();S.cat[S.room]=b.dataset.cat;askDel=-1;save();renderPanel()});
 $('#grid').addEventListener('click',e=>{let b;
  if(b=e.target.closest('[data-k]')){const k=b.dataset.k,it=find(k,b.dataset.id);if(locked(it)){SFX.no();toast(`Earn ${it.lock} crowns to unlock ${it.name}! Save new looks to earn crowns.`,1);return}S.look[k]=it.id;save();SFX.pick();const r=b.getBoundingClientRect();sparkles(r.left+r.width/2,r.top+r.height/2);renderStage();markPicked(k);return}
  if(b=e.target.closest('[data-del]')){SFX.tap();setAsk(+b.dataset.del);return}
