@@ -838,11 +838,18 @@ function setMuteIcon() {
     ? `<svg viewBox="0 0 24 24" fill="${C.ink}"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="${C.ink}" stroke-width="2.4" stroke-linecap="round"/></svg>`
     : `<svg viewBox="0 0 24 24" fill="${C.ink}"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="${C.ink}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 }
-$('muteBtn').addEventListener('click', () => {
+// Pause and sound sit over the game, where fingers are busy tapping to jump: they answer the moment a finger
+// touches them, not when iOS gets round to a click (same as Hedgehog's Christmas).
+function quickTap(el, fn) {
+  let at = 0;
+  el.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); at = Date.now(); fn(); });
+  el.addEventListener('click', () => { if (Date.now() - at > 800) fn(); else audioInit(); }); // keyboard, or a click with no touch before it
+}
+quickTap($('muteBtn'), () => {
   audioInit(); save.muted = !save.muted; persist(); setMuteIcon();
   if (master) master.gain.setTargetAtTime(save.muted ? 0 : 0.9, AC.currentTime, 0.05);
 });
-$('pauseBtn').addEventListener('click', pauseGame);
+quickTap($('pauseBtn'), pauseGame);
 $('resumeBtn').addEventListener('click', () => { playSfx('tap'); resumeGame(); });
 $('quitBtn').addEventListener('click', () => { playSfx('tap'); goHome(); });
 $('playBtn').addEventListener('click', startGame);
