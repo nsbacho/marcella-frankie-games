@@ -1,9 +1,9 @@
-// Keeps all the games playable offline. When online, it always loads the newest version
-// of the games and saves a copy. If the network is offline or slow to answer (over 1 second, common
-// right after the iPad wakes up), it shows the saved copy at once and still saves the new version for next time.
-// After one slow answer it uses saved copies straight away for a short while, so a game's files
-// don't each wait another second in turn.
-const CACHE = 'family-games-v70';
+// Keeps all the games playable offline, and makes them open at once.
+// Every page, game and picture opens from the copy saved on the iPad, with no waiting on the network.
+// New versions arrive through this file: when CACHE below changes, the iPad notices on its next open,
+// downloads the whole new set in the background, and switches over once it has all of it.
+// So EVERY change to the games must bump CACHE, or iPads keep the old copy.
+const CACHE = 'family-games-v71';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './title/title.jpg', './title/cinzel-decorative-700.woff2', './who/marcella.png', './who/frankie.png', './home.css', './snow.js', './home.js', './marcella/', './marcella/index.html', './frankie/', './frankie/index.html',
   './beauty/engine.js', './beauty/beauty.css',
@@ -18,28 +18,17 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
-let slowUntil = 0;
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  const sameOrigin = new URL(req.url).origin === self.location.origin;
   e.respondWith(caches.open(CACHE).then(async c => {
+    // Saved copy first, so every page and game opens at once, even on slow or sleepy Wi-Fi.
     const hit = await c.match(req, { ignoreSearch: true });
-    // Fonts, outside files and pictures rarely change: use the saved copy first.
-    // (Bumping CACHE above downloads fresh pictures when one does change.)
-    if (hit && (!sameOrigin || /\.(png|jpe?g|webp|svg)$/i.test(new URL(req.url).pathname))) return hit;
-    const net = (sameOrigin ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then(r => {
-      if (r && (r.ok || r.type === 'opaque')) c.put(req, r.clone());
-      return r;
-    });
-    if (!hit) return net;
-    // Our own pages: newest version first, saved copy if offline or after 1 second with no answer,
-    // so taps on links never feel stuck. The download keeps going and updates the saved copy.
-    e.waitUntil(net.catch(() => {}));
-    if (Date.now() < slowUntil) return hit;
-    let timer;
-    const useSaved = () => { clearTimeout(timer); slowUntil = Date.now() + 10000; return hit; };
-    const slow = new Promise(res => { timer = setTimeout(() => res(useSaved()), 1000); });
-    return Promise.race([net.then(r => { clearTimeout(timer); return r; }, useSaved), slow]);
+    if (hit) return hit;
+    // Not saved yet (like the Google fonts on a first visit): download it and save it for next time.
+    const sameOrigin = new URL(req.url).origin === self.location.origin;
+    const r = await (sameOrigin ? fetch(req.url, { cache: 'no-cache' }) : fetch(req));
+    if (r && (r.ok || r.type === 'opaque')) c.put(req, r.clone());
+    return r;
   }));
 });

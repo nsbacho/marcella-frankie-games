@@ -25,5 +25,7 @@ All three pages share `home.css` and `home.js`. The house button inside each gam
 2. Add one line for it to the list in `marcella/index.html` or `frankie/index.html` (or both), and set `home` in its theme to that kid's page.
 3. Add its files to the `CORE` list in `sw.js` and bump the `CACHE` name so iPads pick it up.
 
+**Every change needs a `CACHE` bump in `sw.js`.** The app opens everything from the copy saved on the iPad, so without a new `CACHE` name iPads keep the old version.
+
 ## Runner games
 Both running games share one engine in `runner/engine.js` and `runner/runner.css`, so a fix there reaches both. Each game's folder holds only its `index.html` and a `theme.js` with its character drawing, colours, collectible, hats and scarves, and its own save slot (`babyFoxRunner.v1` for the fox, `runDeetersRun.v1` for Deeters). A new runner game is a new folder with those two files and an `icon.png`.
