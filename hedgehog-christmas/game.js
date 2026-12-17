@@ -326,6 +326,18 @@ function quickTap(el, fn) {
   el.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); at = Date.now(); fn(); });
   el.addEventListener('click', () => { if (Date.now() - at > 800) fn(); }); // keyboard, or a click with no touch before it
 }
+// Home goes the moment a finger touches it. A plain link waited for iOS to decide the touch was a click,
+// which inside this no-scroll game was sometimes slow and sometimes never came.
+let leaving = false;
+function goHome() {
+  if (leaving) return; leaving = true;
+  if (window.ldShow) ldShow(home.getAttribute('data-loading'), home.getAttribute('data-loading-pic'));
+  location.href = home.href;
+  setTimeout(() => { leaving = false; }, 4000);
+}
+home.addEventListener('click', e => e.preventDefault());
+quickTap(home, goHome);
+addEventListener('pageshow', () => { leaving = false; });
 quickTap($('muteBtn'), () => { save.muted = !save.muted; persist(); setMuteIcon(); audio(); if (master) master.gain.value = save.muted ? 0 : 0.8; });
 
 // ---------- small canvas icons ----------
@@ -368,6 +380,7 @@ let items = [], fx = [], flakes = [], score = 0, hearts = 3, t = 0, spawnT = 0, 
 const MILESTONES = [10, 25, 50, 75, 100, 150, 200, 300];
 function isPortraitTouch() { return matchMedia('(orientation:portrait) and (pointer:coarse)').matches; }
 function resize() {
+  if (scrollX || scrollY) scrollTo(0, 0); // iOS can leave the page nudged after a turn, so taps land off target
   DPR = Math.min(2, window.devicePixelRatio || 1);
   W = innerWidth; H = innerHeight;
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
