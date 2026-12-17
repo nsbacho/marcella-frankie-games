@@ -34,6 +34,7 @@ window.Home={show:function(cards){
   var st='',s=7,r=function(){return(s=(s*16807)%2147483647)/2147483647};
   for(var i=0;i<70;i++)st+='<circle cx="'+(r()*100).toFixed(1)+'%" cy="'+(r()*100).toFixed(1)+'%" r="'+(0.6+r()*1.8).toFixed(1)+'" fill="#fff" opacity="'+(0.3+r()*0.6).toFixed(2)+'"/>';
   document.getElementById('sky').innerHTML=st;
-  try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register(ROOT+'sw.js',{scope:ROOT}).catch(function(){})}catch(e){}
+  // Games open from the saved copy, so ask for a newer sw.js on every open: that is how updates arrive.
+  try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register(ROOT+'sw.js',{scope:ROOT}).then(function(r){r.update()}).catch(function(){})}catch(e){}
 }};
 })();
