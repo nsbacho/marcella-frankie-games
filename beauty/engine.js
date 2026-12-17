@@ -454,26 +454,45 @@ function tileSvg(k,it){const c=CATS[k];if(k==='bg')return `<svg viewBox="0 0 600
  const L={...S.look,...(c.pre||{}),[k]:it.id};return `<svg viewBox="${c.vb}">${k.startsWith('pet')?pet(L):char(L)}</svg>`}
 // After a phone rotates, iOS can leave the page scrolled; snap it back to the top.
 ['resize','orientationchange'].forEach(ev=>addEventListener(ev,()=>{if(scrollY||document.documentElement.scrollTop)scrollTo(0,0)}));
-function renderPanel(keep){const R=ROOMS.find(r=>r.id===S.room)||ROOMS[0],cat=R.cats.includes(S.cat[R.id])?S.cat[R.id]:R.cats[0],g=$('#grid'),top=keep?g.scrollTop:0;
- $('#tabs').innerHTML=ROOMS.map(r=>`<button class="tab" role="tab" data-room="${r.id}" aria-selected="${r.id===R.id}">${ICON[r.id]}<span>${r.tab}</span></button>`).join('');
+// Which room and category the tray is showing.
+function panelAt(){const R=ROOMS.find(r=>r.id===S.room)||ROOMS[0];return{R,cat:R.cats.includes(S.cat[R.id])?S.cat[R.id]:R.cats[0]}}
+// The words above the tiles: room name, tip (crowns) and the category chips (portrait count). Cheap to redo.
+function renderHead(){const{R,cat}=panelAt();
  $('#rname').textContent=R.name;const nl=nextLock();$('#rtip').textContent=R.id==='gallery'?(nl?`Each new look earns a crown. Next surprise at ${nl} crown${nl===1?'':'s'}!`:'You unlocked every surprise. Amazing!'):R.tip;
- $('#chips').innerHTML=R.cats.map(k=>`<button class="chip" data-cat="${k}" aria-pressed="${k===cat}">${k==='saved'?`My Portraits (${S.gallery.length})`:CATS[k].label}</button>`).join('');
- if(cat==='saved'){g.innerHTML=S.gallery.length?S.gallery.map((p,i)=>`<div class="tile ptile"><button class="pv" data-wear="${i}" aria-label="Wear this look"><svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice">${scene(p.look)}</svg></button><button class="del" data-del="${i}" aria-label="Remove portrait"><span>×</span></button>${askDel===i?`<div class="ask">Remove this portrait?<div><button class="y" data-yes="${i}">Remove</button><button data-no="1">Keep</button></div></div>`:''}</div>`).join(''):'<div class="empty">No portraits yet. Make a look you love, then tap <b>Take a Portrait</b> to save it here and earn a crown!</div>'}
+ $('#chips').innerHTML=R.cats.map(k=>`<button class="chip" data-cat="${k}" aria-pressed="${k===cat}">${k==='saved'?`My Portraits (${S.gallery.length})`:CATS[k].label}</button>`).join('')}
+const ASK=i=>`<div class="ask">Remove this portrait?<div><button class="y" data-yes="${i}">Remove</button><button data-no="1">Keep</button></div></div>`;
+const ptile=(p,i)=>`<div class="tile ptile"><button class="pv" data-wear="${i}" aria-label="Wear this look"><svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice">${scene(p.look)}</svg></button><button class="del" data-del="${i}" aria-label="Remove portrait"><span>×</span></button>${askDel===i?ASK(i):''}</div>`;
+// Every tile is a whole drawing of the girl, which is slow for Safari to build. So small changes only touch
+// what changed: picking an item just moves the highlight (each tile already shows the current look with its own
+// item swapped in, so the drawings stay the same), and portraits are added, removed or asked about one at a time.
+function markPicked(k){for(const t of $('#grid').querySelectorAll('[data-k]'))t.setAttribute('aria-pressed',t.dataset.id===S.look[k])}
+function setAsk(i){const g=$('#grid');askDel=i;g.querySelectorAll('.ask').forEach(a=>a.remove());const t=g.querySelectorAll('.ptile')[i];if(t)t.insertAdjacentHTML('beforeend',ASK(i))}
+function renumber(){$('#grid').querySelectorAll('.ptile').forEach((t,i)=>{t.querySelector('[data-wear]').dataset.wear=i;t.querySelector('[data-del]').dataset.del=i;const y=t.querySelector('[data-yes]');if(y)y.dataset.yes=i})}
+const onSaved=()=>panelAt().cat==='saved';
+function renderPanel(keep){const{R,cat}=panelAt(),g=$('#grid'),top=keep?g.scrollTop:0;
+ $('#tabs').innerHTML=ROOMS.map(r=>`<button class="tab" role="tab" data-room="${r.id}" aria-selected="${r.id===R.id}">${ICON[r.id]}<span>${r.tab}</span></button>`).join('');
+ renderHead();
+ if(cat==='saved'){g.innerHTML=S.gallery.length?S.gallery.map(ptile).join(''):'<div class="empty">No portraits yet. Make a look you love, then tap <b>Take a Portrait</b> to save it here and earn a crown!</div>'}
  else g.innerHTML=CATS[cat].items.map(it=>{const lk=locked(it);return `<button class="tile${lk?' locked':''}" data-k="${cat}" data-id="${it.id}" aria-pressed="${S.look[cat]===it.id}">${tileSvg(cat,it)}${lk?`<span class="lock">${CROWN}${it.lock}</span>`:''}<span class="nm">${it.name}</span></button>`}).join('');
  g.scrollTop=top}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-room]');if(!b)return;SFX.tap();S.room=b.dataset.room;askDel=-1;save();renderPanel()});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;SFX.tap();S.cat[S.room]=b.dataset.cat;askDel=-1;save();renderPanel()});
 $('#grid').addEventListener('click',e=>{let b;
- if(b=e.target.closest('[data-k]')){const k=b.dataset.k,it=find(k,b.dataset.id);if(locked(it)){SFX.no();toast(`Earn ${it.lock} crowns to unlock ${it.name}! Save new looks to earn crowns.`,1);return}S.look[k]=it.id;save();SFX.pick();const r=b.getBoundingClientRect();sparkles(r.left+r.width/2,r.top+r.height/2);renderStage();renderPanel(1);return}
- if(b=e.target.closest('[data-del]')){SFX.tap();askDel=+b.dataset.del;renderPanel(1);return}
- if(b=e.target.closest('[data-yes]')){S.gallery.splice(+b.dataset.yes,1);askDel=-1;save();SFX.tap();renderPanel(1);return}
- if(e.target.closest('[data-no]')){askDel=-1;renderPanel(1);return}
+ if(b=e.target.closest('[data-k]')){const k=b.dataset.k,it=find(k,b.dataset.id);if(locked(it)){SFX.no();toast(`Earn ${it.lock} crowns to unlock ${it.name}! Save new looks to earn crowns.`,1);return}S.look[k]=it.id;save();SFX.pick();const r=b.getBoundingClientRect();sparkles(r.left+r.width/2,r.top+r.height/2);renderStage();markPicked(k);return}
+ if(b=e.target.closest('[data-del]')){SFX.tap();setAsk(+b.dataset.del);return}
+ if(b=e.target.closest('[data-yes]')){const i=+b.dataset.yes;S.gallery.splice(i,1);askDel=-1;save();SFX.tap();if(!S.gallery.length){renderPanel(1);return}b.closest('.ptile').remove();renumber();renderHead();return}
+ if(e.target.closest('[data-no]')){setAsk(-1);return}
  if(b=e.target.closest('[data-wear]')){const p=S.gallery[+b.dataset.wear];if(p){S.look={...DEF,...p.look};save();SFX.sparkle();renderStage();toast('Wearing your saved look!')}}});
 function snap(){SFX.snap();const f=$('#flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
- const key=Object.keys(DEF).map(k=>S.look[k]).join('|'),isNew=!S.keys.includes(key);S.gallery.unshift({look:{...S.look},t:Date.now()});S.gallery=S.gallery.slice(0,40);
+ const key=Object.keys(DEF).map(k=>S.look[k]).join('|'),isNew=!S.keys.includes(key),had=S.gallery.length;S.gallery.unshift({look:{...S.look},t:Date.now()});S.gallery=S.gallery.slice(0,40);
  if(isNew){S.keys.push(key);S.crowns++;toast('You earned a crown for a brand new look!',1);const un=ALL().filter(i=>i.lock===S.crowns);if(un.length){setTimeout(()=>{SFX.sparkle();confetti()},900);toast('Surprise! You unlocked '+un.map(i=>i.name).join(' and ')+'!',1)}else SFX.sparkle()}
  else toast('Saved to your gallery! Change something to earn a crown.');
- save();renderTop();renderPanel(1)}
+ save();renderTop();
+ // Only redo what the new portrait changes: on My Portraits add one tile; elsewhere redo the tiles only if a crown unlocked one here.
+ const{cat}=panelAt();
+ if(cat==='saved'&&had){const g=$('#grid');askDel=-1;g.querySelectorAll('.ask').forEach(a=>a.remove());g.insertAdjacentHTML('afterbegin',ptile(S.gallery[0],0));const ts=g.querySelectorAll('.ptile');for(let i=S.gallery.length;i<ts.length;i++)ts[i].remove();renumber();renderHead()}
+ else if(cat==='saved'||(isNew&&cat!=='saved'&&CATS[cat].items.some(i=>i.lock===S.crowns)))renderPanel(1);
+ else renderHead()}
 $('#snap').addEventListener('click',snap);
 $('#surprise').addEventListener('click',()=>{for(const k in DEF){const ok=CATS[k].items.filter(i=>!locked(i));S.look[k]=ok[Math.floor(Math.random()*ok.length)].id}save();SFX.sparkle();const r=$('#stage').getBoundingClientRect();sparkles(r.left+r.width/2,r.top+r.height/3);renderStage();renderPanel(1)});
 let freshT;$('#fresh').addEventListener('click',()=>{const b=$('#fresh');if(b.dataset.ok){S.look={...DEF};save();SFX.tap();renderStage();renderPanel(1);resetFresh();clearTimeout(freshT);return}b.dataset.ok='1';b.classList.add('armed');b.innerHTML=SVGI.fresh+'<span>Tap again</span>';SFX.tap();clearTimeout(freshT);freshT=setTimeout(resetFresh,3000)});
