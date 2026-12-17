@@ -246,7 +246,7 @@ function coal(c) {
 
 // Everything the girls can put on or under the tree. need = presents caught (all rounds together) to unlock it.
 // Ornaments and presents are placed by hand; lights, garlands and toppers are picked one at a time.
-const ITEMS = [
+const ALL_ITEMS = [
   { id: 'o1', cat: 'orn', name: 'Red ball', need: 0, draw: c => ball(c, '#e8394f', '#9e1a2c', '#ffb3bd') },
   { id: 'o2', cat: 'orn', name: 'Gold ball', need: 0, draw: c => ball(c, '#f2b33a', '#b37a12', '#fff1b8') },
   { id: 'o3', cat: 'orn', name: 'Blue ball', need: 0, draw: c => ball(c, '#3a8be0', '#1a4c9e', '#cfe8ff') },
@@ -276,13 +276,16 @@ const ITEMS = [
   { id: 'r4', cat: 'garland', name: 'Silver tinsel', need: 140, cols: ['#e6eef6', '#b9c8d8', '#ffffff'] },
   { id: 'g5', cat: 'gift', name: 'Gold present', need: 150, draw: c => gift(c, 60, 50, 'gold') },
   { id: 'g6', cat: 'gift', name: 'Pink present', need: 160, draw: c => gift(c, 40, 34, 'pink', true) },
-  { id: 'o14', cat: 'orn', name: 'Deeters', need: 180, draw: deetersOrn },
-  { id: 'o15', cat: 'orn', name: 'Baby Fox', need: 190, draw: foxOrn },
+  { id: 'o14', cat: 'orn', name: 'Deeters', need: 180, kid: 'marcella', draw: deetersOrn },
+  { id: 'o15', cat: 'orn', name: 'Baby Fox', need: 180, kid: 'frankie', draw: foxOrn },
   { id: 'l4', cat: 'lights', name: 'Rainbow lights', need: 170, rainbow: true, cols: ['#ff5f7e', '#ffb03a', '#ffe14d', '#5fd38a', '#4fb3f2', '#a77bf3'] },
   { id: 't4', cat: 'topper', name: 'Rainbow star', need: 200, draw: (c, t) => rainbowStar(c, 27, t) }
 ];
 const NONE = { lights: { id: 'l0', cat: 'lights', name: 'No lights', need: 0, none: 1 }, garland: { id: 'g0', cat: 'garland', name: 'No garland', need: 0, none: 1 }, topper: { id: 't0', cat: 'topper', name: 'No topper', need: 0, none: 1 } };
+// Each girl's own pet ornament shows only in her game (Deeters for Marcella, Baby Fox for Frankie).
+const ITEMS = ALL_ITEMS.filter(i => !i.kid || !KIDS[kidId] || i.kid === kidId);
 const BYID = {}; ITEMS.concat(Object.values(NONE)).forEach(i => BYID[i.id] = i);
+save.tree.decos = save.tree.decos.filter(d => BYID[d.id]);
 const unlocked = it => save.total >= it.need;
 
 // ---------- sound ----------
