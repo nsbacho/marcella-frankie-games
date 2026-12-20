@@ -41,8 +41,13 @@ body.playing #homeLink,body.playing #muteBtn{display:none}
 .screen.on{display:flex}
 .dim{background:rgba(6,12,40,.45)}
 /* end of a level: the card sits at the top so the house, the friend at the door, or Mima and Papa stay in view */
-#msg.top{justify-content:flex-start;background:linear-gradient(180deg,rgba(6,12,40,.45),rgba(6,12,40,0) 60%)}
-#msg.top .card{padding:16px 30px}
+#msg.side{align-items:flex-end;background:linear-gradient(270deg,rgba(6,12,40,.5),rgba(6,12,40,0) 45%)}
+#msg.side .card{width:min(380px,33vw);padding:18px 22px}
+#msg.side h2{font-size:clamp(26px,3vw,36px)}
+#msg.side .tiny{font-size:19px}
+#msg.side .stat{min-width:0;flex:1;padding:6px 10px}#msg.side .stat b{font-size:32px}#msg.side .stat span{font-size:15px}
+#msg.side .row{flex-direction:column;align-items:stretch;gap:12px}
+#msg.side .big,#msg.side .mid{justify-content:center}
 h1.icy{margin:0;padding:.28em .9em .34em;border:5px solid #fff;border-radius:999px;background:var(--ice);color:var(--ink);font:700 clamp(30px,4.6vw,54px)/1.1 'Cinzel Decorative',serif;box-shadow:0 7px 0 rgba(var(--sh),.35),0 0 34px rgba(190,235,255,.8);max-width:94vw}
 #menu{justify-content:flex-start;padding-top:max(11vh,92px)}
 .sub{font-size:24px;margin:16px 0 0;background:rgba(10,20,64,.55);color:#fff;padding:6px 22px;border-radius:999px;font-weight:600}
@@ -101,6 +106,7 @@ body.playing #padHit{display:flex}
   .mid{font-size:20px;min-height:48px;padding:8px 22px}
   .card{padding:12px 22px;border-radius:26px}
   h2{font-size:26px}.tiny{font-size:17px}
-  .stat{padding:4px 16px;min-width:110px}.stat b{font-size:28px}.stat span{font-size:14px}
+  .stat{padding:4px 16px;min-width:110px}
+  #msg.side .card{width:min(330px,40vw);padding:10px 16px}#msg.side h2{font-size:22px}#msg.side .tiny{font-size:15px}#msg.side .stat b{font-size:24px}#msg.side .row{gap:8px}.stat b{font-size:28px}.stat span{font-size:14px}
   #toast{font-size:18px;bottom:max(46px,calc(env(safe-area-inset-bottom) + 36px))}
 }
