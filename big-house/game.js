@@ -442,10 +442,10 @@ function start(i) {
   cam = 0; car.x = 330; car.y = 520; car.vx = car.vy = 0; car.hurt = 0; trail.length = 0; fx.length = 0;
   timeLeft = L.time; got = 0; lastTick = 0;
   $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = '0';
-  toast(i === 0 ? 'Touch where you want to fly. Find the house before the clock runs out!' : L.final ? 'Mima and Papa\'s house is at the end!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
+  toast(i === 0 ? 'Drag the arrow pad to fly. Find the house before the clock runs out!' : L.final ? 'Mima and Papa\'s house is at the end!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
 }
 quickTap($('flyBtn'), () => { SFX.tap(); start(pickLvl); });
-function pauseGame() { if (state !== 'play') return; state = 'pause'; document.body.classList.remove('playing'); show('pause'); touch = null; }
+function pauseGame() { if (state !== 'play') return; state = 'pause'; document.body.classList.remove('playing'); show('pause'); touch = null; tid = null; padLights(); }
 quickTap($('pauseBtn'), () => { SFX.tap(); pauseGame(); });
 quickTap($('resumeBtn'), () => { SFX.tap(); state = 'play'; document.body.classList.add('playing'); show(null); });
 quickTap($('quitBtn'), () => { SFX.tap(); menu(); });
@@ -459,13 +459,34 @@ function message(title, text, stats, btns, top) {
   show('msg');
 }
 
-// ---------- input: the carpet glides toward the finger ----------
-function setTouch(e) { const r = cv.getBoundingClientRect(); touch = { x: (e.clientX - r.left) / K, y: (e.clientY - r.top) / K }; }
+// ---------- input: the thumb pad in the bottom right ----------
+// She touches the pad and drags the way she wants to fly. touch = {x, y}, each from -1 to 1 (right and down are +).
+// Up-and-right drags fly up and right together; the triangles she's pushing toward light up, since her thumb hides them.
+// It keeps steering if her thumb slides off the pad, until she lets go. Letting go makes the carpet hover.
+const pad = $('pad'), padHit = $('padHit');
 let tid = null;
-cv.addEventListener('pointerdown', e => { audio(); if (state !== 'play') return; tid = e.pointerId; try { cv.setPointerCapture(tid); } catch (er) {} setTouch(e); });
-cv.addEventListener('pointermove', e => { if (e.pointerId === tid && state === 'play') setTouch(e); });
-const up = e => { if (e.pointerId === tid) { touch = null; tid = null; } };
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+function setTouch(e) {
+  const r = pad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width * 0.62;
+  let x = (e.clientX - cx) / R, y = (e.clientY - cy) / R; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+  touch = { x, y }; padLights();
+}
+function padLights() {
+  const t = touch || { x: 0, y: 0 };
+  pad.classList.toggle('on', !!touch);
+  pad.querySelector('.u').classList.toggle('lit', t.y < -0.3); pad.querySelector('.d').classList.toggle('lit', t.y > 0.3);
+  pad.querySelector('.l').classList.toggle('lit', t.x < -0.3); pad.querySelector('.r').classList.toggle('lit', t.x > 0.3);
+  pad.querySelector('.knob').style.transform = `translate(${(t.x * 110).toFixed(1)}%, ${(t.y * 110).toFixed(1)}%)`;
+}
+padHit.addEventListener('pointerdown', e => { audio(); e.preventDefault(); if (state !== 'play') return; tid = e.pointerId; try { padHit.setPointerCapture(tid); } catch (er) {} setTouch(e); });
+padHit.addEventListener('pointermove', e => { if (e.pointerId === tid && state === 'play') setTouch(e); });
+const up = e => { if (e.pointerId === tid) { touch = null; tid = null; padLights(); } };
+padHit.addEventListener('pointerup', up); padHit.addEventListener('pointercancel', up); padHit.addEventListener('lostpointercapture', up);
+cv.addEventListener('pointerdown', () => audio());
+// arrow keys too, for a keyboard
+const keys = {};
+addEventListener('keydown', e => { if (!/^Arrow/.test(e.key) || state !== 'play') return; keys[e.key] = 1; keyPad(); e.preventDefault(); });
+addEventListener('keyup', e => { if (!/^Arrow/.test(e.key)) return; delete keys[e.key]; keyPad(); });
+function keyPad() { if (tid != null) return; const x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), y = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0); touch = x || y ? { x, y } : null; padLights(); }
 
 // ---------- each frame ----------
 const STOP = () => L.len - 340; // the carpet is steered down to the house from here
@@ -483,7 +504,7 @@ function update(dt, t) {
     let ax = 0, ay = 0;
     if (car.hurt > 0) car.hurt -= dt;
     if (touch && car.hurt < 0.5) {
-      const sx = car.x - cam, wantVx = clamp((touch.x - sx) * 2.2, -280, 620), wantVy = clamp((touch.y + 40 - car.y) * 4.5, -700, 700);
+      const wantVx = touch.x > 0 ? touch.x * 620 : touch.x * 280, wantVy = touch.y * 650;
       const k = Math.min(1, dt * 5); car.vx += (wantVx - car.vx) * k; car.vy += (wantVy - car.vy) * k;
     } else { const k = Math.exp(-dt * 2.2); car.vx *= k; car.vy *= k; ay = Math.sin(t * 2) * 30; }
     car.x += car.vx * dt; car.y += (car.vy + ay) * dt;
@@ -525,7 +546,7 @@ function update(dt, t) {
 }
 let arriveFlags = {};
 function arrive() {
-  state = 'arrive'; tEnd = 0; arriveFlags = {}; touch = null; document.body.classList.remove('playing');
+  state = 'arrive'; tEnd = 0; arriveFlags = {}; touch = null; tid = null; padLights(); document.body.classList.remove('playing');
   const was = save.best[lvl]; save.best[lvl] = Math.max(was || 0, got);
   if (save.open < lvl + 2) save.open = lvl + 2;
   if (L.final) save.found = (save.found || 0) + 1;
@@ -542,7 +563,7 @@ function endCard() {
   }
 }
 function timeUp() {
-  state = 'msg'; tEnd = 1; touch = null; document.body.classList.remove('playing'); SFX.over();
+  state = 'msg'; tEnd = 1; touch = null; tid = null; padLights(); document.body.classList.remove('playing'); SFX.over();
   const far = Math.round(clamp((car.x - 330) / (STOP() - 330), 0, 1) * 100);
   message('Oops, out of time!', far > 60 ? 'The house was so close! Fly fast and grab the clocks for extra time.' : 'Keep your finger far ahead of the carpet to fly faster.',
     [[far + '%', 'of the way']], [['Try again', 'big', () => start(lvl)], ['Menu', 'mid', menu]]);
