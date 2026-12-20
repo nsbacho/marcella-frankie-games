@@ -442,7 +442,7 @@ function start(i) {
   cam = 0; car.x = 330; car.y = 520; car.vx = car.vy = 0; car.hurt = 0; trail.length = 0; fx.length = 0;
   timeLeft = L.time; got = 0; lastTick = 0;
   $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = '0';
-  toast(i === 0 ? 'Drag the arrow pad to fly. Find the house before the clock runs out!' : L.final ? 'Mima and Papa\'s house is at the end!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
+  toast(i === 0 ? 'Drag the blue dot to fly. Find the house before the clock runs out!' : L.final ? 'Mima and Papa\'s house is at the end!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
 }
 quickTap($('flyBtn'), () => { SFX.tap(); start(pickLvl); });
 function pauseGame() { if (state !== 'play') return; state = 'pause'; document.body.classList.remove('playing'); show('pause'); touch = null; tid = null; padLights(); }
@@ -461,7 +461,7 @@ function message(title, text, stats, btns, top) {
 
 // ---------- input: the thumb pad in the bottom right ----------
 // She touches the pad and drags the way she wants to fly. touch = {x, y}, each from -1 to 1 (right and down are +).
-// Up-and-right drags fly up and right together; the triangles she's pushing toward light up, since her thumb hides them.
+// The pad is a plain circle; its dot follows her thumb, and up-and-right drags fly up and right together.
 // It keeps steering if her thumb slides off the pad, until she lets go. Letting go makes the carpet hover.
 const pad = $('pad'), padHit = $('padHit');
 let tid = null;
@@ -473,9 +473,7 @@ function setTouch(e) {
 function padLights() {
   const t = touch || { x: 0, y: 0 };
   pad.classList.toggle('on', !!touch);
-  pad.querySelector('.u').classList.toggle('lit', t.y < -0.3); pad.querySelector('.d').classList.toggle('lit', t.y > 0.3);
-  pad.querySelector('.l').classList.toggle('lit', t.x < -0.3); pad.querySelector('.r').classList.toggle('lit', t.x > 0.3);
-  pad.querySelector('.knob').style.transform = `translate(${(t.x * 110).toFixed(1)}%, ${(t.y * 110).toFixed(1)}%)`;
+  pad.querySelector('.knob').style.transform = `translate(${(t.x * 80).toFixed(1)}%, ${(t.y * 80).toFixed(1)}%)`;
 }
 padHit.addEventListener('pointerdown', e => { audio(); e.preventDefault(); if (state !== 'play') return; tid = e.pointerId; try { padHit.setPointerCapture(tid); } catch (er) {} setTouch(e); });
 padHit.addEventListener('pointermove', e => { if (e.pointerId === tid && state === 'play') setTouch(e); });
