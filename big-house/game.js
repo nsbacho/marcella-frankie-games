@@ -339,7 +339,7 @@ function drawBigHouse(x, t) {
 
 // ---------- the carpet ----------
 // Points on the carpet that bump into things (relative to its middle), and the girl sitting on it.
-const BODY = [[-130, 4, 30], [-50, 4, 32], [30, 4, 32], [110, 4, 30], [-30, -64, 42]];
+const BODY = [[-130, 4, 30], [-50, 4, 32], [30, 4, 32], [110, 4, 30], [-4, -64, 42]];
 const car = { x: 300, y: 520, vx: 0, vy: 0, hurt: 0, tilt: 0, t: 0 };
 const trail = [];
 function drawCarpet(t, x, y, tilt, alpha) {
