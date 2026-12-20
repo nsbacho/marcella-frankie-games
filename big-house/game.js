@@ -451,7 +451,7 @@ quickTap($('resumeBtn'), () => { SFX.tap(); state = 'play'; document.body.classL
 quickTap($('quitBtn'), () => { SFX.tap(); menu(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 function message(title, text, stats, btns, top) {
-  $('msg').classList.toggle('top', !!top);
+  $('msg').classList.toggle('side', !!top);
   $('msgTitle').textContent = title; $('msgText').textContent = text;
   $('msgStats').innerHTML = stats.map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
   const box = $('msgBtns'); box.innerHTML = '';
@@ -530,7 +530,8 @@ function update(dt, t) {
   if (state === 'arrive') {
     tEnd += dt;
     // the carpet floats down in front of the house; then a knock, and the door opens
-    const tx = L.len - (L.final ? 240 : 250), ty = GY - 90;
+    // once the summary card shows on the right, everything slides left to make room for it
+    const tx = L.len - (arriveFlags.card ? (L.final ? 110 : 170) : L.final ? 240 : 250), ty = GY - 90;
     car.x = lerp(car.x, tx, Math.min(1, dt * 2.4)); car.y = lerp(car.y, ty, Math.min(1, dt * 2.4)); car.tilt = lerp(car.tilt, 0, dt * 3);
     if (tEnd > 1.3 && !arriveFlags.knock) { arriveFlags.knock = 1; SFX.knock(); if (!L.final) SFX.door(); }
     if (L.final && tEnd > 1.9 && !arriveFlags.yay) { arriveFlags.yay = 1; SFX.yay(); }
@@ -538,7 +539,7 @@ function update(dt, t) {
     if (tEnd > (L.final ? 4.6 : 3.6) && !arriveFlags.card) { arriveFlags.card = 1; endCard(); }
   }
   // camera follows the carpet, and stops with the whole house in view
-  const camMax = L.len - 470, want = state === 'arrive' ? camMax : clamp(car.x - VW * 0.3, 0, camMax);
+  const camMax = L.len - 470, want = state === 'arrive' ? (arriveFlags.card ? L.len - (L.final ? 210 : 300) : camMax) : clamp(car.x - VW * 0.3, 0, camMax);
   cam = lerp(cam, want, Math.min(1, dt * (state === 'arrive' ? 2 : 6)));
   spawnTrail(dt, Math.min(1, Math.abs(car.vx) / 400 + 0.2));
 }
