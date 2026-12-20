@@ -47,8 +47,9 @@ const PIC = {
 };
 // The carpet picture covers 980 x 560 mockup units; its middle is at (481, 346) of those.
 const CS = 0.4, CW = 980 * CS, CH = 560 * CS, CX = 481 * CS, CY = 346 * CS;
-// Mima & Papa's house picture covers 820 x 780 units; drawn at HS. Its steps meet the ground at y 760.
-const HS = 0.78, HW = 820 * HS, HH = 780 * HS, HDOOR = 582 * HS, HBASE = 762 * HS;
+// Mima & Papa's house picture (drawn from the front) covers 680 x 785 units; drawn at HS.
+// Its ground line is at y 780 and its front steps and door are centred at x 494.
+const HS = 0.78, HW = 680 * HS, HH = 785 * HS, HDOOR = 494 * HS, HBASE = 780 * HS;
 // The grandparents picture covers 400 x 310 units with their feet at (200, 300).
 const GS = 0.78;
 
@@ -579,7 +580,7 @@ function spawnTrail(dt, amt) {
 function burst(x, y, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = 120 + Math.random() * 200; fx.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.6, col }); } }
 function pop(x, y, text) { fx.push({ k: 'text', x, y, vx: 0, vy: -60, life: 1.4, text }); }
 function confetti() { const cols = ['#ff78b2', '#ffd23f', '#6ad1ff', '#9b63e6', '#4fc07f', '#ff6b7c']; fx.push({ k: 'conf', x: cam + Math.random() * VW, y: -20, vx: (Math.random() - 0.5) * 80, vy: 160 + Math.random() * 120, life: 6, col: cols[Math.floor(Math.random() * cols.length)], rot: Math.random() * TAU }); }
-function hearts() { const gx = L.len + HDOOR - 150; fx.push({ k: 'heart', x: gx + (Math.random() - 0.5) * 300, y: GY - 200, vx: (Math.random() - 0.5) * 30, vy: -70 - Math.random() * 40, life: 2.5 }); }
+function hearts() { const gx = L.len + HDOOR - 60; fx.push({ k: 'heart', x: gx + (Math.random() - 0.5) * 300, y: GY - 200, vx: (Math.random() - 0.5) * 30, vy: -70 - Math.random() * 40, life: 2.5 }); }
 function drawFx(dt) {
   for (const p of fx) {
     p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
@@ -656,7 +657,7 @@ function frame(now) {
   drawCarpet(frameT, car.x - cam, car.y + Math.sin(frameT * 2.2) * 5, car.tilt, flicker);
   if (inLevel && L.final && (state === 'arrive' || state === 'msg') && PIC.grand.complete) {
     // Mima and Papa come out to the bottom of the steps
-    const k = clamp((tEnd - 1.4) / 0.6, 0, 1), gx = L.len + HDOOR - 150 - cam, gw = 400 * GS, gh = 310 * GS;
+    const k = clamp((tEnd - 1.4) / 0.6, 0, 1), gx = L.len + HDOOR - 60 - cam, gw = 400 * GS, gh = 310 * GS;
     if (k > 0) { c.save(); c.globalAlpha = k; c.translate(gx, GY + 14); c.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k); c.drawImage(PIC.grand, -gw / 2, -gh + 10 * GS * 0, gw, gh); c.restore(); }
   }
   if (inLevel && !L.final && state === 'arrive' && tEnd > 2 && !arriveFlags.card) bubble(L.len + COT.door - cam, GY - 300, L.say, clamp((tEnd - 2) / 0.4, 0, 1));
