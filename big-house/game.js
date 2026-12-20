@@ -1,0 +1,654 @@
+// Journey to the Big House: fly the Elephant Blanket over the snowy hills to find Mima and Papa.
+// Each level must be finished before the timer runs out and ends at a house. A friendly animal answers
+// the door of each house with a clue, and only the last house, the big one with the round tower, has Mima and Papa.
+// Opened from each girl's page as ?kid=marcella or ?kid=frankie, so each girl rides her own carpet and keeps her own progress.
+(function () {
+'use strict';
+const TAU = Math.PI * 2;
+const $ = id => document.getElementById(id);
+const KIDS = {
+  marcella: { home: '../marcella/', label: "Marcella's games", pic: 'icon-marcella.png' },
+  frankie: { home: '../frankie/', label: "Frankie's games", pic: 'icon-frankie.png' }
+};
+const kidId = (new URLSearchParams(location.search).get('kid') || '').toLowerCase();
+const KID = KIDS[kidId] || { home: '../', label: 'all games', pic: 'icon-marcella.png' };
+const home = $('homeLink');
+home.href = KID.home; home.setAttribute('data-loading', 'Back to ' + KID.label + '…'); home.setAttribute('data-loading-pic', '../apple-touch-icon.png');
+
+// ---------- save (one per girl) ----------
+const SKEY = 'bigHouse.' + (KIDS[kidId] ? kidId : 'guest') + '.v1';
+let save = { open: 1, best: {}, found: 0, muted: false };
+try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && typeof s === 'object') save = Object.assign(save, s); } catch (e) {}
+if (!save.best || typeof save.best !== 'object') save.best = {};
+const persist = () => { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} };
+
+// ---------- helpers ----------
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+function rr(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+function starPath(c, x, y, r, n = 5, inner = 0.45) {
+  c.beginPath();
+  for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, d = i % 2 ? r * inner : r; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+  c.closePath();
+}
+function heartPath(c, x, y, s) {
+  c.beginPath(); c.moveTo(x, y + s * 0.9);
+  c.bezierCurveTo(x - s * 1.4, y, x - s * 0.9, y - s * 0.9, x, y - s * 0.35);
+  c.bezierCurveTo(x + s * 0.9, y - s * 0.9, x + s * 1.4, y, x, y + s * 0.9); c.closePath();
+}
+function img(src) { const i = new Image(); i.src = src; return i; }
+
+// ---------- pictures (made from the approved mockups; see the project's magic-carpet files) ----------
+const PIC = {
+  carpet: img('carpet-' + (kidId === 'frankie' ? 'frankie' : 'marcella') + '.png'),
+  house: img('bighouse.png'),
+  grand: img('mima-papa.png')
+};
+// The carpet picture covers 980 x 560 mockup units; its middle is at (481, 346) of those.
+const CS = 0.4, CW = 980 * CS, CH = 560 * CS, CX = 481 * CS, CY = 346 * CS;
+// Mima & Papa's house picture covers 820 x 780 units; drawn at HS. Its steps meet the ground at y 760.
+const HS = 0.78, HW = 820 * HS, HH = 780 * HS, HDOOR = 582 * HS, HBASE = 762 * HS;
+// The grandparents picture covers 400 x 310 units with their feet at (200, 300).
+const GS = 0.78;
+
+// ---------- the levels ----------
+// Each adds one new thing to dodge or catch. Times are generous: an easy pace gets there with time to spare.
+const LEVELS = [
+  { name: 'Snowy Hills', len: 9000, time: 40, mix: { cloud: 7 }, house: { wall: '#7fb0de', roof: '#5d6f9e', trim: '#fff' }, pet: 'cat',
+    who: 'A kitty', say: 'Meow! Mima and Papa? They don\'t live here. Their house has a round tower!' },
+  { name: 'Pine Forest', len: 10500, time: 45, mix: { cloud: 4, pine: 7, clock: 1 }, house: { wall: '#f2a7c3', roof: '#8a4a6a', trim: '#fff' }, pet: 'puppy',
+    who: 'A puppy', say: 'Woof woof! Not here! Look for a big house with a red brick chimney.' },
+  { name: 'Bouncy Clouds', len: 11500, time: 50, mix: { cloud: 2, bob: 8, pine: 3, clock: 2 }, house: { wall: '#9fd6a8', roof: '#4e7a58', trim: '#fff' }, pet: 'owl',
+    who: 'An owl', say: 'Hoo-hoo! Keep flying! Their big porch has a wreath on the door.' },
+  { name: 'Snow Geese', len: 12500, time: 55, mix: { cloud: 3, goose: 9, pine: 3, clock: 2 }, house: { wall: '#f6d77a', roof: '#a0662f', trim: '#fff' }, pet: 'bunny',
+    who: 'A bunny', say: 'You\'re so close! Follow the stars to the very big house!' },
+  { name: "Mima & Papa's House", len: 14000, time: 65, mix: { cloud: 3, bob: 3, goose: 4, pine: 4, clock: 3 }, final: true }
+];
+
+// ---------- sound ----------
+let AC = null, master;
+function audio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  master = AC.createGain(); master.gain.value = save.muted ? 0 : 0.8; master.connect(AC.destination);
+  const b = AC.createBuffer(1, 1, 22050), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.start(0);
+}
+function tone(f, when, dur, type, vol, f2) {
+  if (!AC || save.muted) return;
+  const t = AC.currentTime + (when || 0), o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+const bell = (f, w, v) => { tone(f, w, 0.6, 'sine', v || 0.16); tone(f * 2.76, w, 0.25, 'sine', (v || 0.16) * 0.25); };
+let starNote = 0;
+const SFX = {
+  star() { const sc = [1047, 1175, 1319, 1568, 1760, 2093]; bell(sc[starNote++ % sc.length], 0, 0.13); },
+  clock() { [880, 1320, 1760].forEach((f, i) => bell(f, i * 0.07, 0.14)); },
+  bump() { tone(220, 0, 0.3, 'triangle', 0.3, 90); tone(130, 0.03, 0.25, 'sine', 0.25, 70); },
+  knock() { [0, 0.22, 0.44].forEach(w => tone(150, w, 0.1, 'triangle', 0.4, 90)); },
+  door() { [523, 659, 784].forEach((f, i) => bell(f, 0.6 + i * 0.1, 0.12)); },
+  over() { [784, 659, 523, 392].forEach((f, i) => tone(f, i * 0.16, 0.35, 'triangle', 0.15)); },
+  yay() { [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => bell(f, i * 0.1, 0.15)); },
+  tick() { tone(1400, 0, 0.05, 'square', 0.04); },
+  tap() { tone(880, 0, 0.07, 'sine', 0.12); }
+};
+function setMuteIcon() {
+  $('muteBtn').innerHTML = save.muted
+    ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" fill="#123a78"/><path d="M17 9l5 6M22 9l-5 6" stroke="#123a78" stroke-width="2.4" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z" fill="#123a78"/><path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" stroke="#123a78" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+}
+// Buttons over the game answer the moment a finger touches them, not when iOS gets round to a click.
+function quickTap(el, fn) {
+  let at = 0;
+  el.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); e.stopPropagation(); at = Date.now(); fn(); });
+  el.addEventListener('click', () => { if (Date.now() - at > 800) fn(); });
+}
+let leaving = false;
+function goHome() {
+  if (leaving) return; leaving = true;
+  if (window.ldShow) ldShow(home.getAttribute('data-loading'), home.getAttribute('data-loading-pic'));
+  location.href = home.href;
+  setTimeout(() => { leaving = false; }, 4000);
+}
+home.addEventListener('click', e => e.preventDefault());
+quickTap(home, goHome);
+addEventListener('pageshow', () => { leaving = false; });
+quickTap($('muteBtn'), () => { save.muted = !save.muted; persist(); setMuteIcon(); audio(); if (master) master.gain.value = save.muted ? 0 : 0.8; });
+setMuteIcon();
+
+// ---------- canvas and view ----------
+// The world is 1000 units tall; the snow is at GY. The screen shows as much width as its shape allows.
+const cv = $('cv'), c = cv.getContext('2d');
+const GY = 900, TOP = 150;
+let W = 0, H = 0, DPR = 1, K = 1, VW = 1333, skyBmp = null;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  if (w === W && h === H) return;
+  W = w; H = h; DPR = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  K = H / 1000; VW = W / K;
+  skyBmp = makeSky();
+  scrollTo(0, 0);
+}
+// The sky never moves, so it is painted once into a bitmap: gradient, glowing ribbons of northern lights, stars and the moon.
+function makeSky() {
+  const b = document.createElement('canvas'); b.width = cv.width; b.height = cv.height;
+  const x = b.getContext('2d'); x.scale(DPR * K, DPR * K);
+  const g = x.createLinearGradient(0, 0, 0, 1000);
+  g.addColorStop(0, '#0a1440'); g.addColorStop(0.4, '#16306e'); g.addColorStop(0.78, '#3f86c4'); g.addColorStop(1, '#a9def5');
+  x.fillStyle = g; x.fillRect(0, 0, VW, 1000);
+  x.save(); x.filter = 'blur(26px)'; x.lineCap = 'round';
+  x.strokeStyle = 'rgba(143,240,214,.16)'; x.lineWidth = 70; x.beginPath(); x.moveTo(-50, 190); x.bezierCurveTo(VW * .2, 90, VW * .35, 250, VW * .56, 150); x.bezierCurveTo(VW * .75, 60, VW * .9, 110, VW + 60, 170); x.stroke();
+  x.strokeStyle = 'rgba(182,166,255,.14)'; x.lineWidth = 50; x.beginPath(); x.moveTo(-50, 250); x.bezierCurveTo(VW * .25, 170, VW * .4, 300, VW * .62, 210); x.bezierCurveTo(VW * .8, 140, VW * .9, 190, VW + 60, 240); x.stroke();
+  x.restore();
+  const r = rng(3);
+  for (let i = 0; i < VW * 0.09; i++) { x.globalAlpha = 0.4 + r() * 0.6; x.fillStyle = '#fff'; x.beginPath(); x.arc(r() * VW, r() * 560, r() * 1.6 + 0.4, 0, TAU); x.fill(); }
+  x.globalAlpha = 1;
+  const mx = VW - 230, my = 190;
+  const mg = x.createRadialGradient(mx, my, 50, mx, my, 170); mg.addColorStop(0, 'rgba(233,247,255,.35)'); mg.addColorStop(1, 'rgba(233,247,255,0)');
+  x.fillStyle = mg; x.beginPath(); x.arc(mx, my, 170, 0, TAU); x.fill();
+  x.fillStyle = '#f6fbff'; x.beginPath(); x.arc(mx, my, 60, 0, TAU); x.fill();
+  x.fillStyle = '#dfeaf4'; x.beginPath(); x.arc(mx - 18, my - 10, 9, 0, TAU); x.fill(); x.beginPath(); x.arc(mx + 20, my + 22, 6, 0, TAU); x.fill();
+  return b;
+}
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
+resize();
+
+// ---------- background layers (move slower than the ground, so the world has depth) ----------
+const hillY = (x, seed, amp) => Math.sin(x * 0.0021 + seed) * amp + Math.sin(x * 0.0057 + seed * 2.3) * amp * 0.45;
+function drawHills(cam) {
+  // far ice-blue hills with little pine silhouettes
+  const layers = [[0.15, 770, 40, '#9cc9ea', 1.3], [0.35, 820, 34, '#cfe9fa', 4.1]];
+  for (const [p, base, amp, col, seed] of layers) {
+    const off = cam * p;
+    c.fillStyle = col; c.beginPath(); c.moveTo(0, 1000);
+    for (let x = 0; x <= VW + 40; x += 40) c.lineTo(x, base + hillY(x + off, seed, amp));
+    c.lineTo(VW + 40, 1000); c.closePath(); c.fill();
+    // trees: one every 170 units of this layer, some skipped
+    const step = 170, first = Math.floor(off / step) - 1;
+    for (let i = first; i < first + VW / step + 3; i++) {
+      const h = ((i * 7919) % 97) / 97; if (h < 0.35) continue;
+      const tx = i * step - off + h * 60, ty = base + hillY(tx + off, seed, amp) + 6, th = (p < 0.2 ? 26 : 40) + h * 30;
+      c.fillStyle = p < 0.2 ? 'rgba(90,140,190,.55)' : 'rgba(110,160,200,.6)';
+      c.beginPath(); c.moveTo(tx, ty - th); c.lineTo(tx - th * 0.35, ty); c.lineTo(tx + th * 0.35, ty); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.8)';
+      c.beginPath(); c.moveTo(tx, ty - th); c.lineTo(tx - th * 0.17, ty - th * 0.5); c.lineTo(tx + th * 0.17, ty - th * 0.5); c.fill();
+    }
+  }
+}
+function drawGround(cam) {
+  c.fillStyle = '#eaf5fd'; c.beginPath(); c.moveTo(0, 1000);
+  for (let x = 0; x <= VW + 40; x += 40) c.lineTo(x, GY - 10 + hillY(x + cam, 7.7, 10));
+  c.lineTo(VW + 40, 1000); c.closePath(); c.fill();
+  c.fillStyle = '#f7fcff'; c.beginPath(); c.moveTo(0, 1000);
+  for (let x = 0; x <= VW + 40; x += 40) c.lineTo(x, GY + 40 + hillY(x * 1.3 + cam * 1.3, 2.2, 8));
+  c.lineTo(VW + 40, 1000); c.closePath(); c.fill();
+}
+// falling snow, in screen space; it streams past faster while the carpet flies
+const flakes = []; { const r = rng(21); for (let i = 0; i < 70; i++) flakes.push({ x: r() * 2400, y: r() * 1000, z: 0.3 + r() * 0.7, ph: r() * TAU }); }
+function drawSnow(dt, push) {
+  c.fillStyle = '#fff';
+  for (const f of flakes) {
+    f.y += (30 + f.z * 50) * dt; f.x -= (push * f.z * 0.9 + 10) * dt; f.ph += dt;
+    if (f.y > 1010) { f.y = -10; f.x = Math.random() * VW; }
+    if (f.x < -10) f.x += VW + 20; if (f.x > VW + 10) f.x -= VW + 20;
+    c.globalAlpha = 0.35 + f.z * 0.55; c.beginPath(); c.arc(f.x + Math.sin(f.ph) * 6, f.y, 1.5 + f.z * 3, 0, TAU); c.fill();
+  }
+  c.globalAlpha = 1;
+}
+
+// ---------- things in the sky ----------
+function drawStar(x, y, r, t) {
+  c.save(); c.translate(x, y); c.rotate(Math.sin(t * 3 + x) * 0.15);
+  const hg = c.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.7); hg.addColorStop(0, 'rgba(255,236,150,.55)'); hg.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = hg; c.beginPath(); c.arc(0, 0, r * 1.7, 0, TAU); c.fill();
+  const g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#fff2a8'); g.addColorStop(0.5, '#f6c443'); g.addColorStop(1, '#d8952a');
+  starPath(c, 0, 0, r); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = '#c98a22'; c.stroke();
+  c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * 0.25, -r * 0.35); c.lineTo(-r * 0.05, -r * 0.6); c.stroke();
+  c.restore();
+}
+function drawClock(x, y, t) {
+  c.save(); c.translate(x, y + Math.sin(t * 2.5) * 6);
+  const hg = c.createRadialGradient(0, 0, 20, 0, 0, 52); hg.addColorStop(0, 'rgba(210,242,255,.6)'); hg.addColorStop(1, 'rgba(210,242,255,0)'); c.fillStyle = hg; c.beginPath(); c.arc(0, 0, 52, 0, TAU); c.fill();
+  c.fillStyle = '#fff'; c.strokeStyle = '#2f7fd8'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 28, 0, TAU); c.fill(); c.stroke();
+  c.strokeStyle = '#123a78'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -16); c.moveTo(0, 0); c.lineTo(11, 6); c.stroke();
+  c.fillStyle = '#2f7fd8'; rr(c, -8, -42, 16, 9, 4); c.fill();
+  c.fillStyle = '#fff'; c.font = '700 22px Fredoka,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 5; c.strokeStyle = '#2f7fd8'; c.strokeText('+5', 0, 46); c.fillText('+5', 0, 46);
+  c.restore();
+}
+function drawCloud(x, y, t, sleepy) {
+  c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(233,246,255,.8)'; c.lineCap = 'round'; c.strokeStyle = 'rgba(233,246,255,.8)'; c.lineWidth = 5;
+  for (let i = 0; i < 3; i++) { const ox = -30 + i * 30, oy = 36 + ((t * 60 + i * 13) % 30); c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox - 4, oy + 10); c.stroke(); }
+  const puffs = [[0, 0, 80, 34, '#9fb3d1', 1], [-40, -18, 34, 0, '#b4c6e0'], [12, -32, 42, 0, '#c3d3ea'], [54, -8, 30, 0, '#b4c6e0']];
+  for (const [px, py, rx, ry, col, ell] of puffs) { c.fillStyle = col; c.beginPath(); if (ell) c.ellipse(px, py, rx, ry, 0, 0, TAU); else c.arc(px, py, rx, 0, TAU); c.fill(); }
+  // a sleepy little face, so clouds look like silly bumps, not scary ones
+  c.strokeStyle = '#5a6f92'; c.lineWidth = 3.5;
+  if (sleepy) { c.beginPath(); c.arc(-14, -6, 6, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke(); c.beginPath(); c.arc(16, -6, 6, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke(); }
+  else { c.fillStyle = '#5a6f92'; c.beginPath(); c.arc(-14, -4, 4.5, 0, TAU); c.fill(); c.beginPath(); c.arc(16, -4, 4.5, 0, TAU); c.fill(); }
+  c.beginPath(); c.arc(1, 10, 6, 1.1 * Math.PI, 1.9 * Math.PI, false); c.stroke();
+  c.fillStyle = 'rgba(255,150,180,.45)'; c.beginPath(); c.arc(-28, 6, 6, 0, TAU); c.fill(); c.beginPath(); c.arc(30, 6, 6, 0, TAU); c.fill();
+  c.restore();
+}
+function drawPine(x, h) {
+  c.save(); c.translate(x, GY + 6);
+  c.fillStyle = '#5a3f2e'; c.fillRect(-10, -h * 0.12, 20, h * 0.14);
+  for (let i = 0; i < 4; i++) {
+    const top = -h + i * h * 0.21, bot = top + h * 0.38, wd = h * (0.16 + i * 0.07);
+    c.fillStyle = '#2f5a44'; c.beginPath(); c.moveTo(0, top); c.lineTo(-wd, bot); c.lineTo(wd, bot); c.fill();
+    c.fillStyle = '#f3f9ff'; c.beginPath(); c.moveTo(0, top); c.lineTo(-wd * 0.6, top + h * 0.2); c.quadraticCurveTo(0, top + h * 0.16, wd * 0.6, top + h * 0.2); c.fill();
+  }
+  c.restore();
+}
+function drawGoose(x, y, t) {
+  const fl = Math.sin(t * 9);
+  c.save(); c.translate(x, y); c.lineJoin = 'round';
+  c.fillStyle = '#dfe7ef'; c.beginPath(); c.moveTo(8, -2); c.quadraticCurveTo(30, -30 * fl - 4, 46, -46 * fl); c.quadraticCurveTo(30, -8, 20, 4); c.fill(); // far wing
+  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(10, 4, 34, 16, 0, 0, TAU); c.fill();
+  c.strokeStyle = '#fff'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(-32, -6, -40, -14); c.stroke();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(-42, -16, 10, 0, TAU); c.fill();
+  c.fillStyle = '#f39a3c'; c.beginPath(); c.moveTo(-50, -18); c.lineTo(-64, -13); c.lineTo(-50, -11); c.fill();
+  c.fillStyle = '#1d1512'; c.beginPath(); c.arc(-44, -19, 2.4, 0, TAU); c.fill();
+  c.fillStyle = '#f4f7fb'; c.beginPath(); c.moveTo(4, 0); c.quadraticCurveTo(22, 30 * fl, 36, 40 * fl + 4); c.quadraticCurveTo(28, 6, 22, 2); c.fill(); // near wing
+  c.fillStyle = '#c9d3de'; c.beginPath(); c.moveTo(42, 2); c.lineTo(54, -4); c.lineTo(52, 8); c.fill();
+  c.restore();
+}
+
+// ---------- houses ----------
+// The little houses at the end of levels 1 to 4. Each one is a cosy cottage in its own colour.
+const COT = { w: 420, h: 420, door: 210 };
+function drawCottage(x, L, open, t) {
+  const s = L.house, y = GY + 4;
+  c.save(); c.translate(x, y);
+  const hg = c.createRadialGradient(210, -200, 60, 210, -200, 320); hg.addColorStop(0, 'rgba(255,217,138,.25)'); hg.addColorStop(1, 'rgba(255,217,138,0)'); c.fillStyle = hg; c.fillRect(-110, -520, 640, 640);
+  // chimney with smoke
+  c.fillStyle = '#a8483a'; c.fillRect(300, -400, 40, 90);
+  c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 3; i++) { const p = (t * 0.4 + i / 3) % 1; c.beginPath(); c.arc(320 + p * 30, -410 - p * 90, 10 + p * 18, 0, TAU); c.globalAlpha = 0.6 * (1 - p); c.fill(); } c.globalAlpha = 1;
+  c.fillStyle = '#f3f9ff'; rr(c, 294, -410, 52, 14, 7); c.fill();
+  // walls
+  c.fillStyle = s.wall; c.fillRect(30, -250, 360, 250);
+  c.strokeStyle = 'rgba(0,0,0,.08)'; c.lineWidth = 2; for (let yy = -240; yy < 0; yy += 14) { c.beginPath(); c.moveTo(30, yy); c.lineTo(390, yy); c.stroke(); }
+  // roof with deep snow
+  c.fillStyle = s.roof; c.beginPath(); c.moveTo(0, -240); c.lineTo(210, -390); c.lineTo(420, -240); c.closePath(); c.fill();
+  c.fillStyle = '#f3f9ff'; c.beginPath(); c.moveTo(-8, -236); c.lineTo(210, -398); c.lineTo(428, -236); c.quadraticCurveTo(400, -222, 380, -244); c.lineTo(210, -362); c.lineTo(40, -244); c.quadraticCurveTo(14, -222, -8, -236); c.fill();
+  // round attic window
+  c.fillStyle = s.trim; c.beginPath(); c.arc(210, -300, 30, 0, TAU); c.fill();
+  c.fillStyle = '#ffd27a'; c.beginPath(); c.arc(210, -300, 22, 0, TAU); c.fill();
+  // windows
+  for (const wx of [70, 290]) {
+    c.fillStyle = s.trim; c.fillRect(wx - 6, -186, 72, 82);
+    const g = c.createRadialGradient(wx + 30, -146, 5, wx + 30, -146, 50); g.addColorStop(0, '#fff1b8'); g.addColorStop(1, '#f0a948');
+    c.fillStyle = g; c.fillRect(wx, -180, 60, 70);
+    c.strokeStyle = s.trim; c.lineWidth = 5; c.beginPath(); c.moveTo(wx + 30, -180); c.lineTo(wx + 30, -110); c.moveTo(wx, -145); c.lineTo(wx + 60, -145); c.stroke();
+    c.fillStyle = '#f3f9ff'; rr(c, wx - 10, -108, 80, 12, 6); c.fill();
+  }
+  // door (swings open to show warm light and whoever lives here)
+  c.fillStyle = s.trim; c.fillRect(160, -176, 100, 176);
+  c.fillStyle = '#ffe7a8'; c.fillRect(170, -166, 80, 166);
+  if (open > 0) drawPet(L.pet, 210, -4, open, t);
+  c.save(); c.translate(170, 0); c.scale(1 - open * 0.85, 1);
+  c.fillStyle = '#7a3a2a'; c.fillRect(0, -166, 80, 166);
+  c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 3; c.strokeRect(10, -150, 60, 60); c.strokeRect(10, -80, 60, 66);
+  c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(66, -80, 6, 0, TAU); c.fill();
+  c.restore();
+  // steps and snowy bushes
+  c.fillStyle = '#c6beb2'; c.fillRect(150, -4, 120, 12); c.fillStyle = '#b8b0a4'; c.fillRect(140, 6, 140, 10);
+  for (const bx of [80, 340]) { c.fillStyle = '#3c6a4a'; c.beginPath(); c.ellipse(bx, -14, 50, 26, 0, 0, TAU); c.fill(); c.fillStyle = '#f3f9ff'; c.beginPath(); c.ellipse(bx, -30, 42, 12, 0, 0, TAU); c.fill(); }
+  c.restore();
+}
+// The friendly animals who answer the door, about 120 units tall, standing at (x, y).
+function drawPet(kind, x, y, k, t) {
+  c.save(); c.translate(x, y + (1 - k) * 30); c.scale(k, k);
+  const bob = Math.sin(t * 4) * 3;
+  const col = { cat: ['#9aa3ad', '#c9cfd6'], puppy: ['#c08a5a', '#f1dcc4'], owl: ['#9b7452', '#e8d2b4'], bunny: ['#f4f1ee', '#ffd9e4'] }[kind];
+  // body
+  c.fillStyle = col[0]; c.beginPath(); c.ellipse(0, -40, 34, 40, 0, 0, TAU); c.fill();
+  c.fillStyle = col[1]; c.beginPath(); c.ellipse(0, -32, 20, 28, 0, 0, TAU); c.fill();
+  // waving paw
+  c.save(); c.translate(30, -60); c.rotate(-0.6 + Math.sin(t * 8) * 0.5); c.fillStyle = col[0]; rr(c, -8, -34, 16, 36, 8); c.fill(); c.restore();
+  // head
+  c.translate(0, -100 + bob);
+  if (kind === 'cat') { c.fillStyle = col[0]; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 34, -14); c.lineTo(s * 30, -48); c.lineTo(s * 8, -30); c.fill(); } }
+  if (kind === 'bunny') { for (const s of [-1, 1]) { c.save(); c.rotate(s * 0.18); c.fillStyle = col[0]; c.beginPath(); c.ellipse(s * 14, -56, 11, 34, 0, 0, TAU); c.fill(); c.fillStyle = col[1]; c.beginPath(); c.ellipse(s * 14, -56, 5, 24, 0, 0, TAU); c.fill(); c.restore(); } }
+  if (kind === 'owl') { c.fillStyle = col[0]; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 34, -12); c.lineTo(s * 30, -40); c.lineTo(s * 14, -28); c.fill(); } }
+  c.fillStyle = col[0]; c.beginPath(); c.arc(0, 0, 36, 0, TAU); c.fill();
+  if (kind === 'puppy') { c.fillStyle = '#8a5a34'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 36, 6, 12, 26, s * -0.3, 0, TAU); c.fill(); } }
+  if (kind === 'owl') { c.fillStyle = col[1]; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 14, -2, 15, 0, TAU); c.fill(); } }
+  c.fillStyle = col[1]; c.beginPath(); c.ellipse(0, 14, 18, 13, 0, 0, TAU); c.fill();
+  c.fillStyle = '#1d1512'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 14, -2, kind === 'owl' ? 8 : 5.5, 0, TAU); c.fill(); }
+  c.fillStyle = '#fff'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 14 + 2, -4, 2, 0, TAU); c.fill(); }
+  if (kind === 'owl') { c.fillStyle = '#f2b33a'; c.beginPath(); c.moveTo(-6, 6); c.lineTo(6, 6); c.lineTo(0, 18); c.fill(); }
+  else { c.fillStyle = kind === 'puppy' ? '#3a2418' : '#f08aa8'; c.beginPath(); c.ellipse(0, 9, 6, 4.5, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#5a3a2a'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, 13); c.quadraticCurveTo(-6, 20, -10, 16); c.moveTo(0, 13); c.quadraticCurveTo(6, 20, 10, 16); c.stroke(); }
+  if (kind === 'cat') { c.strokeStyle = '#5d6670'; c.lineWidth = 1.6; for (const s of [-1, 1]) for (const d of [-4, 3]) { c.beginPath(); c.moveTo(s * 14, 12 + d / 2); c.lineTo(s * 36, 8 + d); c.stroke(); } }
+  c.fillStyle = 'rgba(255,140,170,.45)'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 22, 10, 6, 0, TAU); c.fill(); }
+  c.restore();
+}
+function drawBigHouse(x, t) {
+  c.save();
+  const g = c.createRadialGradient(x + HW / 2, GY - HH * 0.45, 40, x + HW / 2, GY - HH * 0.45, HW * 0.8);
+  g.addColorStop(0, 'rgba(255,217,138,.22)'); g.addColorStop(1, 'rgba(255,217,138,0)');
+  c.fillStyle = g; c.fillRect(x - HW * 0.3, GY - HH * 1.3, HW * 1.6, HH * 1.4);
+  if (PIC.house.complete) c.drawImage(PIC.house, x, GY + 6 - HBASE, HW, HH);
+  drawPine(x - 70, 300); drawPine(x + HW + 60, 360); drawPine(x + HW + 140, 260);
+  c.restore();
+}
+
+// ---------- the carpet ----------
+// Points on the carpet that bump into things (relative to its middle), and the girl sitting on it.
+const BODY = [[-130, 4, 30], [-50, 4, 32], [30, 4, 32], [110, 4, 30], [-30, -64, 42]];
+const car = { x: 300, y: 520, vx: 0, vy: 0, hurt: 0, tilt: 0, t: 0 };
+const trail = [];
+function drawCarpet(t, x, y, tilt, alpha) {
+  // sparkly trail of stars behind
+  for (const p of trail) { c.globalAlpha = clamp(p.life, 0, 1) * 0.9; drawTwinkle(p.x - cam, p.y, p.r, p.col); }
+  c.globalAlpha = alpha == null ? 1 : alpha;
+  c.save(); c.translate(x, y); c.rotate(tilt);
+  if (PIC.carpet.complete) c.drawImage(PIC.carpet, -CX, -CY, CW, CH);
+  c.restore(); c.globalAlpha = 1;
+}
+function drawTwinkle(x, y, r, col) { starPath(c, x, y, r, 4, 0.35); c.fillStyle = col; c.fill(); }
+
+// ---------- game state ----------
+let state = 'menu', lvl = 0, L = LEVELS[0], cam = 0, timeLeft = 0, got = 0, things = [], fx = [], tEnd = 0, lastTick = 0;
+let touch = null; // where the finger is, in screen units
+function buildLevel(i) {
+  L = LEVELS[i]; lvl = i;
+  const r = rng(101 + i * 977);
+  things = [];
+  const bag = []; for (const k in L.mix) for (let n = 0; n < L.mix[k]; n++) bag.push(k);
+  for (let n = bag.length - 1; n > 0; n--) { const j = Math.floor(r() * (n + 1)); [bag[n], bag[j]] = [bag[j], bag[n]]; }
+  const start = 1500, end = L.len - 1300, step = (end - start) / bag.length;
+  bag.forEach((k, n) => {
+    const x = start + step * (n + 0.3 + r() * 0.4);
+    if (k === 'cloud') things.push({ k, x, y: 260 + r() * 460, r: 70 });
+    else if (k === 'bob') things.push({ k, x, y: 480, amp: 220, ph: r() * TAU, r: 70 });
+    else if (k === 'pine') things.push({ k, x, h: 360 + r() * 160 });
+    else if (k === 'goose') things.push({ k, x: x + 400, y: 260 + r() * 400, ph: r() * TAU, v: 160 + r() * 60, r: 40 });
+    else if (k === 'clock') things.push({ k, x, y: 240 + r() * 300, r: 34 });
+  });
+  // stars: little arcs and lines between the obstacles, and a row leading to the house
+  const pats = ['arc', 'line', 'wave', 'up', 'down'];
+  for (let x = 900; x < L.len - 700; x += 520 + r() * 260) {
+    const p = pats[Math.floor(r() * pats.length)], y0 = 250 + r() * 450;
+    for (let j = 0; j < 5; j++) {
+      const sx = x + j * 70;
+      const sy = p === 'arc' ? y0 - Math.sin(j / 4 * Math.PI) * 90 : p === 'wave' ? y0 + Math.sin(j * 1.3) * 60 : p === 'up' ? y0 + 60 - j * 30 : p === 'down' ? y0 - 60 + j * 30 : y0;
+      if (blocked(sx, sy)) continue;
+      things.push({ k: 'star', x: sx, y: clamp(sy, TOP + 30, GY - 90), r: 26 });
+    }
+  }
+  for (let j = 0; j < 6; j++) things.push({ k: 'star', x: L.len - 1050 + j * 90, y: 560 + j * 30, r: 26 });
+  things.sort((a, b) => a.x - b.x);
+}
+function blocked(x, y) {
+  for (const o of things) {
+    if (o.k === 'pine') { if (Math.abs(x - o.x) < o.h * 0.4 && y > GY - o.h - 40) return true; }
+    else if (o.k === 'bob') { if (Math.abs(x - o.x) < 160) return true; }
+    else if (Math.hypot(x - o.x, y - o.y) < (o.r || 40) + 90) return true;
+  }
+  return false;
+}
+// Circles each obstacle bumps with, right now.
+function shapes(o) {
+  if (o.k === 'cloud' || o.k === 'bob') return [[o.x, o.y + 6, 46], [o.x - 44, o.y - 8, 30], [o.x + 48, o.y - 4, 28]];
+  if (o.k === 'goose') return [[o.x, o.y, 34]];
+  if (o.k === 'pine') { const a = []; for (let i = 0; i < 4; i++) a.push([o.x, GY - o.h * (0.86 - i * 0.2), o.h * (0.07 + i * 0.045)]); return a; }
+  return [[o.x, o.y, o.r]];
+}
+function hits(o, extra) {
+  for (const [bx, by, br] of BODY) for (const [sx, sy, sr] of shapes(o)) {
+    if (Math.hypot(car.x + bx - sx, car.y + by - sy) < br + sr + (extra || 0)) return true;
+  }
+  return false;
+}
+
+// ---------- screens ----------
+const screens = ['menu', 'pause', 'msg'];
+function show(id) { screens.forEach(s => $(s).classList.toggle('on', s === id)); }
+function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+let toastT = 0;
+function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = secs || 3; }
+const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 16.9 5.9 20.4l1.5-6.8L2.2 9l6.9-.7Z" fill="#f6c443" stroke="#d8952a" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#123a78"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#123a78" stroke-width="2.6" fill="none"/></svg>';
+const HOUSE_SVG = '<svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#a8483a"/></svg>';
+let pickLvl = 0;
+function menu() {
+  state = 'menu'; document.body.classList.remove('playing'); show('menu');
+  pickLvl = Math.min(save.open, LEVELS.length) - 1;
+  if (save.found && save.open > LEVELS.length) pickLvl = LEVELS.length - 1;
+  drawLevels();
+  $('menuSub').textContent = save.found ? 'You found Mima and Papa! Fly again any time.' : 'Fly to find Mima and Papa!';
+  car.x = cam + VW * 0.32; car.y = 560; car.vx = car.vy = 0;
+}
+function drawLevels() {
+  $('levels').innerHTML = LEVELS.map((l, i) => {
+    const open = i < save.open, b = save.best[i];
+    return `<button class="lv${open ? '' : ' locked'}${i === pickLvl ? ' sel' : ''}" data-i="${i}" aria-label="Level ${i + 1}: ${l.name}${open ? '' : ' (locked)'}">
+      ${open ? (l.final ? HOUSE_SVG : `<b>${i + 1}</b>`) : LOCK_SVG}<span>${l.name}</span><i>${b != null ? STAR_SVG.replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-2px"') + ' ' + b : '&nbsp;'}</i></button>`;
+  }).join('');
+}
+$('levels').addEventListener('click', e => {
+  const b = e.target.closest('.lv'); if (!b) return; const i = +b.dataset.i;
+  audio(); SFX.tap();
+  if (i >= save.open) { toast('Finish level ' + i + ' first!', 2); return; }
+  pickLvl = i; drawLevels(); start(i);
+});
+function start(i) {
+  audio(); buildLevel(i);
+  state = 'play'; document.body.classList.add('playing'); show(null);
+  cam = 0; car.x = 330; car.y = 520; car.vx = car.vy = 0; car.hurt = 0; trail.length = 0; fx.length = 0;
+  timeLeft = L.time; got = 0; lastTick = 0;
+  $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = '0';
+  toast(i === 0 ? 'Touch where you want to fly. Find the house before the clock runs out!' : L.final ? 'Mima and Papa\'s house is at the end!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
+}
+quickTap($('flyBtn'), () => { SFX.tap(); start(pickLvl); });
+function pauseGame() { if (state !== 'play') return; state = 'pause'; document.body.classList.remove('playing'); show('pause'); touch = null; }
+quickTap($('pauseBtn'), () => { SFX.tap(); pauseGame(); });
+quickTap($('resumeBtn'), () => { SFX.tap(); state = 'play'; document.body.classList.add('playing'); show(null); });
+quickTap($('quitBtn'), () => { SFX.tap(); menu(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+function message(title, text, stats, btns, top) {
+  $('msg').classList.toggle('top', !!top);
+  $('msgTitle').textContent = title; $('msgText').textContent = text;
+  $('msgStats').innerHTML = stats.map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  const box = $('msgBtns'); box.innerHTML = '';
+  for (const [label, cls, fn] of btns) { const b = document.createElement('button'); b.className = cls; b.textContent = label; quickTap(b, () => { SFX.tap(); fn(); }); box.appendChild(b); }
+  show('msg');
+}
+
+// ---------- input: the carpet glides toward the finger ----------
+function setTouch(e) { const r = cv.getBoundingClientRect(); touch = { x: (e.clientX - r.left) / K, y: (e.clientY - r.top) / K }; }
+let tid = null;
+cv.addEventListener('pointerdown', e => { audio(); if (state !== 'play') return; tid = e.pointerId; try { cv.setPointerCapture(tid); } catch (er) {} setTouch(e); });
+cv.addEventListener('pointermove', e => { if (e.pointerId === tid && state === 'play') setTouch(e); });
+const up = e => { if (e.pointerId === tid) { touch = null; tid = null; } };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+
+// ---------- each frame ----------
+const STOP = () => L.len - 340; // the carpet is steered down to the house from here
+function update(dt, t) {
+  car.t += dt;
+  if (state === 'menu' || state === 'msg' && !tEnd) {
+    cam += 90 * dt; car.x = cam + VW * 0.32; car.y = 720 + Math.sin(t * 1.3) * 22; car.tilt = Math.sin(t * 1.3 + 1) * 0.03;
+    spawnTrail(dt, 1); return;
+  }
+  if (state === 'pause') return;
+  if (state === 'play') {
+    timeLeft -= dt;
+    if (timeLeft <= 10 && Math.ceil(timeLeft) !== lastTick) { lastTick = Math.ceil(timeLeft); if (timeLeft > 0) SFX.tick(); }
+    // steering: toward the finger, faster the further away it is; with no finger, slow down and hover
+    let ax = 0, ay = 0;
+    if (car.hurt > 0) car.hurt -= dt;
+    if (touch && car.hurt < 0.5) {
+      const sx = car.x - cam, wantVx = clamp((touch.x - sx) * 2.2, -280, 620), wantVy = clamp((touch.y + 40 - car.y) * 4.5, -700, 700);
+      const k = Math.min(1, dt * 5); car.vx += (wantVx - car.vx) * k; car.vy += (wantVy - car.vy) * k;
+    } else { const k = Math.exp(-dt * 2.2); car.vx *= k; car.vy *= k; ay = Math.sin(t * 2) * 30; }
+    car.x += car.vx * dt; car.y += (car.vy + ay) * dt;
+    car.x = clamp(car.x, Math.max(260, cam + 190), STOP()); car.y = clamp(car.y, TOP + 70, GY - 80);
+    car.tilt = lerp(car.tilt, clamp(car.vy / 2600, -0.18, 0.18) + (car.hurt > 0 ? Math.sin(car.hurt * 30) * 0.12 : 0), Math.min(1, dt * 8));
+    // things
+    for (const o of things) {
+      if (o.gone) continue;
+      if (o.x < cam - 300 || o.x > cam + VW + 600) { if (o.k === 'goose' && o.x < cam + VW + 600 && o.x > cam) {} else continue; }
+      if (o.k === 'bob') o.y = 470 + Math.sin(t * 1.4 + o.ph) * o.amp;
+      if (o.k === 'goose' && o.x < cam + VW + 300) { o.x -= o.v * dt; o.y += Math.sin(t * 2 + o.ph) * 40 * dt; }
+      if (o.k === 'star' || o.k === 'clock') {
+        if (hits(o, 14)) {
+          o.gone = true;
+          if (o.k === 'star') { got++; $('stars').textContent = got; SFX.star(); burst(o.x, o.y, '#ffe28a', 8); }
+          else { timeLeft += 5; SFX.clock(); burst(o.x, o.y, '#bfeaff', 12); pop(o.x, o.y, '+5 seconds!'); }
+        }
+      } else if (car.hurt <= 0 && hits(o)) {
+        car.hurt = 1.1; car.vx = -320; car.vy = (car.y < (o.y || GY - o.h / 2) ? -260 : 260); SFX.bump(); burst(car.x, car.y - 30, '#ffffff', 10);
+      }
+    }
+    if (car.x >= STOP() - 1) arrive();
+    else if (timeLeft <= 0) timeUp();
+  }
+  if (state === 'arrive') {
+    tEnd += dt;
+    // the carpet floats down in front of the house; then a knock, and the door opens
+    const tx = L.len - (L.final ? 240 : 250), ty = GY - 90;
+    car.x = lerp(car.x, tx, Math.min(1, dt * 2.4)); car.y = lerp(car.y, ty, Math.min(1, dt * 2.4)); car.tilt = lerp(car.tilt, 0, dt * 3);
+    if (tEnd > 1.3 && !arriveFlags.knock) { arriveFlags.knock = 1; SFX.knock(); if (!L.final) SFX.door(); }
+    if (L.final && tEnd > 1.9 && !arriveFlags.yay) { arriveFlags.yay = 1; SFX.yay(); }
+    if (L.final && tEnd > 1.9) { if (Math.random() < dt * 30) confetti(); if (Math.random() < dt * 4) hearts(); }
+    if (tEnd > (L.final ? 4.6 : 3.6) && !arriveFlags.card) { arriveFlags.card = 1; endCard(); }
+  }
+  // camera follows the carpet, and stops with the whole house in view
+  const camMax = L.len - 470, want = state === 'arrive' ? camMax : clamp(car.x - VW * 0.3, 0, camMax);
+  cam = lerp(cam, want, Math.min(1, dt * (state === 'arrive' ? 2 : 6)));
+  spawnTrail(dt, Math.min(1, Math.abs(car.vx) / 400 + 0.2));
+}
+let arriveFlags = {};
+function arrive() {
+  state = 'arrive'; tEnd = 0; arriveFlags = {}; touch = null; document.body.classList.remove('playing');
+  const was = save.best[lvl]; save.best[lvl] = Math.max(was || 0, got);
+  if (save.open < lvl + 2) save.open = lvl + 2;
+  if (L.final) save.found = (save.found || 0) + 1;
+  persist();
+}
+function endCard() {
+  const left = Math.max(0, Math.ceil(timeLeft));
+  if (L.final) {
+    message('You found Mima and Papa!', 'Big hugs at the big house! They were waiting for you the whole time.', [[got, 'stars caught'], [fmt(left), 'time to spare']],
+      [['Fly again', 'big', () => start(0)], ['Menu', 'mid', menu]], true);
+  } else {
+    message(L.who + ' opened the door!', '“' + L.say + '”', [[got, 'stars caught'], [fmt(left), 'time to spare']],
+      [['Next level', 'big', () => start(lvl + 1)], ['Menu', 'mid', menu]], true);
+  }
+}
+function timeUp() {
+  state = 'msg'; tEnd = 1; touch = null; document.body.classList.remove('playing'); SFX.over();
+  const far = Math.round(clamp((car.x - 330) / (STOP() - 330), 0, 1) * 100);
+  message('Oops, out of time!', far > 60 ? 'The house was so close! Fly fast and grab the clocks for extra time.' : 'Keep your finger far ahead of the carpet to fly faster.',
+    [[far + '%', 'of the way']], [['Try again', 'big', () => start(lvl)], ['Menu', 'mid', menu]]);
+}
+
+// ---------- sparkles ----------
+let trailAcc = 0;
+function spawnTrail(dt, amt) {
+  trailAcc += dt * 26 * amt;
+  while (trailAcc > 1) { trailAcc--; trail.push({ x: car.x - CW * 0.47 + Math.random() * 20, y: car.y - 20 + Math.random() * 50, r: 3 + Math.random() * 6, life: 1, col: ['#fff', '#ffe28a', '#bfeaff'][Math.floor(Math.random() * 3)], vx: -40 - Math.random() * 60 }); }
+  for (const p of trail) { p.life -= dt * 1.2; p.x += p.vx * dt; }
+  while (trail.length && trail[0].life <= 0) trail.shift();
+}
+function burst(x, y, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = 120 + Math.random() * 200; fx.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.6, col }); } }
+function pop(x, y, text) { fx.push({ k: 'text', x, y, vx: 0, vy: -60, life: 1.4, text }); }
+function confetti() { const cols = ['#ff78b2', '#ffd23f', '#6ad1ff', '#9b63e6', '#4fc07f', '#ff6b7c']; fx.push({ k: 'conf', x: cam + Math.random() * VW, y: -20, vx: (Math.random() - 0.5) * 80, vy: 160 + Math.random() * 120, life: 6, col: cols[Math.floor(Math.random() * cols.length)], rot: Math.random() * TAU }); }
+function hearts() { const gx = L.len + HDOOR - 150; fx.push({ k: 'heart', x: gx + (Math.random() - 0.5) * 300, y: GY - 200, vx: (Math.random() - 0.5) * 30, vy: -70 - Math.random() * 40, life: 2.5 }); }
+function drawFx(dt) {
+  for (const p of fx) {
+    p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    const x = p.x - cam;
+    if (p.k === 'spark') { c.globalAlpha = clamp(p.life / 0.6, 0, 1); drawTwinkle(x, p.y, 7, p.col); p.vx *= 0.94; p.vy *= 0.94; }
+    else if (p.k === 'text') { c.globalAlpha = clamp(p.life, 0, 1); c.font = '700 34px Fredoka,sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.strokeStyle = '#123a78'; c.strokeText(p.text, x, p.y); c.fillStyle = '#fff'; c.fillText(p.text, x, p.y); }
+    else if (p.k === 'conf') { p.rot += dt * 6; c.save(); c.translate(x, p.y); c.rotate(p.rot); c.fillStyle = p.col; c.fillRect(-7, -4, 14, 8); c.restore(); }
+    else if (p.k === 'heart') { c.globalAlpha = clamp(p.life, 0, 1); heartPath(c, x, p.y, 16); c.fillStyle = '#ff5a8a'; c.fill(); }
+  }
+  c.globalAlpha = 1;
+  for (let i = fx.length - 1; i >= 0; i--) if (fx[i].life <= 0 || fx[i].y > 1100) fx.splice(i, 1);
+}
+// speech bubble over the friend at the door
+function bubble(x, y, text, k) {
+  c.save(); c.globalAlpha = k; c.font = '600 26px Fredoka,sans-serif';
+  const words = text.split(' '), lines = []; let line = '';
+  for (const w of words) { const tl = line ? line + ' ' + w : w; if (c.measureText(tl).width > 330 && line) { lines.push(line); line = w; } else line = tl; }
+  lines.push(line);
+  const bw = 370, bh = lines.length * 32 + 28, bx = clamp(x - bw / 2, 10, VW - bw - 10), by = y - bh;
+  c.fillStyle = '#fff'; rr(c, bx, by, bw, bh, 24); c.fill();
+  c.beginPath(); c.moveTo(x - 14, by + bh - 1); c.lineTo(x + 4, by + bh + 22); c.lineTo(x + 18, by + bh - 1); c.fill();
+  c.fillStyle = '#123a78'; c.textAlign = 'center'; c.textBaseline = 'top';
+  lines.forEach((l, i) => c.fillText(l, bx + bw / 2, by + 15 + i * 32));
+  c.restore();
+}
+// how far along: a little carpet sliding toward a little house
+function drawProgress() {
+  const w = Math.min(520, VW * 0.4), x0 = (VW - w) / 2, y = 968;
+  c.fillStyle = 'rgba(10,20,64,.35)'; rr(c, x0 - 16, y - 16, w + 60, 32, 16); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 5; c.lineCap = 'round'; c.setLineDash([2, 12]); c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + w, y); c.stroke(); c.setLineDash([]);
+  const f = clamp((car.x - 330) / (STOP() - 330), 0, 1);
+  c.strokeStyle = '#ffe28a'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + w * f, y); c.stroke();
+  c.fillStyle = '#a8483a'; c.beginPath(); c.moveTo(x0 + w + 18, y - 18); c.lineTo(x0 + w + 36, y - 4); c.lineTo(x0 + w + 32, y - 4); c.lineTo(x0 + w + 32, y + 10); c.lineTo(x0 + w + 4, y + 10); c.lineTo(x0 + w + 4, y - 4); c.lineTo(x0 + w, y - 4); c.fill();
+  c.fillStyle = '#ffd27a'; c.fillRect(x0 + w + 14, y + 1, 8, 9);
+  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x0 + w * f, y, 16, 7, 0, 0, TAU); c.fill();
+}
+
+let last = 0, frameT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now; frameT += dt;
+  if (W !== innerWidth || H !== innerHeight) resize();
+  update(dt, frameT);
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
+  const tEl = $('time'); const tl = fmt(timeLeft); if (tEl.textContent !== tl) tEl.textContent = tl;
+  $('timePill').classList.toggle('low', state === 'play' && timeLeft <= 10);
+
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (skyBmp) c.drawImage(skyBmp, 0, 0);
+  c.setTransform(DPR * K, 0, 0, DPR * K, 0, 0);
+  drawHills(cam);
+  const inLevel = state !== 'menu' && !(state === 'msg' && !tEnd);
+  if (inLevel) {
+    // the house at the end of the level
+    const hx = L.len - cam;
+    if (hx < VW + 100) {
+      if (L.final) drawBigHouse(hx, frameT);
+      else { const open = state === 'arrive' || state === 'msg' ? clamp((tEnd - 1.6) / 0.5, 0, 1) : 0; drawCottage(hx, L, open, frameT); }
+    }
+  }
+  drawGround(cam);
+  if (inLevel) {
+    for (const o of things) {
+      if (o.gone) continue; const x = o.x - cam; if (x < -300 || x > VW + 300) continue;
+      if (o.k === 'star') drawStar(x, o.y, o.r, frameT);
+      else if (o.k === 'clock') drawClock(x, o.y, frameT);
+      else if (o.k === 'cloud') drawCloud(x, o.y, frameT, true);
+      else if (o.k === 'bob') drawCloud(x, o.y, frameT, false);
+      else if (o.k === 'pine') drawPine(x, o.h);
+      else if (o.k === 'goose') drawGoose(x, o.y, frameT + o.ph);
+    }
+  }
+  const flicker = car.hurt > 0 && Math.floor(car.hurt * 12) % 2 ? 0.45 : 1;
+  drawCarpet(frameT, car.x - cam, car.y + Math.sin(frameT * 2.2) * 5, car.tilt, flicker);
+  if (inLevel && L.final && (state === 'arrive' || state === 'msg') && PIC.grand.complete) {
+    // Mima and Papa come out to the bottom of the steps
+    const k = clamp((tEnd - 1.4) / 0.6, 0, 1), gx = L.len + HDOOR - 150 - cam, gw = 400 * GS, gh = 310 * GS;
+    if (k > 0) { c.save(); c.globalAlpha = k; c.translate(gx, GY + 14); c.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k); c.drawImage(PIC.grand, -gw / 2, -gh + 10 * GS * 0, gw, gh); c.restore(); }
+  }
+  if (inLevel && !L.final && state === 'arrive' && tEnd > 2 && !arriveFlags.card) bubble(L.len + COT.door - cam, GY - 300, L.say, clamp((tEnd - 2) / 0.4, 0, 1));
+  drawFx(dt);
+  if (state === 'play' || state === 'pause') drawProgress();
+  drawSnow(dt, inLevel ? Math.max(0, car.vx) : 90);
+}
+// Start once the carpet picture is ready, so the first frame shows the girl.
+let started = false;
+function go() { if (started) return; started = true; menu(); requestAnimationFrame(frame); if (window.ldHide) requestAnimationFrame(() => ldHide()); }
+if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
+
+// test hook: lets the automated checks jump around the game
+window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things };
+})();

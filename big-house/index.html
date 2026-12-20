@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Journey to the Big House</title>
+<meta name="claude:search" content="Journey to the Big House is a gentle magic carpet flying game for young kids on iPad and iPhone, played sideways. Marcella or Frankie sits on her grey Elephant Blanket with its shiny white satin border and flies it like a magic carpet over snowy hills at night, steering by touching where she wants to go. Each level must be finished before the timer runs out, catching gold stars and clocks while dodging snow clouds, pine trees and geese. Every level ends at a house where a friendly animal gives a clue, until the last level reaches Mima and Papa's big Victorian house with a round tower, where the grandparents are waiting.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Big House">
+<meta name="theme-color" content="#0a1440">
+<link rel="icon" type="image/png" href="icon-marcella.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="../title/cinzel-decorative-700.woff2" crossorigin>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<div id="loading" class="on" role="status" aria-live="polite" style="--lbg:#0a1440;--lfg:#fff;--lac:#7cc9f0"><img src="icon-marcella.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
+<script>
+// Loading screen: shows the moment a link to another page is tapped, and while this page starts up.
+(function(){
+var L=document.getElementById('loading'),img=L.querySelector('img'),txt=L.querySelector('p'),t;
+var k=(new URLSearchParams(location.search).get('kid')||'').toLowerCase();if(k==='frankie')img.src='icon-frankie.png';
+function hide(){L.classList.remove('on');clearTimeout(t)}
+window.ldShow=function(msg,pic){if(pic)img.src=pic;txt.textContent=msg;L.classList.add('on');clearTimeout(t);t=setTimeout(hide,15000)};
+window.addEventListener('pageshow',function(e){if(e.persisted)hide()});
+window.ldHide=hide;
+})();
+</script>
+<div id="app">
+  <canvas id="cv" aria-label="Fly the magic carpet"></canvas>
+
+  <div class="hud">
+    <div class="stats">
+      <div class="pill" id="timePill"><svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="9" fill="#fff" stroke="#123a78" stroke-width="2.6"/><path d="M12 12V6.5M12 12l4 2.5" stroke="#123a78" stroke-width="2.6" stroke-linecap="round"/></svg><span id="time">0:40</span></div>
+      <div class="pill"><svg viewBox="0 0 24 24" class="ico"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 16.9 5.9 20.4l1.5-6.8L2.2 9l6.9-.7Z" fill="#f6c443" stroke="#d8952a" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="stars">0</span></div>
+    </div>
+    <div class="pill name" id="levelName"></div>
+    <div class="btns">
+      <a class="icon" id="homeLink" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#123a78"/></svg></a>
+      <button class="icon" id="muteBtn" aria-label="Sound on or off"></button>
+      <button class="icon" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#123a78"><rect x="5" y="4" width="5" height="16" rx="2"/><rect x="14" y="4" width="5" height="16" rx="2"/></svg></button>
+    </div>
+  </div>
+
+  <section class="screen on" id="menu">
+    <h1 class="icy">Journey to the Big House</h1>
+    <p class="sub" id="menuSub">Fly to find Mima and Papa!</p>
+    <div class="levels" id="levels"></div>
+    <div class="row"><button class="big" id="flyBtn">Fly!</button></div>
+  </section>
+
+  <section class="screen dim" id="pause">
+    <div class="card">
+      <h2>Little rest</h2>
+      <p class="tiny">The magic carpet is floating, waiting for you.</p>
+      <div class="row">
+        <button class="big" id="resumeBtn">Keep flying</button>
+        <button class="mid" id="quitBtn">Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen dim" id="msg">
+    <div class="card">
+      <h2 id="msgTitle"></h2>
+      <p class="tiny" id="msgText"></p>
+      <div class="statline" id="msgStats"></div>
+      <div class="row" id="msgBtns"></div>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<!-- Outside #app: its touch-action:none can swallow taps on iPad/iPhone after the screen turns. -->
+<div id="rotate"><svg viewBox="0 0 100 100" fill="none" stroke="#bfeaff" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="#123a78"/><circle cx="50" cy="78" r="3" fill="#bfeaff"/></svg><p>Turn your screen sideways</p></div>
+<script src="game.js"></script>
+</body>
+</html>
