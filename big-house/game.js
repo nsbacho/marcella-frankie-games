@@ -536,7 +536,8 @@ function update(dt, t) {
     car.x = lerp(car.x, tx, Math.min(1, dt * 2.4)); car.y = lerp(car.y, ty, Math.min(1, dt * 2.4)); car.tilt = lerp(car.tilt, 0, dt * 3);
     if (tEnd > 1.3 && !arriveFlags.knock) { arriveFlags.knock = 1; SFX.knock(); if (!L.final) SFX.door(); }
     if (L.final && tEnd > 1.9 && !arriveFlags.yay) { arriveFlags.yay = 1; SFX.yay(); }
-    if (L.final && tEnd > 1.9) { if (Math.random() < dt * 30) confetti(); if (Math.random() < dt * 4) hearts(); }
+    if (L.final && tEnd > 1.9 && !arriveFlags.boom) { arriveFlags.boom = 1; confettiBoom(); }
+    if (L.final && tEnd > 1.9 && Math.random() < dt * 4) hearts();
     if (tEnd > (L.final ? 4.6 : 3.6) && !arriveFlags.card) { arriveFlags.card = 1; endCard(); }
   }
   // camera follows the carpet, and stops with the whole house in view
@@ -579,7 +580,15 @@ function spawnTrail(dt, amt) {
 }
 function burst(x, y, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = 120 + Math.random() * 200; fx.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.6, col }); } }
 function pop(x, y, text) { fx.push({ k: 'text', x, y, vx: 0, vy: -60, life: 1.4, text }); }
-function confetti() { const cols = ['#ff78b2', '#ffd23f', '#6ad1ff', '#9b63e6', '#4fc07f', '#ff6b7c']; fx.push({ k: 'conf', x: cam + Math.random() * VW, y: -20, vx: (Math.random() - 0.5) * 80, vy: 160 + Math.random() * 120, life: 6, col: cols[Math.floor(Math.random() * cols.length)], rot: Math.random() * TAU }); }
+// One big confetti explosion from in front of Mima and Papa; it all fades away over five seconds.
+const BOOM = 5;
+function confettiBoom() {
+  const cols = ['#ff78b2', '#ffd23f', '#6ad1ff', '#9b63e6', '#4fc07f', '#ff6b7c', '#ffffff'], x = L.len + HDOOR - 60, y = GY - 220;
+  for (let i = 0; i < 320; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5, s = 500 + Math.random() * 1100;
+    fx.push({ k: 'conf', x: x + (Math.random() - 0.5) * 40, y: y + (Math.random() - 0.5) * 40, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: BOOM, col: cols[i % cols.length], rot: Math.random() * TAU, spin: (Math.random() - 0.5) * 16, w: 14 + Math.random() * 10 });
+  }
+}
 function hearts() { const gx = L.len + HDOOR - 60; fx.push({ k: 'heart', x: gx + (Math.random() - 0.5) * 300, y: GY - 200, vx: (Math.random() - 0.5) * 30, vy: -70 - Math.random() * 40, life: 2.5 }); }
 function drawFx(dt) {
   for (const p of fx) {
@@ -587,7 +596,11 @@ function drawFx(dt) {
     const x = p.x - cam;
     if (p.k === 'spark') { c.globalAlpha = clamp(p.life / 0.6, 0, 1); drawTwinkle(x, p.y, 7, p.col); p.vx *= 0.94; p.vy *= 0.94; }
     else if (p.k === 'text') { c.globalAlpha = clamp(p.life, 0, 1); c.font = '700 34px Fredoka,sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.strokeStyle = '#123a78'; c.strokeText(p.text, x, p.y); c.fillStyle = '#fff'; c.fillText(p.text, x, p.y); }
-    else if (p.k === 'conf') { p.rot += dt * 6; c.save(); c.translate(x, p.y); c.rotate(p.rot); c.fillStyle = p.col; c.fillRect(-7, -4, 14, 8); c.restore(); }
+    else if (p.k === 'conf') {
+      // burst outward, slow down in the air, flutter down, and fade to nothing by the fifth second
+      const drag = Math.exp(-dt * 2.2); p.vx *= drag; p.vy = p.vy * drag + 160 * dt; p.vx += Math.sin(p.rot * 0.7) * 30 * dt; p.rot += dt * p.spin;
+      c.globalAlpha = clamp(p.life / BOOM, 0, 1) ** 0.7; c.save(); c.translate(x, p.y); c.rotate(p.rot); c.scale(1, Math.cos(p.rot * 1.7)); c.fillStyle = p.col; c.fillRect(-p.w / 2, -5, p.w, 10); c.restore();
+    }
     else if (p.k === 'heart') { c.globalAlpha = clamp(p.life, 0, 1); heartPath(c, x, p.y, 16); c.fillStyle = '#ff5a8a'; c.fill(); }
   }
   c.globalAlpha = 1;
