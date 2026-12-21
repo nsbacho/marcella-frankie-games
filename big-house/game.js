@@ -43,15 +43,22 @@ function img(src) { const i = new Image(); i.src = src; return i; }
 const PIC = {
   carpet: img('carpet-' + (kidId === 'frankie' ? 'frankie' : 'marcella') + '.png'),
   house: img('bighouse.png'),
-  grand: img('mima-papa.png')
+  // the final screen: Mima and Papa as two pictures (so the girl can stand between them),
+  // the girl standing up, and the blanket without her once she has hopped off
+  mima: img('mima.png'), papa: img('papa.png'),
+  stand: img('stand-' + (kidId === 'frankie' ? 'frankie' : 'marcella') + '.png'),
+  empty: img('carpet-empty.png')
 };
 // The carpet picture covers 980 x 560 mockup units; its middle is at (481, 346) of those.
 const CS = 0.4, CW = 980 * CS, CH = 560 * CS, CX = 481 * CS, CY = 346 * CS;
 // Mima & Papa's house picture (drawn from the front) covers 680 x 785 units; drawn at HS.
 // Its ground line is at y 780 and its front steps and door are centred at x 494.
 const HS = 0.78, HW = 680 * HS, HH = 785 * HS, HDOOR = 494 * HS, HBASE = 780 * HS;
-// The grandparents picture covers 400 x 310 units with their feet at (200, 300).
-const GS = 0.78;
+// Mima's and Papa's pictures each cover 260 x 310 units, centred on them, with their feet at y 300.
+// They stand 72 units either side of the middle; for the family portrait they step 42 units further apart.
+const GS = 0.78, GW = 260 * GS, GH = 310 * GS, GFEET = 300 * GS, GAP = 72, SPREAD = 42;
+// The standing girl picture is 200 x 636 with her feet at y 632; drawn STAND_H units tall.
+const STAND_H = 182, STAND_K = STAND_H / 632;
 
 // ---------- the levels ----------
 // Each adds one new thing to dodge or catch. Times are generous: an easy pace gets there with time to spare.
@@ -93,7 +100,11 @@ const SFX = {
   over() { [784, 659, 523, 392].forEach((f, i) => tone(f, i * 0.16, 0.35, 'triangle', 0.15)); },
   yay() { [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => bell(f, i * 0.1, 0.15)); },
   tick() { tone(1400, 0, 0.05, 'square', 0.04); },
-  tap() { tone(880, 0, 0.07, 'sine', 0.12); }
+  tap() { tone(880, 0, 0.07, 'sine', 0.12); },
+  love() { [1319, 1568, 1760].forEach((f, i) => bell(f, i * 0.09, 0.1)); },
+  step() { tone(520 + Math.random() * 60, 0, 0.06, 'sine', 0.06); },
+  hop() { tone(440, 0, 0.18, 'sine', 0.12, 880); },
+  snap() { tone(2400, 0, 0.03, 'square', 0.05); tone(1200, 0.05, 0.04, 'square', 0.04); [523, 659, 784, 1047].forEach((f, i) => bell(f, 0.15 + i * 0.03, 0.12)); }
 };
 function setMuteIcon() {
   $('muteBtn').innerHTML = save.muted
@@ -342,12 +353,13 @@ function drawBigHouse(x, t) {
 const BODY = [[-130, 4, 30], [-50, 4, 32], [30, 4, 32], [110, 4, 30], [-4, -64, 42]];
 const car = { x: 300, y: 520, vx: 0, vy: 0, hurt: 0, tilt: 0, t: 0 };
 const trail = [];
-function drawCarpet(t, x, y, tilt, alpha) {
+function drawCarpet(t, x, y, tilt, alpha, empty) {
   // sparkly trail of stars behind
   for (const p of trail) { c.globalAlpha = clamp(p.life, 0, 1) * 0.9; drawTwinkle(p.x - cam, p.y, p.r, p.col); }
   c.globalAlpha = alpha == null ? 1 : alpha;
   c.save(); c.translate(x, y); c.rotate(tilt);
-  if (PIC.carpet.complete) c.drawImage(PIC.carpet, -CX, -CY, CW, CH);
+  const pic = empty && PIC.empty.complete ? PIC.empty : PIC.carpet;
+  if (pic.complete) c.drawImage(pic, -CX, -CY, CW, CH);
   c.restore(); c.globalAlpha = 1;
 }
 function drawTwinkle(x, y, r, col) { starPath(c, x, y, r, 4, 0.35); c.fillStyle = col; c.fill(); }
@@ -480,7 +492,7 @@ padHit.addEventListener('pointerdown', e => { audio(); e.preventDefault(); if (s
 padHit.addEventListener('pointermove', e => { if (e.pointerId === tid && state === 'play') setTouch(e); });
 const up = e => { if (e.pointerId === tid) { touch = null; tid = null; padLights(); } };
 padHit.addEventListener('pointerup', up); padHit.addEventListener('pointercancel', up); padHit.addEventListener('lostpointercapture', up);
-cv.addEventListener('pointerdown', () => audio());
+cv.addEventListener('pointerdown', e => { audio(); easterTap(e.clientX / K + cam, e.clientY / K); });
 // arrow keys too, for a keyboard
 const keys = {};
 addEventListener('keydown', e => { if (!/^Arrow/.test(e.key) || state !== 'play') return; keys[e.key] = 1; keyPad(); e.preventDefault(); });
@@ -532,16 +544,17 @@ function update(dt, t) {
     tEnd += dt;
     // the carpet floats down in front of the house; then a knock, and the door opens
     // once the summary card shows on the right, everything slides left to make room for it
-    const tx = L.len - (arriveFlags.card ? (L.final ? 110 : 170) : L.final ? 240 : 250), ty = GY - 90;
+    const tx = L.len - (arriveFlags.card ? (L.final ? 60 : 170) : L.final ? 240 : 250), ty = GY - 90;
     car.x = lerp(car.x, tx, Math.min(1, dt * 2.4)); car.y = lerp(car.y, ty, Math.min(1, dt * 2.4)); car.tilt = lerp(car.tilt, 0, dt * 3);
     if (tEnd > 1.3 && !arriveFlags.knock) { arriveFlags.knock = 1; SFX.knock(); if (!L.final) SFX.door(); }
     if (L.final && tEnd > 1.9 && !arriveFlags.yay) { arriveFlags.yay = 1; SFX.yay(); }
     if (L.final && tEnd > 1.9 && !arriveFlags.boom) { arriveFlags.boom = 1; confettiBoom(); }
     if (L.final && tEnd > 1.9 && Math.random() < dt * 4) hearts();
     if (tEnd > (L.final ? 4.6 : 3.6) && !arriveFlags.card) { arriveFlags.card = 1; endCard(); }
+    if (L.final) easterUpdate();
   }
   // camera follows the carpet, and stops with the whole house in view
-  const camMax = L.len - 470, want = state === 'arrive' ? (arriveFlags.card ? L.len - (L.final ? 210 : 300) : camMax) : clamp(car.x - VW * 0.3, 0, camMax);
+  const camMax = L.len - 470, want = state === 'arrive' ? (arriveFlags.card ? L.len - (L.final ? 250 : 300) : camMax) : clamp(car.x - VW * 0.3, 0, camMax);
   cam = lerp(cam, want, Math.min(1, dt * (state === 'arrive' ? 2 : 6)));
   spawnTrail(dt, Math.min(1, Math.abs(car.vx) / 400 + 0.2));
 }
@@ -590,6 +603,74 @@ function confettiBoom() {
   }
 }
 function hearts() { const gx = L.len + HDOOR - 60; fx.push({ k: 'heart', x: gx + (Math.random() - 0.5) * 300, y: GY - 200, vx: (Math.random() - 0.5) * 30, vy: -70 - Math.random() * 40, life: 2.5 }); }
+// ---------- final screen easter eggs ----------
+// Tap the girl: hearts float from her to Mima and Papa.
+// Tap Mima or Papa: the girl hops off her blanket and walks over to stand between them, like a family portrait.
+const grandX = () => L.len + HDOOR - 60; // the middle between Mima and Papa (world units)
+function grandSpread() { const w = arriveFlags.walk; return w == null ? 0 : SPREAD * clamp((tEnd - w - 0.4) / 1.2, 0, 1); }
+function grandHead(who) { return { x: grandX() + who * (GAP + grandSpread()) * GS, y: GY + 14 - 228 * GS }; }
+// where the girl is now: on the blanket, or standing (feet on the ground) while she walks over
+const HOP = 0.45, WALK_V = 230;
+function girlNow() {
+  const w = arriveFlags.walk;
+  const seat = { x: car.x - 20, y: car.y + Math.sin(frameT * 2.2) * 5 + 8 };
+  if (w == null) return { sitting: true, x: seat.x, y: seat.y };
+  const t = tEnd - w, gx = grandX(), feet = GY + 12, startX = seat.x + 10;
+  if (t < HOP) { const u = t / HOP; return { x: lerp(startX, startX + 40, u), y: lerp(seat.y + 10, feet, u) - Math.sin(u * Math.PI) * 70, hop: true }; }
+  const dist = gx - (startX + 40), walkT = dist / WALK_V, u = clamp((t - HOP) / walkT, 0, 1);
+  const x = lerp(startX + 40, gx, u), walking = u < 1;
+  return { x, y: feet - (walking ? Math.abs(Math.sin((t - HOP) * 9)) * 12 : 0), walking, sway: walking ? Math.sin((t - HOP) * 9) * 0.06 : 0, there: !walking, tThere: t - HOP - walkT };
+}
+function sendLove() {
+  const g = girlNow(), from = g.sitting ? { x: g.x + 10, y: g.y - 120 } : { x: g.x, y: g.y - STAND_H * 0.75 };
+  for (let i = 0; i < 6; i++) {
+    const to = grandHead(i % 2 ? 1 : -1);
+    fx.push({ k: 'love', x: from.x, y: from.y, vx: 0, vy: 0, life: 9, t: -i * 0.12, dur: 1.1 + Math.random() * 0.3, x0: from.x, y0: from.y, tx: to.x + (Math.random() - 0.5) * 40, ty: to.y + (Math.random() - 0.5) * 30, arc: 90 + Math.random() * 120 });
+  }
+  SFX.love();
+}
+function easterTap(wx, wy) {
+  if (!L.final || state !== 'arrive' || tEnd < 1.9) return;
+  const g = girlNow(), gx = grandX();
+  // the girl (on her blanket, or standing): a generous box around her
+  const onGirl = g.sitting ? Math.abs(wx - g.x) < 90 && wy > g.y - 190 && wy < g.y + 40
+    : Math.abs(wx - g.x) < 60 && wy > g.y - STAND_H - 20 && wy < g.y + 20;
+  if (onGirl) { sendLove(); return; }
+  const half = (GAP + grandSpread() + 75) * GS;
+  if (Math.abs(wx - gx) < half && wy > GY - 250 && wy < GY + 40) {
+    if (arriveFlags.walk == null) { arriveFlags.walk = tEnd; SFX.hop(); }
+    else if (g.there) { sendLove(); }
+  }
+}
+function drawGrandparents() {
+  const k = clamp((tEnd - 1.4) / 0.6, 0, 1); if (k <= 0) return;
+  const gx = grandX() - cam, sp = grandSpread(), sc = 0.8 + 0.2 * k;
+  c.save(); c.globalAlpha = k; c.translate(gx, GY + 14); c.scale(sc, sc);
+  const g = girlNow(), hug = g.there ? Math.max(0, Math.sin(Math.min(1, g.tThere / 0.5) * Math.PI)) * 6 : 0;
+  for (const [pic, who] of [[PIC.mima, -1], [PIC.papa, 1]]) {
+    if (!pic.complete) continue;
+    c.save(); c.translate(who * (GAP + sp) * GS, -hug); c.rotate(-who * hug * 0.006);
+    c.drawImage(pic, -GW / 2, -GFEET, GW, GH); c.restore();
+  }
+  c.restore();
+}
+function drawStanding() {
+  if (arriveFlags.walk == null || !PIC.stand.complete) return;
+  const g = girlNow(), w = 200 * STAND_K, h = 636 * STAND_K;
+  c.save(); c.translate(g.x - cam, g.y); c.rotate(g.sway || 0);
+  c.fillStyle = 'rgba(59,74,99,.2)'; c.beginPath(); c.ellipse(0, 2, 34, 7, 0, 0, TAU); c.fill();
+  c.drawImage(PIC.stand, -w / 2, -632 * STAND_K, w, h); c.restore();
+}
+function easterUpdate() {
+  const w = arriveFlags.walk; if (w == null) return;
+  const g = girlNow();
+  if (g.walking) { const n = Math.floor((tEnd - w - HOP) * 9 / Math.PI); if (n !== arriveFlags.steps) { arriveFlags.steps = n; SFX.step(); } }
+  if (g.there && !arriveFlags.portrait) {
+    arriveFlags.portrait = 1; arriveFlags.flash = 1; SFX.snap();
+    burst(grandX(), GY - 120, '#ffe28a', 16); burst(grandX(), GY - 120, '#ffffff', 10);
+    for (let i = 0; i < 8; i++) hearts();
+  }
+}
 function drawFx(dt) {
   for (const p of fx) {
     p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
@@ -600,6 +681,13 @@ function drawFx(dt) {
       // burst outward, slow down in the air, flutter down, and fade to nothing by the fifth second
       const drag = Math.exp(-dt * 2.2); p.vx *= drag; p.vy = p.vy * drag + 160 * dt; p.vx += Math.sin(p.rot * 0.7) * 30 * dt; p.rot += dt * p.spin;
       c.globalAlpha = clamp(p.life / BOOM, 0, 1) ** 0.7; c.save(); c.translate(x, p.y); c.rotate(p.rot); c.scale(1, Math.cos(p.rot * 1.7)); c.fillStyle = p.col; c.fillRect(-p.w / 2, -5, p.w, 10); c.restore();
+    }
+    else if (p.k === 'love') {
+      // a heart sailing in an arc from the girl to Mima or Papa, growing as it goes, then a little sparkle
+      p.t += dt; if (p.t < 0) continue;
+      const u = Math.min(1, p.t / p.dur); p.x = lerp(p.x0, p.tx, u); p.y = lerp(p.y0, p.ty, u) - Math.sin(u * Math.PI) * p.arc;
+      if (u >= 1) { p.life = 0; burst(p.x, p.y, '#ff8fb3', 6); continue; }
+      c.globalAlpha = 1; heartPath(c, p.x - cam, p.y, 12 + 12 * u); c.fillStyle = '#ff5a8a'; c.fill();
     }
     else if (p.k === 'heart') { c.globalAlpha = clamp(p.life, 0, 1); heartPath(c, x, p.y, 16); c.fillStyle = '#ff5a8a'; c.fill(); }
   }
@@ -667,16 +755,14 @@ function frame(now) {
     }
   }
   const flicker = car.hurt > 0 && Math.floor(car.hurt * 12) % 2 ? 0.45 : 1;
-  drawCarpet(frameT, car.x - cam, car.y + Math.sin(frameT * 2.2) * 5, car.tilt, flicker);
-  if (inLevel && L.final && (state === 'arrive' || state === 'msg') && PIC.grand.complete) {
-    // Mima and Papa come out to the bottom of the steps
-    const k = clamp((tEnd - 1.4) / 0.6, 0, 1), gx = L.len + HDOOR - 60 - cam, gw = 400 * GS, gh = 310 * GS;
-    if (k > 0) { c.save(); c.globalAlpha = k; c.translate(gx, GY + 14); c.scale(0.8 + 0.2 * k, 0.8 + 0.2 * k); c.drawImage(PIC.grand, -gw / 2, -gh + 10 * GS * 0, gw, gh); c.restore(); }
-  }
+  const finale = inLevel && L.final && (state === 'arrive' || state === 'msg');
+  drawCarpet(frameT, car.x - cam, car.y + Math.sin(frameT * 2.2) * 5, car.tilt, flicker, finale && arriveFlags.walk != null);
+  if (finale) { drawGrandparents(); drawStanding(); } // Mima and Papa come out to the bottom of the steps
   if (inLevel && !L.final && state === 'arrive' && tEnd > 2 && !arriveFlags.card) bubble(L.len + COT.door - cam, GY - 300, L.say, clamp((tEnd - 2) / 0.4, 0, 1));
   drawFx(dt);
   if (state === 'play' || state === 'pause') drawProgress();
   drawSnow(dt, inLevel ? Math.max(0, car.vx) : 90);
+  if (arriveFlags.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (arriveFlags.flash * 0.7).toFixed(3) + ')'; c.fillRect(0, 0, VW, 1000); arriveFlags.flash = Math.max(0, arriveFlags.flash - dt * 2.5); }
 }
 // Start once the carpet picture is ready, so the first frame shows the girl.
 let started = false;
@@ -684,5 +770,5 @@ function go() { if (started) return; started = true; menu(); requestAnimationFra
 if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
 
 // test hook: lets the automated checks jump around the game
-window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things };
+window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, get cam() { return cam; }, get K() { return K; } };
 })();
