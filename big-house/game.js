@@ -17,9 +17,11 @@ home.href = KID.home; home.setAttribute('data-loading', 'Back to ' + KID.label +
 
 // ---------- save (one per girl) ----------
 const SKEY = 'bigHouse.' + (KIDS[kidId] ? kidId : 'guest') + '.v1';
-let save = { open: 1, best: {}, found: 0, muted: false };
+// jar: stars saved up this trip for Mima and Papa; jarMax: how many stars the levels flown this trip had
+let save = { open: 1, best: {}, found: 0, muted: false, jar: 0, jarMax: 0 };
 try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && typeof s === 'object') save = Object.assign(save, s); } catch (e) {}
 if (!save.best || typeof save.best !== 'object') save.best = {};
+if (!(save.jar >= 0)) save.jar = 0; if (!(save.jarMax >= 0)) save.jarMax = 0;
 const persist = () => { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} };
 
 // ---------- helpers ----------
@@ -104,6 +106,8 @@ const SFX = {
   love() { [1319, 1568, 1760].forEach((f, i) => bell(f, i * 0.09, 0.1)); },
   step() { tone(520 + Math.random() * 60, 0, 0.06, 'sine', 0.06); },
   hop() { tone(440, 0, 0.18, 'sine', 0.12, 880); },
+  note(b) { const tune = [784, 880, 1047, 880, 784, 659, 784, 523]; bell(tune[b % tune.length], 0, 0.06); },
+  pop() { tone(180 + Math.random() * 80, 0, 0.25, 'triangle', 0.12, 60); },
   snap() { tone(2400, 0, 0.03, 'square', 0.05); tone(1200, 0.05, 0.04, 'square', 0.04); [523, 659, 784, 1047].forEach((f, i) => bell(f, 0.15 + i * 0.03, 0.12)); }
 };
 function setMuteIcon() {
@@ -366,6 +370,7 @@ function drawTwinkle(x, y, r, col) { starPath(c, x, y, r, 4, 0.35); c.fillStyle 
 
 // ---------- game state ----------
 let state = 'menu', lvl = 0, L = LEVELS[0], cam = 0, timeLeft = 0, got = 0, things = [], fx = [], tEnd = 0, lastTick = 0;
+let levelStars = 0; // how many stars this level has
 let touch = null; // where the finger is, in screen units
 function buildLevel(i) {
   L = LEVELS[i]; lvl = i;
@@ -395,6 +400,7 @@ function buildLevel(i) {
   }
   for (let j = 0; j < 6; j++) things.push({ k: 'star', x: L.len - 1050 + j * 90, y: 560 + j * 30, r: 26 });
   things.sort((a, b) => a.x - b.x);
+  levelStars = things.filter(o => o.k === 'star').length;
 }
 function blocked(x, y) {
   for (const o of things) {
@@ -454,7 +460,8 @@ function start(i) {
   state = 'play'; document.body.classList.add('playing'); show(null);
   cam = 0; car.x = 330; car.y = 520; car.vx = car.vy = 0; car.hurt = 0; trail.length = 0; fx.length = 0;
   timeLeft = L.time; got = 0; lastTick = 0;
-  $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = '0';
+  if (i === 0) { save.jar = 0; save.jarMax = 0; persist(); } // a new trip starts with an empty jar
+  $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = save.jar;
   toast(i === 0 ? 'Drag the blue dot to fly. Find the house before the clock runs out!' : L.final ? 'Mima and Papa\'s house is at the end!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
 }
 quickTap($('flyBtn'), () => { SFX.tap(); start(pickLvl); });
@@ -530,7 +537,7 @@ function update(dt, t) {
       if (o.k === 'star' || o.k === 'clock') {
         if (hits(o, 14)) {
           o.gone = true;
-          if (o.k === 'star') { got++; $('stars').textContent = got; SFX.star(); burst(o.x, o.y, '#ffe28a', 8); }
+          if (o.k === 'star') { got++; $('stars').textContent = save.jar + got; SFX.star(); burst(o.x, o.y, '#ffe28a', 8); }
           else { timeLeft += 5; SFX.clock(); burst(o.x, o.y, '#bfeaff', 12); pop(o.x, o.y, '+5 seconds!'); }
         }
       } else if (car.hurt <= 0 && hits(o)) {
@@ -551,7 +558,7 @@ function update(dt, t) {
     if (L.final && tEnd > 1.9 && !arriveFlags.boom) { arriveFlags.boom = 1; confettiBoom(); }
     if (L.final && tEnd > 1.9 && Math.random() < dt * 4) hearts();
     if (tEnd > (L.final ? 4.6 : 3.6) && !arriveFlags.card) { arriveFlags.card = 1; endCard(); }
-    if (L.final) easterUpdate();
+    if (L.final) { easterUpdate(); jarUpdate(dt); }
   }
   // camera follows the carpet, and stops with the whole house in view
   const camMax = L.len - 470, want = state === 'arrive' ? (arriveFlags.card ? L.len - (L.final ? 250 : 300) : camMax) : clamp(car.x - VW * 0.3, 0, camMax);
@@ -564,15 +571,21 @@ function arrive() {
   const was = save.best[lvl]; save.best[lvl] = Math.max(was || 0, got);
   if (save.open < lvl + 2) save.open = lvl + 2;
   if (L.final) save.found = (save.found || 0) + 1;
+  // the stars from this level go in the jar; at the big house the jar is given to Mima and Papa and starts again empty
+  save.jar += got; save.jarMax += levelStars;
+  if (L.final) { gift = { n: save.jar, max: Math.max(1, save.jarMax) }; gift.tier = giftTier(gift); save.jar = 0; save.jarMax = 0; }
   persist();
 }
 function endCard() {
   const left = Math.max(0, Math.ceil(timeLeft));
   if (L.final) {
-    message('You found Mima and Papa!', 'Big hugs at the big house! They were waiting for you the whole time.', [[got, 'stars caught'], [fmt(left), 'time to spare']],
+    const g = gift, more = g.tier < 3 ? ' Fill the jar fuller next time for an even bigger surprise!' : '';
+    const text = !g.n ? 'Big hugs at the big house! They were waiting for you the whole time. Catch stars on the way to fill a jar for them!'
+      : 'You brought them a jar of ' + g.n + (g.n === 1 ? ' star! ' : ' stars! ') + SURPRISE[g.tier] + more;
+    message('You found Mima and Papa!', text, [[g.n, 'stars in the jar'], [fmt(left), 'time to spare']],
       [['Fly again', 'big', () => start(0)], ['Menu', 'mid', menu]], true);
   } else {
-    message(L.who + ' opened the door!', '“' + L.say + '”', [[got, 'stars caught'], [fmt(left), 'time to spare']],
+    message(L.who + ' opened the door!', '“' + L.say + '”', [[got, 'stars caught'], [save.jar, 'in the jar'], [fmt(left), 'time to spare']],
       [['Next level', 'big', () => start(lvl + 1)], ['Menu', 'mid', menu]], true);
   }
 }
@@ -603,6 +616,86 @@ function confettiBoom() {
   }
 }
 function hearts() { const gx = L.len + HDOOR - 60; fx.push({ k: 'heart', x: gx + (Math.random() - 0.5) * 300, y: GY - 200, vx: (Math.random() - 0.5) * 30, vy: -70 - Math.random() * 40, life: 2.5 }); }
+// ---------- the star jar ----------
+// The stars she catches on the whole trip go in a jar. At the big house she gives it to Mima and Papa,
+// and the fuller it is, the bigger the surprise: 1 Papa juggles stars, 2 a dance party, 3 a dance party and fireworks.
+let gift = { n: 0, max: 1, tier: 0 };
+const SURPRISE = ['', 'Papa juggles stars for you!', 'Mima and Papa throw a dance party!', 'A dance party AND fireworks over the big house!'];
+function giftTier(g) { if (!g.n) return 0; const f = g.n / g.max; return f >= 0.6 ? 3 : f >= 0.3 ? 2 : 1; }
+const PARTY_LEN = 12;
+const JAR_T = 2.5, JAR_FLY = 0.9, PARTY_T = 3.6; // when the jar flies over, and when the surprise starts (seconds after arriving)
+const jarSpot = () => ({ x: grandX() - 150, y: GY + 12 }); // on the snow just left of Mima
+function jarNow() {
+  if (!L.final || !gift.n || tEnd < JAR_T) return null;
+  const u = clamp((tEnd - JAR_T) / JAR_FLY, 0, 1), to = jarSpot();
+  const from = arriveFlags.jarFrom || (arriveFlags.jarFrom = { x: car.x + 10, y: car.y - 30 });
+  const e = u * u * (3 - 2 * u);
+  return { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e) - Math.sin(u * Math.PI) * 140, landed: u >= 1, spin: (1 - u) * Math.sin(u * 9) * 0.3 };
+}
+function partyT() { return gift.n && tEnd > PARTY_T ? tEnd - PARTY_T : -1; }
+function jarUpdate(dt) {
+  if (!gift.n) return;
+  const j = jarNow();
+  if (j && j.landed && !arriveFlags.jarIn) { arriveFlags.jarIn = 1; SFX.clock(); burst(j.x, j.y - 40, '#ffe28a', 14); }
+  const p = partyT(); if (p < 0) return;
+  if (!arriveFlags.party) { arriveFlags.party = 1; SFX.yay(); }
+  if (p > PARTY_LEN) return; // the music and fireworks play for a while, then it all settles down
+  if (gift.tier >= 2) { // a little tune, over and over, with music notes floating up
+    const beat = Math.floor(p / 0.3); if (beat !== arriveFlags.beat) { arriveFlags.beat = beat; SFX.note(beat); if (beat % 2 === 0) note(); }
+  }
+  if (gift.tier >= 3) { // fireworks over the house
+    if (arriveFlags.fwAt == null || p > arriveFlags.fwAt) { arriveFlags.fwAt = p + 0.7 + Math.random() * 0.6; firework(); }
+  }
+}
+function note() { const gx = grandX(); fx.push({ k: 'note', x: gx + (Math.random() - 0.5) * 360, y: GY - 260, vx: (Math.random() - 0.5) * 40, vy: -80 - Math.random() * 40, life: 2.2, col: ['#ff78b2', '#6ad1ff', '#ffd23f', '#9b63e6'][Math.floor(Math.random() * 4)], two: Math.random() < 0.5 }); }
+function firework() {
+  const x = L.len + 80 + Math.random() * 440, y = 160 + Math.random() * 220;
+  fx.push({ k: 'rocket', x, y: GY - 300, vx: 0, vy: 0, life: 9, ty: y, t: 0 });
+}
+function fireworkPop(x, y) {
+  const cols = ['#ff78b2', '#ffd23f', '#6ad1ff', '#9b63e6', '#4fc07f', '#ffffff'], col = cols[Math.floor(Math.random() * cols.length)];
+  for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, s = 230 + Math.random() * 60; fx.push({ k: 'fw', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1.4, col }); }
+  SFX.pop();
+}
+// a glass jar with a gold lid, filled with glowing stars; feet at (x, y)
+function drawJar(x, y, fill, t, spin) {
+  c.save(); c.translate(x, y); c.rotate(spin || 0); c.scale(1.3, 1.3);
+  const w = 64, h = 80, top = -h;
+  c.fillStyle = 'rgba(59,74,99,.2)'; c.beginPath(); c.ellipse(0, 2, 36, 7, 0, 0, TAU); c.fill();
+  // glow
+  const gl = c.createRadialGradient(0, -36, 4, 0, -36, 70); gl.addColorStop(0, 'rgba(255,226,138,' + (0.35 + 0.15 * Math.sin(t * 4)) + ')'); gl.addColorStop(1, 'rgba(255,226,138,0)');
+  c.fillStyle = gl; c.fillRect(-80, -110, 160, 150);
+  const body = () => { c.beginPath(); c.moveTo(-18, top + 12); c.lineTo(-18, top + 18); c.quadraticCurveTo(-w / 2, top + 22, -w / 2, top + 40); c.lineTo(-w / 2, -10); c.quadraticCurveTo(-w / 2, 0, -w / 2 + 10, 0); c.lineTo(w / 2 - 10, 0); c.quadraticCurveTo(w / 2, 0, w / 2, -10); c.lineTo(w / 2, top + 40); c.quadraticCurveTo(w / 2, top + 22, 18, top + 18); c.lineTo(18, top + 12); c.closePath(); };
+  body(); c.fillStyle = 'rgba(225,244,255,.55)'; c.fill();
+  // the stars inside, up to how full it is
+  const lvl = -6 - (h - 24) * clamp(fill, 0.08, 1);
+  c.save(); body(); c.clip();
+  const g = c.createLinearGradient(0, lvl, 0, 0); g.addColorStop(0, '#ffe58f'); g.addColorStop(1, '#f2b632');
+  c.fillStyle = g; c.fillRect(-w, lvl, 2 * w, -lvl + 2);
+  const spots = [[-14, -14], [12, -20], [-4, -32], [16, -44], [-16, -48], [2, -58], [-10, -66]];
+  for (let i = 0; i < spots.length; i++) { const [sx, sy] = spots[i]; if (sy < lvl + 4) continue; starPath(c, sx, sy, 6 + 1.5 * Math.sin(t * 3 + i), 5, 0.45); c.fillStyle = '#fffbe6'; c.fill(); }
+  c.restore();
+  body(); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 4; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-w / 2 + 9, top + 42); c.lineTo(-w / 2 + 9, -16); c.stroke();
+  c.fillStyle = '#e0b347'; rr(c, -22, top + 2, 44, 13, 4); c.fill(); c.fillStyle = '#c4952e'; c.fillRect(-22, top + 10, 44, 3);
+  c.fillStyle = '#f6f1e8'; rr(c, -12, top - 6, 24, 9, 3); c.fill();
+  c.restore();
+}
+// Papa juggling three stars over his head
+function drawJuggle(p) {
+  const h = grandHead(1), x = h.x - cam, y = h.y - 120;
+  for (let i = 0; i < 3; i++) {
+    const a = p * 4.2 + i * TAU / 3, sx = x + Math.cos(a) * 58, sy = y - Math.abs(Math.sin(a)) * 70 + 40;
+    starPath(c, sx, sy, 20, 5, 0.45); c.fillStyle = '#ffd23f'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#d8952a'; c.stroke();
+  }
+}
+// how Mima, Papa and the girl move to the music (who: -1 Mima, 1 Papa, 0 the girl)
+function dance(who) {
+  const p = partyT(); if (p < 0 || gift.tier < 2) return { y: 0, r: 0 };
+  const k = Math.min(1, p / 0.5) * clamp(PARTY_LEN + 0.6 - p, 0, 1), b = p * Math.PI / 0.3; // one bounce a beat, until the music stops
+  return { y: -Math.abs(Math.sin(b)) * 14 * k, r: Math.sin(b / 2 + who) * 0.08 * k };
+}
+
 // ---------- final screen easter eggs ----------
 // Tap the girl: hearts float from her to Mima and Papa.
 // Tap Mima or Papa: the girl hops off her blanket and walks over to stand between them, like a family portrait.
@@ -649,7 +742,8 @@ function drawGrandparents() {
   const g = girlNow(), hug = g.there ? Math.max(0, Math.sin(Math.min(1, g.tThere / 0.5) * Math.PI)) * 6 : 0;
   for (const [pic, who] of [[PIC.mima, -1], [PIC.papa, 1]]) {
     if (!pic.complete) continue;
-    c.save(); c.translate(who * (GAP + sp) * GS, -hug); c.rotate(-who * hug * 0.006);
+    const d = dance(who);
+    c.save(); c.translate(who * (GAP + sp) * GS, -hug + d.y / sc); c.rotate(-who * hug * 0.006 + d.r);
     c.drawImage(pic, -GW / 2, -GFEET, GW, GH); c.restore();
   }
   c.restore();
@@ -657,7 +751,8 @@ function drawGrandparents() {
 function drawStanding() {
   if (arriveFlags.walk == null || !PIC.stand.complete) return;
   const g = girlNow(), w = 200 * STAND_K, h = 636 * STAND_K;
-  c.save(); c.translate(g.x - cam, g.y); c.rotate(g.sway || 0);
+  const d = g.there ? dance(0) : { y: 0, r: 0 };
+  c.save(); c.translate(g.x - cam, g.y + d.y); c.rotate((g.sway || 0) + d.r);
   c.fillStyle = 'rgba(59,74,99,.2)'; c.beginPath(); c.ellipse(0, 2, 34, 7, 0, 0, TAU); c.fill();
   c.drawImage(PIC.stand, -w / 2, -632 * STAND_K, w, h); c.restore();
 }
@@ -689,10 +784,24 @@ function drawFx(dt) {
       if (u >= 1) { p.life = 0; burst(p.x, p.y, '#ff8fb3', 6); continue; }
       c.globalAlpha = 1; heartPath(c, p.x - cam, p.y, 12 + 12 * u); c.fillStyle = '#ff5a8a'; c.fill();
     }
+    else if (p.k === 'note') { c.globalAlpha = clamp(p.life, 0, 1); drawNote(x, p.y, p.col, p.two); p.vx += Math.sin(p.life * 4) * 20 * dt; }
+    else if (p.k === 'rocket') {
+      p.t += dt; p.y = lerp(GY - 300, p.ty, Math.min(1, p.t / 0.6));
+      if (p.t >= 0.6) { p.life = 0; fireworkPop(p.x, p.y); continue; }
+      c.globalAlpha = 1; c.fillStyle = '#fff6d0'; c.beginPath(); c.arc(x, p.y, 5, 0, TAU); c.fill();
+      c.globalAlpha = 0.5; c.fillStyle = '#ffd27a'; c.fillRect(x - 2, p.y, 4, 30);
+    }
+    else if (p.k === 'fw') { const dr = Math.exp(-dt * 1.8); p.vx *= dr; p.vy = p.vy * dr + 90 * dt; c.globalAlpha = clamp(p.life / 1.4, 0, 1); c.fillStyle = p.col; c.beginPath(); c.arc(x, p.y, 4.5, 0, TAU); c.fill(); }
     else if (p.k === 'heart') { c.globalAlpha = clamp(p.life, 0, 1); heartPath(c, x, p.y, 16); c.fillStyle = '#ff5a8a'; c.fill(); }
   }
   c.globalAlpha = 1;
   for (let i = fx.length - 1; i >= 0; i--) if (fx[i].life <= 0 || fx[i].y > 1100) fx.splice(i, 1);
+}
+function drawNote(x, y, col, two) {
+  c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 4;
+  c.beginPath(); c.ellipse(x, y, 10, 7.5, -0.4, 0, TAU); c.fill(); c.beginPath(); c.moveTo(x + 8, y - 3); c.lineTo(x + 8, y - 40); c.stroke();
+  if (two) { c.beginPath(); c.ellipse(x + 28, y - 6, 10, 7.5, -0.4, 0, TAU); c.fill(); c.beginPath(); c.moveTo(x + 36, y - 9); c.lineTo(x + 36, y - 46); c.stroke(); c.lineWidth = 7; c.beginPath(); c.moveTo(x + 8, y - 40); c.lineTo(x + 36, y - 46); c.stroke(); }
+  else { c.beginPath(); c.moveTo(x + 8, y - 40); c.quadraticCurveTo(x + 22, y - 32, x + 18, y - 20); c.stroke(); }
 }
 // speech bubble over the friend at the door
 function bubble(x, y, text, k) {
@@ -757,7 +866,15 @@ function frame(now) {
   const flicker = car.hurt > 0 && Math.floor(car.hurt * 12) % 2 ? 0.45 : 1;
   const finale = inLevel && L.final && (state === 'arrive' || state === 'msg');
   drawCarpet(frameT, car.x - cam, car.y + Math.sin(frameT * 2.2) * 5, car.tilt, flicker, finale && arriveFlags.walk != null);
-  if (finale) { drawGrandparents(); drawStanding(); } // Mima and Papa come out to the bottom of the steps
+  if (finale) {
+    drawGrandparents(); drawStanding();
+    const j = jarNow(); if (j) drawJar(j.x - cam, j.y, gift.n / gift.max, frameT, j.spin);
+    const p = partyT(); if (p >= 0 && gift.tier === 1) drawJuggle(p);
+    if (p >= 0 && gift.tier >= 2) { // coloured party lights on the snow
+      const cols = ['255,120,178', '106,209,255', '255,210,63', '155,99,230'], k = Math.min(1, p / 0.8) * clamp(PARTY_LEN + 1 - p, 0, 1);
+      for (let i = 0; i < 4; i++) { const x = grandX() - cam + Math.sin(p * 1.3 + i * 1.7) * 260; c.fillStyle = 'rgba(' + cols[i] + ',' + (0.22 * k) + ')'; c.beginPath(); c.ellipse(x, GY + 20, 90, 22, 0, 0, TAU); c.fill(); }
+    }
+  } // Mima and Papa come out to the bottom of the steps
   if (inLevel && !L.final && state === 'arrive' && tEnd > 2 && !arriveFlags.card) bubble(L.len + COT.door - cam, GY - 300, L.say, clamp((tEnd - 2) / 0.4, 0, 1));
   drawFx(dt);
   if (state === 'play' || state === 'pause') drawProgress();
@@ -770,5 +887,5 @@ function go() { if (started) return; started = true; menu(); requestAnimationFra
 if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
 
 // test hook: lets the automated checks jump around the game
-window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, get cam() { return cam; }, get K() { return K; } };
+window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; } };
 })();
