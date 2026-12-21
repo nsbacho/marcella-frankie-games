@@ -42,6 +42,8 @@ body.playing #homeLink,body.playing #muteBtn{display:none}
 .dim{background:rgba(6,12,40,.45)}
 /* end of a level: the card sits at the top so the house, the friend at the door, or Mima and Papa stay in view */
 #msg.side{align-items:flex-end;background:linear-gradient(270deg,rgba(6,12,40,.5),rgba(6,12,40,0) 45%)}
+/* the side card leaves the rest of the screen tappable, for the final-screen surprises */
+#msg.side{pointer-events:none}#msg.side .card{pointer-events:auto}
 #msg.side .card{width:min(380px,33vw);padding:18px 22px}
 #msg.side h2{font-size:clamp(26px,3vw,36px)}
 #msg.side .tiny{font-size:19px}
