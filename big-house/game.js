@@ -387,9 +387,9 @@ function buildLevel(i) {
     else if (k === 'goose') things.push({ k, x: x + 400, y: 260 + r() * 400, ph: r() * TAU, v: 160 + r() * 60, r: 40 });
     else if (k === 'clock') things.push({ k, x, y: 240 + r() * 300, r: 34 });
   });
-  // stars: little arcs and lines between the obstacles, and a row leading to the house
+  // stars: little arcs and lines between the obstacles, then a shape of stars before the house
   const pats = ['arc', 'line', 'wave', 'up', 'down'];
-  for (let x = 900; x < L.len - 700; x += 520 + r() * 260) {
+  for (let x = 900; x < L.len - 1500; x += 520 + r() * 260) {
     const p = pats[Math.floor(r() * pats.length)], y0 = 250 + r() * 450;
     for (let j = 0; j < 5; j++) {
       const sx = x + j * 70;
@@ -398,7 +398,18 @@ function buildLevel(i) {
       things.push({ k: 'star', x: sx, y: clamp(sy, TOP + 30, GY - 90), r: 26 });
     }
   }
-  for (let j = 0; j < 6; j++) things.push({ k: 'star', x: L.len - 1050 + j * 90, y: 560 + j * 30, r: 26 });
+  // before a cottage: a rainbow arc of stars that comes down to blanket height, ready to land.
+  // before Mima and Papa's house: a big heart of stars.
+  if (L.final) {
+    // stars spaced evenly along the heart's outline (the classic heart curve, sampled finely, then walked in equal steps)
+    const cx = L.len - 880, cy = 470, k = 11, n = 16, pts = [];
+    for (let j = 0; j <= 400; j++) { const t = j / 400 * TAU; pts.push([16 * Math.sin(t) ** 3, 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)]); }
+    const acc = [0]; for (let j = 1; j < pts.length; j++) acc.push(acc[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
+    for (let m = 0, j = 0; m < n; m++) { const want = acc[acc.length - 1] * m / n; while (acc[j] < want) j++; things.push({ k: 'star', x: cx + pts[j][0] * k, y: cy - pts[j][1] * k, r: 26 }); }
+  } else {
+    const x0 = L.len - 1200, x1 = L.len - 480, n = 9, top = 430 + (i % 2) * 60;
+    for (let j = 0; j < n; j++) { const u = j / (n - 1); things.push({ k: 'star', x: lerp(x0, x1, u), y: lerp(640, 760, u) - Math.sin(u * Math.PI) * (lerp(640, 760, u) - top), r: 26 }); }
+  }
   things.sort((a, b) => a.x - b.x);
   levelStars = things.filter(o => o.k === 'star').length;
 }
