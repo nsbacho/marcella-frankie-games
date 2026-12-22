@@ -53,7 +53,13 @@ body.playing #homeLink,body.playing #muteBtn{display:none}
 h1.icy{margin:0;padding:.28em .9em .34em;border:5px solid #fff;border-radius:999px;background:var(--ice);color:var(--ink);font:700 clamp(30px,4.6vw,54px)/1.1 'Cinzel Decorative',serif;box-shadow:0 7px 0 rgba(var(--sh),.35),0 0 34px rgba(190,235,255,.8);max-width:94vw}
 #menu{justify-content:flex-start;padding-top:max(11vh,92px)}
 .sub{font-size:24px;margin:16px 0 0;background:rgba(10,20,64,.55);color:#fff;padding:6px 22px;border-radius:999px;font-weight:600}
-.levels{display:flex;gap:16px;margin-top:22px;flex-wrap:wrap;justify-content:center}
+.chaps{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;justify-content:center}
+.ch{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:rgba(233,246,255,.75);border:3px solid #fff;font-weight:700;font-size:15px;color:#123a78}
+.ch b{font-size:18px}
+.ch svg{width:16px;height:16px}
+.ch.locked{opacity:.5}
+.ch.sel{background:#ffd36b;border-color:#fff}
+.levels{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap;justify-content:center}
 .lv{width:118px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border-radius:24px;background:var(--ice);border:3px solid #fff;box-shadow:0 5px 0 rgba(var(--sh),.35);font-weight:700}
 .lv b{font-size:36px;line-height:1}
 .lv span{font-size:14px;line-height:1.1;min-height:2.2em;display:flex;align-items:center}
@@ -112,7 +118,8 @@ body.playing #padHit{display:flex}
   #menu{padding-top:max(14px,env(safe-area-inset-top))}
   h1.icy{font-size:26px;border-width:3px}
   .sub{font-size:17px;margin-top:8px}
-  .levels{gap:10px;margin-top:10px}
+  .chaps{gap:6px;margin-top:6px}.ch{font-size:12px;padding:3px 9px;border-width:2px}.ch b{font-size:14px}
+  .levels{gap:10px;margin-top:8px}
   .lv{width:92px;padding:6px 4px;border-radius:18px}.lv b{font-size:26px}.lv span{font-size:12px}.lv i{font-size:12px}.lv svg{width:22px;height:22px}
   .row{margin-top:10px}
   .big{font-size:24px;padding:6px 34px;min-height:50px}
