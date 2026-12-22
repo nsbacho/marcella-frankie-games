@@ -391,7 +391,7 @@ function drawTwinkle(x, y, r, col) { starPath(c, x, y, r, 4, 0.35); c.fillStyle 
 // ---------- game state ----------
 let state = 'menu', lvl = 0, L = LEVELS[0], cam = 0, timeLeft = 0, got = 0, things = [], fx = [], tEnd = 0, lastTick = 0;
 let levelStars = 0; // how many stars this level has
-let touch = null; // where the finger is, in screen units
+let touch = null; // how far the thumb pad's dot is pushed: x and y each from -1 to 1
 function buildLevel(i) {
   L = LEVELS[i]; lvl = i;
   const r = rng(101 + i * 977);
@@ -567,7 +567,7 @@ function update(dt, t) {
   if (state === 'play') {
     timeLeft -= dt;
     if (timeLeft <= 10 && Math.ceil(timeLeft) !== lastTick) { lastTick = Math.ceil(timeLeft); if (timeLeft > 0) SFX.tick(); }
-    // steering: toward the finger, faster the further away it is; with no finger, slow down and hover
+    // steering: the further the pad's dot is pushed, the faster she flies that way; let go to slow down and hover
     let ax = 0, ay = 0;
     if (car.hurt > 0) car.hurt -= dt;
     if (touch && car.hurt < 0.5) {
@@ -655,7 +655,7 @@ function endCardInner(left) {
 function timeUp() {
   state = 'msg'; tEnd = 1; touch = null; tid = null; padLights(); document.body.classList.remove('playing'); SFX.over();
   const far = Math.round(clamp((car.x - 330) / (STOP() - 330), 0, 1) * 100);
-  message('Oops, out of time!', far > 60 ? 'The house was so close! Fly fast and grab the clocks for extra time.' : 'Keep your finger far ahead of the carpet to fly faster.',
+  message('Oops, out of time!', far > 60 ? 'The house was so close! Fly fast and grab the clocks for extra time.' : 'Drag the blue dot all the way to the right to fly your fastest.',
     [[far + '%', 'of the way']], [['Try again', 'big', () => start(lvl)], ['Menu', 'mid', menu]]);
 }
 
