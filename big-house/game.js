@@ -723,16 +723,21 @@ function sendLove() {
   SFX.love();
 }
 function easterTap(wx, wy) {
-  if (!L.final || state !== 'arrive' || tEnd < 1.9) return;
+  // taps count as soon as Mima and Papa start coming out (they fade in from 1.4 s)
+  if (!L.final || state !== 'arrive' || tEnd < 1.4) return;
   const g = girlNow(), gx = grandX();
-  // the girl (on her blanket, or standing): a generous box around her
-  const onGirl = g.sitting ? Math.abs(wx - g.x) < 90 && wy > g.y - 190 && wy < g.y + 40
-    : Math.abs(wx - g.x) < 60 && wy > g.y - STAND_H - 20 && wy < g.y + 20;
-  if (onGirl) { sendLove(); return; }
-  const half = (GAP + grandSpread() + 75) * GS;
-  if (Math.abs(wx - gx) < half && wy > GY - 250 && wy < GY + 40) {
-    if (arriveFlags.walk == null) { arriveFlags.walk = tEnd; SFX.hop(); }
-    else if (g.there) { sendLove(); }
+  // the girl: on her blanket, the whole blanket counts too; standing, a box a bit bigger than her
+  const onGirl = g.sitting ? Math.abs(wx - car.x) < CW / 2 + 10 && wy > car.y - 200 && wy < car.y + 80
+    : Math.abs(wx - g.x) < 70 && wy > g.y - STAND_H - 40 && wy < g.y + 40;
+  // Mima and Papa: their open arms and hands, hair and feet (and the jar at Mima's side)
+  const half = (GAP + grandSpread() + 130) * GS;
+  const onGrand = Math.abs(wx - gx) < half && wy > GY - 280 && wy < GY + 60;
+  if (onGirl && !(onGrand && !g.sitting && Math.abs(wx - g.x) > 45)) { sendLove(); return; }
+  if (!onGrand) return;
+  if (arriveFlags.walk == null) { arriveFlags.walk = tEnd; SFX.hop(); }
+  else { // she's already on her way or there: Mima and Papa send hearts back
+    for (let i = 0; i < 4; i++) hearts();
+    if (g.there) sendLove(); else SFX.love();
   }
 }
 function drawGrandparents() {
@@ -887,5 +892,5 @@ function go() { if (started) return; started = true; menu(); requestAnimationFra
 if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
 
 // test hook: lets the automated checks jump around the game
-window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; } };
+window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; } };
 })();
