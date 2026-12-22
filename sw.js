@@ -3,7 +3,7 @@
 // New versions arrive through this file: when CACHE below changes, the iPad notices on its next open,
 // downloads the whole new set in the background, and switches over once it has all of it.
 // So EVERY change to the games must bump CACHE, or iPads keep the old copy.
-const CACHE = 'family-games-v86';
+const CACHE = 'family-games-v87';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './title/title.jpg', './title/cinzel-decorative-700.woff2', './who/marcella.png', './who/frankie.png', './home.css', './snow.js', './home.js', './marcella/', './marcella/index.html', './frankie/', './frankie/index.html',
   './beauty/engine.js', './beauty/beauty.css',
