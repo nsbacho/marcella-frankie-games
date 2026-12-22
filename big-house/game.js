@@ -1,4 +1,4 @@
-// Journey to the Big House: fly the Elephant Blanket over the snowy hills to find Mima and Papa.
+// Journey to the Big House: fly your blanket across the world (20 places in 4 chapters) to find Mima and Papa.
 // Each level must be finished before the timer runs out and ends at a house. A friendly animal answers
 // the door of each house with a clue, and only the last house, the big one with the round tower, has Mima and Papa.
 // Opened from each girl's page as ?kid=marcella or ?kid=frankie, so each girl rides her own carpet and keeps her own progress.
@@ -19,8 +19,21 @@ home.href = KID.home; home.setAttribute('data-loading', 'Back to ' + KID.label +
 const SKEY = 'bigHouse.' + (KIDS[kidId] ? kidId : 'guest') + '.v1';
 // jar: stars saved up this trip for Mima and Papa; jarMax: how many stars the levels flown this trip had
 let save = { open: 1, best: {}, found: 0, muted: false, jar: 0, jarMax: 0 };
-try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && typeof s === 'object') save = Object.assign(save, s); } catch (e) {}
+let fresh = true;
+try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && typeof s === 'object') { save = Object.assign(save, s); fresh = false; } } catch (e) {}
 if (!save.best || typeof save.best !== 'object') save.best = {};
+// Saves from the first version (5 levels) move to the 20-level journey: Bouncy Clouds is now level 16,
+// Snow Geese is level 19 (Northern Lights) and the big house is level 20. Unlocked levels stay unlocked.
+const OLD_BLANKET_NEED = [0, 100, 250, 500];
+if (!save.v) {
+  if (!fresh) {
+    const b = save.best, nb = {}, MAP = { 0: 0, 1: 1, 2: 15, 3: 18, 4: 19 };
+    for (const k in b) if (MAP[k] != null) nb[MAP[k]] = b[k];
+    save.best = nb; save.open = Math.min(20, Math.max(1, save.open | 0));
+    save.oldBlankets = 1; // blankets she already had stay hers (see below)
+  }
+  save.v = 2;
+}
 if (!(save.jar >= 0)) save.jar = 0; if (!(save.jarMax >= 0)) save.jarMax = 0;
 const persist = () => { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} };
 
@@ -30,11 +43,17 @@ const persist = () => { try { localStorage.setItem(SKEY, JSON.stringify(save)); 
 const ME = kidId === 'frankie' ? 'frankie' : 'marcella';
 const BLANKETS = { elephant: 'Elephant', sally: 'Yellow Sally', brownsally: 'Brown & Sally', snoopy: 'Snoopy' };
 const ORDER = ME === 'frankie' ? ['elephant', 'brownsally', 'snoopy', 'sally'] : ['sally', 'brownsally', 'snoopy', 'elephant'];
-const NEED = [0, 100, 250, 500];
+// With 20 levels a whole trip has about 900 stars, so blankets cost more than in the 5-level game.
+// A blanket she has unlocked is hers for good (save.owned), even when the amounts go up.
+const NEED = [0, 250, 700, 1500];
 const need = id => NEED[ORDER.indexOf(id)];
-const unlocked = id => save.total >= need(id);
 // saves from before blankets start from the best scores they already have
 if (!(save.total >= 0)) save.total = Object.values(save.best).reduce((a, b) => a + (+b || 0), 0);
+if (!Array.isArray(save.owned)) save.owned = [];
+if (save.oldBlankets) { ORDER.forEach((id, i) => { if (save.total >= OLD_BLANKET_NEED[i] && !save.owned.includes(id)) save.owned.push(id); }); delete save.oldBlankets; }
+const unlocked = id => save.owned.includes(id) || save.total >= need(id);
+const own = () => { ORDER.forEach(id => { if (unlocked(id) && !save.owned.includes(id)) save.owned.push(id); }); };
+own();
 if (!BLANKETS[save.blanket] || !unlocked(save.blanket)) save.blanket = ORDER[0];
 
 // ---------- helpers ----------
@@ -83,18 +102,55 @@ const GS = 0.78, GW = 260 * GS, GH = 310 * GS, GFEET = 300 * GS, GAP = 72, SPREA
 const STAND_H = 182, STAND_K = STAND_H / 632;
 
 // ---------- the levels ----------
-// Each adds one new thing to dodge or catch. Times are generous: an easy pace gets there with time to spare.
+// 20 places in 4 chapters; each chapter is a good place to stop for the day (progress is saved after every level).
+// theme: the setting (see worlds.js). mix: how many of each thing to dodge: cloud (sleepy cloud), bob (bounces up and
+// down), tall (stands on the ground), flyer (flies toward her), gap (a narrow gap between rocks), clock (+5 seconds).
+// Later chapters are longer, a little tighter on time, more crowded, and their flyers are faster.
+const CHAPTERS = ['Leaving home', 'Sea and sand', 'Wild places', 'Up in the sky and home'];
 const LEVELS = [
-  { name: 'Snowy Hills', len: 9000, time: 40, mix: { cloud: 7 }, house: { wall: '#7fb0de', roof: '#5d6f9e', trim: '#fff' }, pet: 'cat',
+  { name: 'Snowy Hills', theme: 'snowy', len: 9000, time: 40, mix: { cloud: 7 }, house: { wall: '#7fb0de', roof: '#5d6f9e', trim: '#fff' }, pet: 'cat',
     who: 'A kitty', say: 'Meow! Mima and Papa? They don\'t live here. Their house has a round tower!' },
-  { name: 'Pine Forest', len: 10500, time: 45, mix: { cloud: 4, pine: 7, clock: 1 }, house: { wall: '#f2a7c3', roof: '#8a4a6a', trim: '#fff' }, pet: 'puppy',
+  { name: 'Pine Forest', theme: 'forest', len: 10000, time: 45, mix: { cloud: 4, tall: 7, clock: 1 }, house: { wall: '#f2a7c3', roof: '#8a4a6a', trim: '#fff' }, pet: 'puppy',
     who: 'A puppy', say: 'Woof woof! Not here! Look for a big house with a red brick chimney.' },
-  { name: 'Bouncy Clouds', len: 11500, time: 50, mix: { cloud: 2, bob: 8, pine: 3, clock: 2 }, house: { wall: '#9fd6a8', roof: '#4e7a58', trim: '#fff' }, pet: 'owl',
+  { name: 'Frozen Lake', theme: 'lake', len: 10500, time: 46, mix: { cloud: 4, tall: 3, flyer: 4, clock: 1 }, house: { wall: '#b9a6e8', roof: '#5a4a8e', trim: '#fff' }, pet: 'penguin',
+    who: 'A penguin', say: 'Waddle waddle! Not here! Mima and Papa\'s house has a great big front porch.' },
+  { name: 'Farm', theme: 'farm', len: 11000, time: 48, mix: { cloud: 3, bob: 4, tall: 4, clock: 2 }, house: { wall: '#e8d6a0', roof: '#c0392b', trim: '#fff' }, pet: 'cow',
+    who: 'A cow', say: 'Moo! Not this farm! Look for a house with a round tower and a pointy roof.' },
+  { name: 'City at Night', theme: 'city', len: 11500, time: 50, mix: { cloud: 3, tall: 6, flyer: 3, clock: 2 }, house: { wall: '#9ab0c8', roof: '#3a4a6a', trim: '#fff' }, pet: 'raccoon',
+    who: 'A raccoon', say: 'Hello up there! Too many tall buildings here. Mima and Papa live somewhere quiet and snowy.' },
+  { name: 'Beach', theme: 'beach', len: 11000, time: 47, mix: { cloud: 3, tall: 4, flyer: 4, bob: 3, clock: 2 }, house: { wall: '#7fd3d8', roof: '#e8735a', trim: '#fff' }, pet: 'seal',
+    who: 'A seal', say: 'Arf arf! I love the beach, but Mima and Papa live far away, past the sea.' },
+  { name: 'Ocean', theme: 'ocean', len: 12000, time: 51, mix: { cloud: 3, bob: 7, flyer: 4, tall: 2, clock: 2 }, house: { wall: '#f6e3a8', roof: '#3a7bd5', trim: '#fff' }, pet: 'otter',
+    who: 'An otter', say: 'Splish splash! You flew over the whole ocean! Keep going. Their house has a red brick chimney.' },
+  { name: 'Tropical Island', theme: 'island', len: 12000, time: 51, mix: { cloud: 4, tall: 5, flyer: 6, clock: 2 }, house: { wall: '#ffb07a', roof: '#2e8a5a', trim: '#fff' }, pet: 'parrot',
+    who: 'A parrot', say: 'Squawk! Not here, not here! Look for a wreath on the front door!' },
+  { name: 'Desert', theme: 'desert', len: 12500, time: 53, mix: { cloud: 5, tall: 7, flyer: 4, clock: 2 }, house: { wall: '#f2d6a2', roof: '#b0563a', trim: '#fff' }, pet: 'camel',
+    who: 'A camel', say: 'Hello! It\'s so hot here. Mima and Papa\'s house has snow on the roof!' },
+  { name: 'Pyramids', theme: 'pyramids', len: 13000, time: 55, mix: { cloud: 4, tall: 6, flyer: 6, clock: 3 }, house: { wall: '#e6c3e8', roof: '#6a3a7a', trim: '#fff' }, pet: 'fox',
+    who: 'A fennec fox', say: 'Hi! Big ears, big news: you\'re halfway there! Their house has a round tower with a pointy top.' },
+  { name: 'Jungle', theme: 'jungle', len: 12500, time: 52, mix: { cloud: 3, tall: 8, flyer: 6, clock: 2 }, house: { wall: '#f7e27a', roof: '#2f7a3a', trim: '#fff' }, pet: 'monkey',
+    who: 'A monkey', say: 'Ooh ooh! Swing on by! Mima and Papa\'s porch has tall white posts.' },
+  { name: 'Safari', theme: 'safari', len: 13000, time: 54, mix: { cloud: 4, tall: 7, flyer: 6, bob: 2, clock: 2 }, house: { wall: '#f0e0c0', roof: '#8a5a2a', trim: '#fff' }, pet: 'lion',
+    who: 'A lion cub', say: 'Rawr! That was my biggest roar! Their house has stone steps up to the porch.' },
+  { name: 'Canyon', theme: 'canyon', len: 13000, time: 54, mix: { gap: 8, flyer: 4, cloud: 2, clock: 3 }, house: { wall: '#a8d8f0', roof: '#7a3a2a', trim: '#fff' }, pet: 'goat',
+    who: 'A mountain goat', say: 'Maa! Great flying through those narrow gaps! Their house has a little window up in the roof.' },
+  { name: 'Cherry Blossom Valley', theme: 'blossom', len: 13500, time: 55, mix: { cloud: 4, tall: 7, flyer: 7, bob: 2, clock: 2 }, house: { wall: '#fff4f8', roof: '#c0507a', trim: '#f7a8c8' }, pet: 'panda',
+    who: 'A panda', say: 'Hello! Have a petal! Mima and Papa\'s house is the very big one at the end of the trip.' },
+  { name: 'High Mountains', theme: 'peaks', len: 14000, time: 57, mix: { cloud: 5, tall: 8, flyer: 6, clock: 3 }, house: { wall: '#c0392b', roof: '#5a2a2a', trim: '#fff' }, pet: 'yeti',
+    who: 'A friendly yeti', say: 'Hi! Don\'t be scared, I give big snowy hugs! Next you\'ll fly up into the sky.' },
+  { name: 'Bouncy Clouds', theme: 'clouds', len: 13500, time: 55, mix: { cloud: 3, bob: 9, tall: 4, flyer: 3, clock: 3 }, house: { wall: '#9fd6a8', roof: '#4e7a58', trim: '#fff' }, pet: 'owl',
     who: 'An owl', say: 'Hoo-hoo! Keep flying! Their big porch has a wreath on the door.' },
-  { name: 'Snow Geese', len: 12500, time: 55, mix: { cloud: 3, goose: 9, pine: 3, clock: 2 }, house: { wall: '#f6d77a', roof: '#a0662f', trim: '#fff' }, pet: 'bunny',
+  { name: 'Rainbow Sky', theme: 'rainbow', len: 14000, time: 57, mix: { cloud: 8, bob: 4, flyer: 5, tall: 3, clock: 3 }, house: { wall: '#ffd6f0', roof: '#9b63e6', trim: '#fff' }, pet: 'unicorn',
+    who: 'A unicorn', say: 'Neigh! You flew right through the storm! The rainbow points the way to Mima and Papa.' },
+  { name: 'Moon and Stars', theme: 'moon', len: 14000, time: 57, mix: { cloud: 3, flyer: 8, tall: 5, bob: 3, clock: 3 }, house: { wall: '#c8d0f0', roof: '#3a3a6a', trim: '#ffd23f' }, pet: 'alien',
+    who: 'A little alien', say: 'Beep boop! Hello, Earth friend! Mima and Papa\'s house is back down on Earth. Fly home!' },
+  { name: 'Northern Lights', theme: 'aurora', len: 14500, time: 59, mix: { cloud: 3, flyer: 10, tall: 4, bob: 2, clock: 3 }, house: { wall: '#f6d77a', roof: '#a0662f', trim: '#fff' }, pet: 'bunny',
     who: 'A bunny', say: 'You\'re so close! Follow the stars to the very big house!' },
-  { name: "Mima & Papa's House", len: 14000, time: 65, mix: { cloud: 3, bob: 3, goose: 4, pine: 4, clock: 3 }, final: true }
+  { name: "Mima & Papa's House", theme: 'home', len: 15000, time: 62, mix: { cloud: 4, bob: 3, flyer: 6, tall: 5, clock: 4 }, final: true }
 ];
+LEVELS.forEach((l, i) => { l.ch = Math.floor(i / 5); });
+const BHW = window.BHW, THEMES = BHW.THEMES;
+let TH = THEMES.snowy, thKey = 'snowy';
 
 // ---------- sound ----------
 let AC = null, master;
@@ -158,82 +214,34 @@ setMuteIcon();
 // The world is 1000 units tall; the snow is at GY. The screen shows as much width as its shape allows.
 const cv = $('cv'), c = cv.getContext('2d');
 const GY = 900, TOP = 150;
-let W = 0, H = 0, DPR = 1, K = 1, VW = 1333, skyBmp = null;
+let W = 0, H = 0, DPR = 1, K = 1, VW = 1333, skyBmp = null, skyKey = '';
 function resize() {
   const w = innerWidth, h = innerHeight;
   if (w === W && h === H) return;
   W = w; H = h; DPR = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   K = H / 1000; VW = W / K;
-  skyBmp = makeSky();
+  skyBmp = makeSky(); skyKey = thKey;
   scrollTo(0, 0);
 }
-// The sky never moves, so it is painted once into a bitmap: gradient, glowing ribbons of northern lights, stars and the moon.
+// The sky never moves, so each setting's sky is painted once into a bitmap (see worlds.js).
 function makeSky() {
   const b = document.createElement('canvas'); b.width = cv.width; b.height = cv.height;
   const x = b.getContext('2d'); x.scale(DPR * K, DPR * K);
-  const g = x.createLinearGradient(0, 0, 0, 1000);
-  g.addColorStop(0, '#0a1440'); g.addColorStop(0.4, '#16306e'); g.addColorStop(0.78, '#3f86c4'); g.addColorStop(1, '#a9def5');
-  x.fillStyle = g; x.fillRect(0, 0, VW, 1000);
-  x.save(); x.filter = 'blur(26px)'; x.lineCap = 'round';
-  x.strokeStyle = 'rgba(143,240,214,.16)'; x.lineWidth = 70; x.beginPath(); x.moveTo(-50, 190); x.bezierCurveTo(VW * .2, 90, VW * .35, 250, VW * .56, 150); x.bezierCurveTo(VW * .75, 60, VW * .9, 110, VW + 60, 170); x.stroke();
-  x.strokeStyle = 'rgba(182,166,255,.14)'; x.lineWidth = 50; x.beginPath(); x.moveTo(-50, 250); x.bezierCurveTo(VW * .25, 170, VW * .4, 300, VW * .62, 210); x.bezierCurveTo(VW * .8, 140, VW * .9, 190, VW + 60, 240); x.stroke();
-  x.restore();
-  const r = rng(3);
-  for (let i = 0; i < VW * 0.09; i++) { x.globalAlpha = 0.4 + r() * 0.6; x.fillStyle = '#fff'; x.beginPath(); x.arc(r() * VW, r() * 560, r() * 1.6 + 0.4, 0, TAU); x.fill(); }
-  x.globalAlpha = 1;
-  const mx = VW - 230, my = 190;
-  const mg = x.createRadialGradient(mx, my, 50, mx, my, 170); mg.addColorStop(0, 'rgba(233,247,255,.35)'); mg.addColorStop(1, 'rgba(233,247,255,0)');
-  x.fillStyle = mg; x.beginPath(); x.arc(mx, my, 170, 0, TAU); x.fill();
-  x.fillStyle = '#f6fbff'; x.beginPath(); x.arc(mx, my, 60, 0, TAU); x.fill();
-  x.fillStyle = '#dfeaf4'; x.beginPath(); x.arc(mx - 18, my - 10, 9, 0, TAU); x.fill(); x.beginPath(); x.arc(mx + 20, my + 22, 6, 0, TAU); x.fill();
+  BHW.paintSky(x, VW, TH);
   return b;
+}
+// switch to the setting of level i (repaints the sky only when it changes)
+function setTheme(i) {
+  thKey = LEVELS[i].theme; TH = THEMES[thKey];
+  if (skyKey !== thKey && cv.width) { skyBmp = makeSky(); skyKey = thKey; }
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
 resize();
 
-// ---------- background layers (move slower than the ground, so the world has depth) ----------
+// ---------- background ----------
+// The far scenery, the ground and what drifts down all come from the setting (see worlds.js).
 const hillY = (x, seed, amp) => Math.sin(x * 0.0021 + seed) * amp + Math.sin(x * 0.0057 + seed * 2.3) * amp * 0.45;
-function drawHills(cam) {
-  // far ice-blue hills with little pine silhouettes
-  const layers = [[0.15, 770, 40, '#9cc9ea', 1.3], [0.35, 820, 34, '#cfe9fa', 4.1]];
-  for (const [p, base, amp, col, seed] of layers) {
-    const off = cam * p;
-    c.fillStyle = col; c.beginPath(); c.moveTo(0, 1000);
-    for (let x = 0; x <= VW + 40; x += 40) c.lineTo(x, base + hillY(x + off, seed, amp));
-    c.lineTo(VW + 40, 1000); c.closePath(); c.fill();
-    // trees: one every 170 units of this layer, some skipped
-    const step = 170, first = Math.floor(off / step) - 1;
-    for (let i = first; i < first + VW / step + 3; i++) {
-      const h = ((i * 7919) % 97) / 97; if (h < 0.35) continue;
-      const tx = i * step - off + h * 60, ty = base + hillY(tx + off, seed, amp) + 6, th = (p < 0.2 ? 26 : 40) + h * 30;
-      c.fillStyle = p < 0.2 ? 'rgba(90,140,190,.55)' : 'rgba(110,160,200,.6)';
-      c.beginPath(); c.moveTo(tx, ty - th); c.lineTo(tx - th * 0.35, ty); c.lineTo(tx + th * 0.35, ty); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.8)';
-      c.beginPath(); c.moveTo(tx, ty - th); c.lineTo(tx - th * 0.17, ty - th * 0.5); c.lineTo(tx + th * 0.17, ty - th * 0.5); c.fill();
-    }
-  }
-}
-function drawGround(cam) {
-  c.fillStyle = '#eaf5fd'; c.beginPath(); c.moveTo(0, 1000);
-  for (let x = 0; x <= VW + 40; x += 40) c.lineTo(x, GY - 10 + hillY(x + cam, 7.7, 10));
-  c.lineTo(VW + 40, 1000); c.closePath(); c.fill();
-  c.fillStyle = '#f7fcff'; c.beginPath(); c.moveTo(0, 1000);
-  for (let x = 0; x <= VW + 40; x += 40) c.lineTo(x, GY + 40 + hillY(x * 1.3 + cam * 1.3, 2.2, 8));
-  c.lineTo(VW + 40, 1000); c.closePath(); c.fill();
-}
-// falling snow, in screen space; it streams past faster while the carpet flies
-const flakes = []; { const r = rng(21); for (let i = 0; i < 70; i++) flakes.push({ x: r() * 2400, y: r() * 1000, z: 0.3 + r() * 0.7, ph: r() * TAU }); }
-function drawSnow(dt, push) {
-  c.fillStyle = '#fff';
-  for (const f of flakes) {
-    f.y += (30 + f.z * 50) * dt; f.x -= (push * f.z * 0.9 + 10) * dt; f.ph += dt;
-    if (f.y > 1010) { f.y = -10; f.x = Math.random() * VW; }
-    if (f.x < -10) f.x += VW + 20; if (f.x > VW + 10) f.x -= VW + 20;
-    c.globalAlpha = 0.35 + f.z * 0.55; c.beginPath(); c.arc(f.x + Math.sin(f.ph) * 6, f.y, 1.5 + f.z * 3, 0, TAU); c.fill();
-  }
-  c.globalAlpha = 1;
-}
 
 // ---------- things in the sky ----------
 function drawStar(x, y, r, t) {
@@ -258,37 +266,29 @@ function drawCloud(x, y, t, sleepy) {
   c.save(); c.translate(x, y);
   c.fillStyle = 'rgba(233,246,255,.8)'; c.lineCap = 'round'; c.strokeStyle = 'rgba(233,246,255,.8)'; c.lineWidth = 5;
   for (let i = 0; i < 3; i++) { const ox = -30 + i * 30, oy = 36 + ((t * 60 + i * 13) % 30); c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox - 4, oy + 10); c.stroke(); }
-  const puffs = [[0, 0, 80, 34, '#9fb3d1', 1], [-40, -18, 34, 0, '#b4c6e0'], [12, -32, 42, 0, '#c3d3ea'], [54, -8, 30, 0, '#b4c6e0']];
+  const pal = BHW.CLOUD[TH.cloud || 'night'];
+  const puffs = [[0, 0, 80, 34, pal[0], 1], [-40, -18, 34, 0, pal[1]], [12, -32, 42, 0, pal[2]], [54, -8, 30, 0, pal[1]]];
   for (const [px, py, rx, ry, col, ell] of puffs) { c.fillStyle = col; c.beginPath(); if (ell) c.ellipse(px, py, rx, ry, 0, 0, TAU); else c.arc(px, py, rx, 0, TAU); c.fill(); }
   // a sleepy little face, so clouds look like silly bumps, not scary ones
-  c.strokeStyle = '#5a6f92'; c.lineWidth = 3.5;
+  c.strokeStyle = pal[3]; c.lineWidth = 3.5;
   if (sleepy) { c.beginPath(); c.arc(-14, -6, 6, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke(); c.beginPath(); c.arc(16, -6, 6, 0.1 * Math.PI, 0.9 * Math.PI); c.stroke(); }
-  else { c.fillStyle = '#5a6f92'; c.beginPath(); c.arc(-14, -4, 4.5, 0, TAU); c.fill(); c.beginPath(); c.arc(16, -4, 4.5, 0, TAU); c.fill(); }
+  else { c.fillStyle = pal[3]; c.beginPath(); c.arc(-14, -4, 4.5, 0, TAU); c.fill(); c.beginPath(); c.arc(16, -4, 4.5, 0, TAU); c.fill(); }
   c.beginPath(); c.arc(1, 10, 6, 1.1 * Math.PI, 1.9 * Math.PI, false); c.stroke();
   c.fillStyle = 'rgba(255,150,180,.45)'; c.beginPath(); c.arc(-28, 6, 6, 0, TAU); c.fill(); c.beginPath(); c.arc(30, 6, 6, 0, TAU); c.fill();
   c.restore();
 }
-function drawPine(x, h) {
-  c.save(); c.translate(x, GY + 6);
-  c.fillStyle = '#5a3f2e'; c.fillRect(-10, -h * 0.12, 20, h * 0.14);
-  for (let i = 0; i < 4; i++) {
-    const top = -h + i * h * 0.21, bot = top + h * 0.38, wd = h * (0.16 + i * 0.07);
-    c.fillStyle = '#2f5a44'; c.beginPath(); c.moveTo(0, top); c.lineTo(-wd, bot); c.lineTo(wd, bot); c.fill();
-    c.fillStyle = '#f3f9ff'; c.beginPath(); c.moveTo(0, top); c.lineTo(-wd * 0.6, top + h * 0.2); c.quadraticCurveTo(0, top + h * 0.16, wd * 0.6, top + h * 0.2); c.fill();
-  }
-  c.restore();
+// tall things on the ground, flying things and bouncing things look different in each setting
+function drawTall(o, x) {
+  const T = BHW.TALL[o.kind] || BHW.TALL.pine;
+  c.save(); c.translate(x, GY + 6); T.draw(c, o.h, frameT, TH, o.seed || 0); c.restore();
 }
-function drawGoose(x, y, t) {
-  const fl = Math.sin(t * 9);
-  c.save(); c.translate(x, y); c.lineJoin = 'round';
-  c.fillStyle = '#dfe7ef'; c.beginPath(); c.moveTo(8, -2); c.quadraticCurveTo(30, -30 * fl - 4, 46, -46 * fl); c.quadraticCurveTo(30, -8, 20, 4); c.fill(); // far wing
-  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(10, 4, 34, 16, 0, 0, TAU); c.fill();
-  c.strokeStyle = '#fff'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(-32, -6, -40, -14); c.stroke();
-  c.fillStyle = '#fff'; c.beginPath(); c.arc(-42, -16, 10, 0, TAU); c.fill();
-  c.fillStyle = '#f39a3c'; c.beginPath(); c.moveTo(-50, -18); c.lineTo(-64, -13); c.lineTo(-50, -11); c.fill();
-  c.fillStyle = '#1d1512'; c.beginPath(); c.arc(-44, -19, 2.4, 0, TAU); c.fill();
-  c.fillStyle = '#f4f7fb'; c.beginPath(); c.moveTo(4, 0); c.quadraticCurveTo(22, 30 * fl, 36, 40 * fl + 4); c.quadraticCurveTo(28, 6, 22, 2); c.fill(); // near wing
-  c.fillStyle = '#c9d3de'; c.beginPath(); c.moveTo(42, 2); c.lineTo(54, -4); c.lineTo(52, 8); c.fill();
+function drawPine(x, h) { c.save(); c.translate(x, GY + 6); BHW.TALL.pine.draw(c, h, 0, THEMES.home, 0); c.restore(); }
+// rock hanging down from the top of the canyon; its bottom is at y = b
+function drawHang(x, b) {
+  c.save(); c.translate(x, 0);
+  c.fillStyle = '#a8502e'; c.beginPath(); c.moveTo(-130, -10); c.lineTo(-110, b - 160); c.lineTo(-60, b - 60); c.lineTo(-10, b); c.lineTo(40, b - 50); c.lineTo(90, b - 150); c.lineTo(130, -10); c.fill();
+  c.fillStyle = 'rgba(255,200,160,.3)'; c.fillRect(-100, b - 200, 190, 10); c.fillRect(-70, b - 110, 120, 8);
+  c.fillStyle = '#3e9a52'; for (const vx of [-80, 60]) { c.fillRect(vx, b - 150 - (vx > 0 ? 0 : 20), 5, 70); c.beginPath(); c.arc(vx + 2, b - 80 - (vx > 0 ? 0 : 20), 8, 0, TAU); c.fill(); }
   c.restore();
 }
 
@@ -302,13 +302,14 @@ function drawCottage(x, L, open, t) {
   // chimney with smoke
   c.fillStyle = '#a8483a'; c.fillRect(300, -400, 40, 90);
   c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 3; i++) { const p = (t * 0.4 + i / 3) % 1; c.beginPath(); c.arc(320 + p * 30, -410 - p * 90, 10 + p * 18, 0, TAU); c.globalAlpha = 0.6 * (1 - p); c.fill(); } c.globalAlpha = 1;
-  c.fillStyle = '#f3f9ff'; rr(c, 294, -410, 52, 14, 7); c.fill();
+  const snow = !!TH.snowy;
+  if (snow) { c.fillStyle = '#f3f9ff'; rr(c, 294, -410, 52, 14, 7); c.fill(); }
   // walls
   c.fillStyle = s.wall; c.fillRect(30, -250, 360, 250);
   c.strokeStyle = 'rgba(0,0,0,.08)'; c.lineWidth = 2; for (let yy = -240; yy < 0; yy += 14) { c.beginPath(); c.moveTo(30, yy); c.lineTo(390, yy); c.stroke(); }
-  // roof with deep snow
+  // roof (with deep snow in the snowy places)
   c.fillStyle = s.roof; c.beginPath(); c.moveTo(0, -240); c.lineTo(210, -390); c.lineTo(420, -240); c.closePath(); c.fill();
-  c.fillStyle = '#f3f9ff'; c.beginPath(); c.moveTo(-8, -236); c.lineTo(210, -398); c.lineTo(428, -236); c.quadraticCurveTo(400, -222, 380, -244); c.lineTo(210, -362); c.lineTo(40, -244); c.quadraticCurveTo(14, -222, -8, -236); c.fill();
+  c.fillStyle = snow ? '#f3f9ff' : 'rgba(0,0,0,.18)'; c.beginPath(); c.moveTo(-8, -236); c.lineTo(210, -398); c.lineTo(428, -236); c.quadraticCurveTo(400, -222, 380, -244); c.lineTo(210, -362); c.lineTo(40, -244); c.quadraticCurveTo(14, -222, -8, -236); c.fill();
   // round attic window
   c.fillStyle = s.trim; c.beginPath(); c.arc(210, -300, 30, 0, TAU); c.fill();
   c.fillStyle = '#ffd27a'; c.beginPath(); c.arc(210, -300, 22, 0, TAU); c.fill();
@@ -318,50 +319,27 @@ function drawCottage(x, L, open, t) {
     const g = c.createRadialGradient(wx + 30, -146, 5, wx + 30, -146, 50); g.addColorStop(0, '#fff1b8'); g.addColorStop(1, '#f0a948');
     c.fillStyle = g; c.fillRect(wx, -180, 60, 70);
     c.strokeStyle = s.trim; c.lineWidth = 5; c.beginPath(); c.moveTo(wx + 30, -180); c.lineTo(wx + 30, -110); c.moveTo(wx, -145); c.lineTo(wx + 60, -145); c.stroke();
-    c.fillStyle = '#f3f9ff'; rr(c, wx - 10, -108, 80, 12, 6); c.fill();
+    c.fillStyle = snow ? '#f3f9ff' : s.trim; rr(c, wx - 10, -108, 80, 12, 6); c.fill();
   }
   // door (swings open to show warm light and whoever lives here)
   c.fillStyle = s.trim; c.fillRect(160, -176, 100, 176);
   c.fillStyle = '#ffe7a8'; c.fillRect(170, -166, 80, 166);
-  if (open > 0) drawPet(L.pet, 210, -4, open, t);
+  if (open > 0) BHW.drawPet(c, L.pet, 210, -4, open, t);
   c.save(); c.translate(170, 0); c.scale(1 - open * 0.85, 1);
   c.fillStyle = '#7a3a2a'; c.fillRect(0, -166, 80, 166);
   c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 3; c.strokeRect(10, -150, 60, 60); c.strokeRect(10, -80, 60, 66);
   c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(66, -80, 6, 0, TAU); c.fill();
   c.restore();
-  // steps and snowy bushes
+  // steps and bushes (snowy, or with flowers)
   c.fillStyle = '#c6beb2'; c.fillRect(150, -4, 120, 12); c.fillStyle = '#b8b0a4'; c.fillRect(140, 6, 140, 10);
-  for (const bx of [80, 340]) { c.fillStyle = '#3c6a4a'; c.beginPath(); c.ellipse(bx, -14, 50, 26, 0, 0, TAU); c.fill(); c.fillStyle = '#f3f9ff'; c.beginPath(); c.ellipse(bx, -30, 42, 12, 0, 0, TAU); c.fill(); }
+  for (const bx of [80, 340]) {
+    c.fillStyle = '#3c6a4a'; c.beginPath(); c.ellipse(bx, -14, 50, 26, 0, 0, TAU); c.fill();
+    if (snow) { c.fillStyle = '#f3f9ff'; c.beginPath(); c.ellipse(bx, -30, 42, 12, 0, 0, TAU); c.fill(); }
+    else { c.fillStyle = s.roof; for (const [fx2, fy] of [[-24, -22], [0, -32], [22, -20], [-8, -12], [14, -8]]) { c.beginPath(); c.arc(bx + fx2, fy, 6, 0, TAU); c.fill(); } }
+  }
   c.restore();
 }
-// The friendly animals who answer the door, about 120 units tall, standing at (x, y).
-function drawPet(kind, x, y, k, t) {
-  c.save(); c.translate(x, y + (1 - k) * 30); c.scale(k, k);
-  const bob = Math.sin(t * 4) * 3;
-  const col = { cat: ['#9aa3ad', '#c9cfd6'], puppy: ['#c08a5a', '#f1dcc4'], owl: ['#9b7452', '#e8d2b4'], bunny: ['#f4f1ee', '#ffd9e4'] }[kind];
-  // body
-  c.fillStyle = col[0]; c.beginPath(); c.ellipse(0, -40, 34, 40, 0, 0, TAU); c.fill();
-  c.fillStyle = col[1]; c.beginPath(); c.ellipse(0, -32, 20, 28, 0, 0, TAU); c.fill();
-  // waving paw
-  c.save(); c.translate(30, -60); c.rotate(-0.6 + Math.sin(t * 8) * 0.5); c.fillStyle = col[0]; rr(c, -8, -34, 16, 36, 8); c.fill(); c.restore();
-  // head
-  c.translate(0, -100 + bob);
-  if (kind === 'cat') { c.fillStyle = col[0]; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 34, -14); c.lineTo(s * 30, -48); c.lineTo(s * 8, -30); c.fill(); } }
-  if (kind === 'bunny') { for (const s of [-1, 1]) { c.save(); c.rotate(s * 0.18); c.fillStyle = col[0]; c.beginPath(); c.ellipse(s * 14, -56, 11, 34, 0, 0, TAU); c.fill(); c.fillStyle = col[1]; c.beginPath(); c.ellipse(s * 14, -56, 5, 24, 0, 0, TAU); c.fill(); c.restore(); } }
-  if (kind === 'owl') { c.fillStyle = col[0]; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 34, -12); c.lineTo(s * 30, -40); c.lineTo(s * 14, -28); c.fill(); } }
-  c.fillStyle = col[0]; c.beginPath(); c.arc(0, 0, 36, 0, TAU); c.fill();
-  if (kind === 'puppy') { c.fillStyle = '#8a5a34'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 36, 6, 12, 26, s * -0.3, 0, TAU); c.fill(); } }
-  if (kind === 'owl') { c.fillStyle = col[1]; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 14, -2, 15, 0, TAU); c.fill(); } }
-  c.fillStyle = col[1]; c.beginPath(); c.ellipse(0, 14, 18, 13, 0, 0, TAU); c.fill();
-  c.fillStyle = '#1d1512'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 14, -2, kind === 'owl' ? 8 : 5.5, 0, TAU); c.fill(); }
-  c.fillStyle = '#fff'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 14 + 2, -4, 2, 0, TAU); c.fill(); }
-  if (kind === 'owl') { c.fillStyle = '#f2b33a'; c.beginPath(); c.moveTo(-6, 6); c.lineTo(6, 6); c.lineTo(0, 18); c.fill(); }
-  else { c.fillStyle = kind === 'puppy' ? '#3a2418' : '#f08aa8'; c.beginPath(); c.ellipse(0, 9, 6, 4.5, 0, 0, TAU); c.fill();
-    c.strokeStyle = '#5a3a2a'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, 13); c.quadraticCurveTo(-6, 20, -10, 16); c.moveTo(0, 13); c.quadraticCurveTo(6, 20, 10, 16); c.stroke(); }
-  if (kind === 'cat') { c.strokeStyle = '#5d6670'; c.lineWidth = 1.6; for (const s of [-1, 1]) for (const d of [-4, 3]) { c.beginPath(); c.moveTo(s * 14, 12 + d / 2); c.lineTo(s * 36, 8 + d); c.stroke(); } }
-  c.fillStyle = 'rgba(255,140,170,.45)'; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * 22, 10, 6, 0, TAU); c.fill(); }
-  c.restore();
-}
+// The friendly animals who answer the door are drawn in worlds.js (BHW.drawPet).
 function drawBigHouse(x, t) {
   c.save();
   const g = c.createRadialGradient(x + HW / 2, GY - HH * 0.45, 40, x + HW / 2, GY - HH * 0.45, HW * 0.8);
@@ -393,8 +371,8 @@ let state = 'menu', lvl = 0, L = LEVELS[0], cam = 0, timeLeft = 0, got = 0, thin
 let levelStars = 0; // how many stars this level has
 let touch = null; // how far the thumb pad's dot is pushed: x and y each from -1 to 1
 function buildLevel(i) {
-  L = LEVELS[i]; lvl = i;
-  const r = rng(101 + i * 977);
+  L = LEVELS[i]; lvl = i; setTheme(i);
+  const r = rng(101 + i * 977), fast = 1 + L.ch * 0.1;
   things = [];
   const bag = []; for (const k in L.mix) for (let n = 0; n < L.mix[k]; n++) bag.push(k);
   for (let n = bag.length - 1; n > 0; n--) { const j = Math.floor(r() * (n + 1)); [bag[n], bag[j]] = [bag[j], bag[n]]; }
@@ -402,9 +380,12 @@ function buildLevel(i) {
   bag.forEach((k, n) => {
     const x = start + step * (n + 0.3 + r() * 0.4);
     if (k === 'cloud') things.push({ k, x, y: 260 + r() * 460, r: 70 });
-    else if (k === 'bob') things.push({ k, x, y: 480, amp: 220, ph: r() * TAU, r: 70 });
-    else if (k === 'pine') things.push({ k, x, h: 360 + r() * 160 });
-    else if (k === 'goose') things.push({ k, x: x + 400, y: 260 + r() * 400, ph: r() * TAU, v: 160 + r() * 60, r: 40 });
+    else if (k === 'bob') things.push({ k, x, y: 480, amp: 220, ph: r() * TAU, r: 70, sp: 1.4 * (1 + L.ch * 0.06) });
+    else if (k === 'tall') things.push({ k, kind: TH.tall, x, h: 360 + r() * 160, seed: n });
+    else if (k === 'flyer') things.push({ k, x: x + 400, y: 260 + r() * 400, ph: r() * TAU, v: (160 + r() * 60) * fast, r: 40 });
+    else if (k === 'gap') { // a canyon spire with rock hanging over it: fly through the gap between them
+      const h = 250 + r() * 90; things.push({ k: 'tall', kind: TH.tall, x, h, seed: n });
+      things.push({ k: 'hang', x: x + (r() - 0.5) * 60, b: Math.min(GY - h - 300, 240 + r() * 70) }); }
     else if (k === 'clock') things.push({ k, x, y: 240 + r() * 300, r: 34 });
   });
   // stars: little arcs and lines between the obstacles, then a shape of stars before the house
@@ -435,7 +416,8 @@ function buildLevel(i) {
 }
 function blocked(x, y) {
   for (const o of things) {
-    if (o.k === 'pine') { if (Math.abs(x - o.x) < o.h * 0.4 && y > GY - o.h - 40) return true; }
+    if (o.k === 'tall') { if (Math.abs(x - o.x) < o.h * 0.4 && y > GY - o.h - 40) return true; }
+    else if (o.k === 'hang') { if (Math.abs(x - o.x) < 170 && y < o.b + 60) return true; }
     else if (o.k === 'bob') { if (Math.abs(x - o.x) < 160) return true; }
     else if (Math.hypot(x - o.x, y - o.y) < (o.r || 40) + 90) return true;
   }
@@ -444,8 +426,12 @@ function blocked(x, y) {
 // Circles each obstacle bumps with, right now.
 function shapes(o) {
   if (o.k === 'cloud' || o.k === 'bob') return [[o.x, o.y + 6, 46], [o.x - 44, o.y - 8, 30], [o.x + 48, o.y - 4, 28]];
-  if (o.k === 'goose') return [[o.x, o.y, 34]];
-  if (o.k === 'pine') { const a = []; for (let i = 0; i < 4; i++) a.push([o.x, GY - o.h * (0.86 - i * 0.2), o.h * (0.07 + i * 0.045)]); return a; }
+  if (o.k === 'flyer') return [[o.x, o.y, 34]];
+  if (o.k === 'tall') { // four circles up its middle, sized to its shape (see TALL in worlds.js)
+    const pr = (BHW.TALL[o.kind] || BHW.TALL.pine).prof, a = [];
+    for (let i = 0; i < 4; i++) { const q = pr[i], rr2 = Array.isArray(q) ? q[0] : q, dx = Array.isArray(q) ? q[1] : 0; a.push([o.x + dx * o.h, GY - o.h * (0.86 - i * 0.2), o.h * rr2]); }
+    return a; }
+  if (o.k === 'hang') return [[o.x - 10, o.b - 40, 50], [o.x - 30, o.b - 140, 80], [o.x, o.b - 260, 110]];
   return [[o.x, o.y, o.r]];
 }
 function hits(o, extra) {
@@ -464,20 +450,27 @@ function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classLi
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 16.9 5.9 20.4l1.5-6.8L2.2 9l6.9-.7Z" fill="#f6c443" stroke="#d8952a" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#123a78"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#123a78" stroke-width="2.6" fill="none"/></svg>';
 const HOUSE_SVG = '<svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#a8483a"/></svg>';
-let pickLvl = 0;
+let pickLvl = 0, pickCh = 0;
 function menu() {
   state = 'menu'; document.body.classList.remove('playing'); show('menu');
   pickLvl = Math.min(save.open, LEVELS.length) - 1;
   if (save.found && save.open > LEVELS.length) pickLvl = LEVELS.length - 1;
+  pickCh = LEVELS[pickLvl].ch; setTheme(pickLvl);
   drawLevels();
   $('menuSub').textContent = save.found ? 'You found Mima and Papa! Fly again any time.' : 'Fly to find Mima and Papa!';
   car.x = cam + VW * 0.32; car.y = 560; car.vx = car.vy = 0;
 }
+// the menu shows one chapter at a time: tabs for the chapters, then that chapter's five levels
 function drawLevels() {
+  $('chaps').innerHTML = CHAPTERS.map((name, ch) => {
+    const open = ch * 5 < save.open;
+    return `<button class="ch${open ? '' : ' locked'}${ch === pickCh ? ' sel' : ''}" data-ch="${ch}" aria-label="Chapter ${ch + 1}: ${name}${open ? '' : ' (locked)'}">${open ? '' : LOCK_SVG}<b>${ch + 1}</b> ${name}</button>`;
+  }).join('');
   $('levels').innerHTML = LEVELS.map((l, i) => {
+    if (l.ch !== pickCh) return '';
     const open = i < save.open, b = save.best[i];
     return `<button class="lv${open ? '' : ' locked'}${i === pickLvl ? ' sel' : ''}" data-i="${i}" aria-label="Level ${i + 1}: ${l.name}${open ? '' : ' (locked)'}">
-      ${open ? (l.final ? HOUSE_SVG : `<b>${i + 1}</b>`) : LOCK_SVG}<span>${l.name}</span><i>${b != null ? STAR_SVG.replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-2px"') + ' ' + b : '&nbsp;'}</i></button>`;
+      ${open ? (l.final ? HOUSE_SVG : `<b>${i + 1}</b>`) : LOCK_SVG}<span>${l.name}</span><i>${open && b != null ? STAR_SVG.replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-2px"') + ' ' + b : '&nbsp;'}</i></button>`;
   }).join('');
 }
 $('levels').addEventListener('click', e => {
@@ -486,6 +479,12 @@ $('levels').addEventListener('click', e => {
   if (i >= save.open) { toast('Finish level ' + i + ' first!', 2); return; }
   pickLvl = i; drawLevels(); start(i);
 });
+$('chaps').addEventListener('click', e => {
+  const b = e.target.closest('.ch'); if (!b) return; const ch = +b.dataset.ch;
+  audio(); SFX.tap();
+  if (ch * 5 >= save.open) { toast('Finish chapter ' + ch + ' first!', 2); return; }
+  pickCh = ch; pickLvl = Math.min(save.open - 1, ch * 5 + 4); setTheme(pickLvl); drawLevels();
+});
 function start(i) {
   audio(); buildLevel(i);
   state = 'play'; document.body.classList.add('playing'); show(null);
@@ -493,7 +492,8 @@ function start(i) {
   timeLeft = L.time; got = 0; lastTick = 0;
   if (i === 0) { save.jar = 0; save.jarMax = 0; persist(); } // a new trip starts with an empty jar
   $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = save.jar;
-  toast(i === 0 ? 'Drag the blue dot to fly. Find the house before the clock runs out!' : L.final ? 'Mima and Papa\'s house is at the end!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
+  toast(i === 0 ? 'Drag the blue dot to fly. Find the house before the clock runs out!' : L.final ? 'Mima and Papa\'s house is at the end!'
+    : i % 5 === 0 ? 'Chapter ' + (L.ch + 1) + ': ' + CHAPTERS[L.ch] + '. Level ' + (i + 1) + ': ' + L.name : TH.wind ? 'Level ' + (i + 1) + ': ' + L.name + '. It\'s windy up here, hold on tight!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
 }
 quickTap($('flyBtn'), () => { SFX.tap(); start(pickLvl); });
 // the blanket picker: her blankets, locked ones greyed with how many more stars they need
@@ -574,15 +574,17 @@ function update(dt, t) {
       const wantVx = touch.x > 0 ? touch.x * 620 : touch.x * 280, wantVy = touch.y * 650;
       const k = Math.min(1, dt * 5); car.vx += (wantVx - car.vx) * k; car.vy += (wantVy - car.vy) * k;
     } else { const k = Math.exp(-dt * 2.2); car.vx *= k; car.vy *= k; ay = Math.sin(t * 2) * 30; }
+    // strong mountain winds push her up and down
+    if (TH.wind) ay += Math.sin(t * 0.8 + Math.sin(t * 0.31) * 2) * 130;
     car.x += car.vx * dt; car.y += (car.vy + ay) * dt;
     car.x = clamp(car.x, Math.max(260, cam + 190), STOP()); car.y = clamp(car.y, TOP + 70, GY - 80);
     car.tilt = lerp(car.tilt, clamp(car.vy / 2600, -0.18, 0.18) + (car.hurt > 0 ? Math.sin(car.hurt * 30) * 0.12 : 0), Math.min(1, dt * 8));
     // things
     for (const o of things) {
       if (o.gone) continue;
-      if (o.x < cam - 300 || o.x > cam + VW + 600) { if (o.k === 'goose' && o.x < cam + VW + 600 && o.x > cam) {} else continue; }
-      if (o.k === 'bob') o.y = 470 + Math.sin(t * 1.4 + o.ph) * o.amp;
-      if (o.k === 'goose' && o.x < cam + VW + 300) { o.x -= o.v * dt; o.y += Math.sin(t * 2 + o.ph) * 40 * dt; }
+      if (o.x < cam - 300 || o.x > cam + VW + 600) { if (o.k === 'flyer' && o.x < cam + VW + 600 && o.x > cam) {} else continue; }
+      if (o.k === 'bob') { const y0 = o.y; o.y = 470 + Math.sin(t * o.sp + o.ph) * o.amp; o.vy = (o.y - y0) / Math.max(dt, 1e-3); }
+      if (o.k === 'flyer' && o.x < cam + VW + 300) { o.x -= o.v * dt; o.y += Math.sin(t * 2 + o.ph) * 40 * dt; }
       if (o.k === 'star' || o.k === 'clock') {
         if (hits(o, 14)) {
           o.gone = true;
@@ -622,7 +624,7 @@ function arrive() {
   if (L.final) save.found = (save.found || 0) + 1;
   // the stars from this level go in the jar; at the big house the jar is given to Mima and Papa and starts again empty
   save.jar += got; save.jarMax += levelStars;
-  const had = ORDER.filter(unlocked); save.total += got; newBlankets = ORDER.filter(id => unlocked(id) && !had.includes(id));
+  const had = ORDER.filter(unlocked); save.total += got; newBlankets = ORDER.filter(id => unlocked(id) && !had.includes(id)); own();
   if (L.final) { gift = { n: save.jar, max: Math.max(1, save.jarMax) }; gift.tier = giftTier(gift); save.jar = 0; save.jarMax = 0; }
   persist();
 }
@@ -648,7 +650,8 @@ function endCardInner(left) {
     message('You found Mima and Papa!', text, [[g.n, 'stars in the jar'], [fmt(left), 'time to spare']],
       [['Fly again', 'big', () => start(0)], ['Menu', 'mid', menu]], true);
   } else {
-    message(L.who + ' opened the door!', '“' + L.say + '”', [[got, 'stars caught'], [save.jar, 'in the jar'], [fmt(left), 'time to spare']],
+    const chEnd = lvl % 5 === 4 ? ' Chapter ' + (L.ch + 1) + ' done! A good place to stop.' : '';
+    message(L.who + ' opened the door!', '“' + L.say + '”' + chEnd, [[got, 'stars caught'], [save.jar, 'in the jar'], [fmt(left), 'time to spare']],
       [['Next level', 'big', () => start(lvl + 1)], ['Menu', 'mid', menu]], true);
   }
 }
@@ -909,8 +912,8 @@ function frame(now) {
   c.setTransform(1, 0, 0, 1, 0, 0);
   if (skyBmp) c.drawImage(skyBmp, 0, 0);
   c.setTransform(DPR * K, 0, 0, DPR * K, 0, 0);
-  drawHills(cam);
   const inLevel = state !== 'menu' && !(state === 'msg' && !tEnd);
+  (BHW.FAR[TH.far] || BHW.FAR.hills)(c, VW, cam, TH, frameT);
   if (inLevel) {
     // the house at the end of the level
     const hx = L.len - cam;
@@ -919,16 +922,17 @@ function frame(now) {
       else { const open = state === 'arrive' || state === 'msg' ? clamp((tEnd - 1.6) / 0.5, 0, 1) : 0; drawCottage(hx, L, open, frameT); }
     }
   }
-  drawGround(cam);
+  BHW.drawGround(c, VW, cam, TH, frameT, inLevel ? L.len : 1e9);
   if (inLevel) {
     for (const o of things) {
       if (o.gone) continue; const x = o.x - cam; if (x < -300 || x > VW + 300) continue;
       if (o.k === 'star') drawStar(x, o.y, o.r, frameT);
       else if (o.k === 'clock') drawClock(x, o.y, frameT);
       else if (o.k === 'cloud') drawCloud(x, o.y, frameT, true);
-      else if (o.k === 'bob') drawCloud(x, o.y, frameT, false);
-      else if (o.k === 'pine') drawPine(x, o.h);
-      else if (o.k === 'goose') drawGoose(x, o.y, frameT + o.ph);
+      else if (o.k === 'bob') { if (TH.bob === 'cloud') drawCloud(x, o.y, frameT, false); else BHW.drawBob(c, TH.bob, x, o.y, frameT, o.vy || 0); }
+      else if (o.k === 'tall') drawTall(o, x);
+      else if (o.k === 'hang') drawHang(x, o.b);
+      else if (o.k === 'flyer') BHW.drawFlyer(c, TH.flyer, x, o.y, frameT + o.ph);
     }
   }
   const flicker = car.hurt > 0 && Math.floor(car.hurt * 12) % 2 ? 0.45 : 1;
@@ -946,7 +950,7 @@ function frame(now) {
   if (inLevel && !L.final && state === 'arrive' && tEnd > 2 && !arriveFlags.card) bubble(L.len + COT.door - cam, GY - 300, L.say, clamp((tEnd - 2) / 0.4, 0, 1));
   drawFx(dt);
   if (state === 'play' || state === 'pause') drawProgress();
-  drawSnow(dt, inLevel ? Math.max(0, car.vx) : 90);
+  BHW.drawFall(c, VW, dt, (inLevel ? Math.max(0, car.vx) : 90) + (TH.wind && inLevel ? 260 : 0), TH.fall);
   if (arriveFlags.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (arriveFlags.flash * 0.7).toFixed(3) + ')'; c.fillRect(0, 0, VW, 1000); arriveFlags.flash = Math.max(0, arriveFlags.flash - dt * 2.5); }
 }
 // Start once the carpet picture is ready, so the first frame shows the girl.
@@ -955,5 +959,5 @@ function go() { if (started) return; started = true; menu(); requestAnimationFra
 if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
 
 // test hook: lets the automated checks jump around the game
-window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, setTotal: n => { save.total = n; }, newBlankets: () => newBlankets, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; } };
+window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, setTotal: n => { save.total = n; }, newBlankets: () => newBlankets, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; }, menu, setOpen: n => { save.open = n; } };
 })();
