@@ -24,6 +24,19 @@ if (!save.best || typeof save.best !== 'object') save.best = {};
 if (!(save.jar >= 0)) save.jar = 0; if (!(save.jarMax >= 0)) save.jarMax = 0;
 const persist = () => { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} };
 
+// ---------- blankets ----------
+// Each girl starts on her own blanket. Every star she catches (on a level she finishes) also adds to a lifetime
+// total that is never spent; more blankets unlock at 100, 250 and 500 stars, her sister's blanket last.
+const ME = kidId === 'frankie' ? 'frankie' : 'marcella';
+const BLANKETS = { elephant: 'Elephant', sally: 'Yellow Sally', brownsally: 'Brown & Sally', snoopy: 'Snoopy' };
+const ORDER = ME === 'frankie' ? ['elephant', 'brownsally', 'snoopy', 'sally'] : ['sally', 'brownsally', 'snoopy', 'elephant'];
+const NEED = [0, 100, 250, 500];
+const need = id => NEED[ORDER.indexOf(id)];
+const unlocked = id => save.total >= need(id);
+// saves from before blankets start from the best scores they already have
+if (!(save.total >= 0)) save.total = Object.values(save.best).reduce((a, b) => a + (+b || 0), 0);
+if (!BLANKETS[save.blanket] || !unlocked(save.blanket)) save.blanket = ORDER[0];
+
 // ---------- helpers ----------
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -40,16 +53,23 @@ function heartPath(c, x, y, s) {
   c.bezierCurveTo(x + s * 0.9, y - s * 0.9, x + s * 1.4, y, x, y + s * 0.9); c.closePath();
 }
 function img(src) { const i = new Image(); i.src = src; return i; }
+function setBlanket(id) {
+  if (!unlocked(id)) return; save.blanket = id; persist();
+  // keep drawing the old picture until the new one is ready, so the carpet never blinks
+  const c2 = img('carpet-' + id + '-' + ME + '.png'), e2 = img('carpet-' + id + '-empty.png');
+  const swap = () => { if (save.blanket === id) PIC.carpet = c2; }; if (c2.complete) swap(); else c2.onload = swap;
+  const swapE = () => { if (save.blanket === id) PIC.empty = e2; }; if (e2.complete) swapE(); else e2.onload = swapE;
+}
 
 // ---------- pictures (made from the approved mockups; see the project's magic-carpet files) ----------
 const PIC = {
-  carpet: img('carpet-' + (kidId === 'frankie' ? 'frankie' : 'marcella') + '.png'),
+  carpet: img('carpet-' + save.blanket + '-' + ME + '.png'),
   house: img('bighouse.png'),
   // the final screen: Mima and Papa as two pictures (so the girl can stand between them),
   // the girl standing up, and the blanket without her once she has hopped off
   mima: img('mima.png'), papa: img('papa.png'),
   stand: img('stand-' + (kidId === 'frankie' ? 'frankie' : 'marcella') + '.png'),
-  empty: img('carpet-empty.png')
+  empty: img('carpet-' + save.blanket + '-empty.png')
 };
 // The carpet picture covers 980 x 560 mockup units; its middle is at (481, 346) of those.
 const CS = 0.4, CW = 980 * CS, CH = 560 * CS, CX = 481 * CS, CY = 346 * CS;
@@ -436,7 +456,7 @@ function hits(o, extra) {
 }
 
 // ---------- screens ----------
-const screens = ['menu', 'pause', 'msg'];
+const screens = ['menu', 'pause', 'msg', 'blankets'];
 function show(id) { screens.forEach(s => $(s).classList.toggle('on', s === id)); }
 function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 let toastT = 0;
@@ -476,6 +496,23 @@ function start(i) {
   toast(i === 0 ? 'Drag the blue dot to fly. Find the house before the clock runs out!' : L.final ? 'Mima and Papa\'s house is at the end!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
 }
 quickTap($('flyBtn'), () => { SFX.tap(); start(pickLvl); });
+// the blanket picker: her blankets, locked ones greyed with how many more stars they need
+function drawBlankets() {
+  $('blTotal').textContent = save.total === 1 ? 'You have caught 1 star.' : 'You have caught ' + save.total + ' stars.';
+  $('blGrid').innerHTML = ORDER.map(id => {
+    const open = unlocked(id), more = need(id) - save.total;
+    return `<button class="bl${open ? '' : ' locked'}${id === save.blanket ? ' sel' : ''}" data-id="${id}" aria-label="${BLANKETS[id]}${open ? '' : ' (locked)'}">
+      <img src="carpet-${id}-${ME}.png" alt=""><span>${BLANKETS[id]}</span><i>${open ? (id === save.blanket ? 'Flying it!' : '&nbsp;') : LOCK_SVG + ' ' + more + ' more ' + STAR_SVG.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"')}</i></button>`;
+  }).join('');
+}
+$('blGrid').addEventListener('click', e => {
+  const b = e.target.closest('.bl'); if (!b) return; const id = b.dataset.id;
+  audio(); SFX.tap();
+  if (!unlocked(id)) { const m = need(id) - save.total; toast('Catch ' + m + ' more star' + (m === 1 ? '' : 's') + ' to unlock it!', 2.5); return; }
+  setBlanket(id); drawBlankets();
+});
+quickTap($('blanketBtn'), () => { SFX.tap(); drawBlankets(); show('blankets'); });
+quickTap($('blDone'), () => { SFX.tap(); show('menu'); });
 function pauseGame() { if (state !== 'play') return; state = 'pause'; document.body.classList.remove('playing'); show('pause'); touch = null; tid = null; padLights(); }
 quickTap($('pauseBtn'), () => { SFX.tap(); pauseGame(); });
 quickTap($('resumeBtn'), () => { SFX.tap(); state = 'play'; document.body.classList.add('playing'); show(null); });
@@ -483,6 +520,7 @@ quickTap($('quitBtn'), () => { SFX.tap(); menu(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
 function message(title, text, stats, btns, top) {
   $('msg').classList.toggle('side', !!top);
+  $('msgPic').hidden = true; $('msgNew').hidden = true; $('msg').querySelector('.card').classList.remove('hasnew');
   $('msgTitle').textContent = title; $('msgText').textContent = text;
   $('msgStats').innerHTML = stats.map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
   const box = $('msgBtns'); box.innerHTML = '';
@@ -576,7 +614,7 @@ function update(dt, t) {
   cam = lerp(cam, want, Math.min(1, dt * (state === 'arrive' ? 2 : 6)));
   spawnTrail(dt, Math.min(1, Math.abs(car.vx) / 400 + 0.2));
 }
-let arriveFlags = {};
+let arriveFlags = {}, newBlankets = [];
 function arrive() {
   state = 'arrive'; tEnd = 0; arriveFlags = {}; touch = null; tid = null; padLights(); document.body.classList.remove('playing');
   const was = save.best[lvl]; save.best[lvl] = Math.max(was || 0, got);
@@ -584,11 +622,25 @@ function arrive() {
   if (L.final) save.found = (save.found || 0) + 1;
   // the stars from this level go in the jar; at the big house the jar is given to Mima and Papa and starts again empty
   save.jar += got; save.jarMax += levelStars;
+  const had = ORDER.filter(unlocked); save.total += got; newBlankets = ORDER.filter(id => unlocked(id) && !had.includes(id));
   if (L.final) { gift = { n: save.jar, max: Math.max(1, save.jarMax) }; gift.tier = giftTier(gift); save.jar = 0; save.jarMax = 0; }
   persist();
 }
 function endCard() {
   const left = Math.max(0, Math.ceil(timeLeft));
+  endCardInner(left);
+  // a blanket unlocked on this level: show it on the card, with a button to switch to it right away
+  const nb = newBlankets[newBlankets.length - 1], pic = $('msgPic'), news = $('msgNew');
+  if (nb) {
+    news.textContent = 'New blanket: ' + BLANKETS[nb] + '!'; news.hidden = false; $('msg').querySelector('.card').classList.add('hasnew');
+    pic.src = 'carpet-' + nb + '-' + ME + '.png'; pic.alt = BLANKETS[nb] + ' blanket'; pic.hidden = false;
+    const b = document.createElement('button'); b.className = 'mid'; b.textContent = 'Use it!';
+    quickTap(b, () => { SFX.tap(); setBlanket(nb); b.textContent = 'Using it!'; b.disabled = true; burst(car.x, car.y - 40, '#ffe28a', 16); });
+    $('msgBtns').insertBefore(b, $('msgBtns').children[1] || null);
+    SFX.clock(); burst(car.x, car.y - 80, '#ffffff', 20);
+  }
+}
+function endCardInner(left) {
   if (L.final) {
     const g = gift, more = g.tier < 3 ? ' Fill the jar fuller next time for an even bigger surprise!' : '';
     const text = !g.n ? 'Big hugs at the big house! They were waiting for you the whole time. Catch stars on the way to fill a jar for them!'
@@ -903,5 +955,5 @@ function go() { if (started) return; started = true; menu(); requestAnimationFra
 if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
 
 // test hook: lets the automated checks jump around the game
-window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; } };
+window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, setTotal: n => { save.total = n; }, newBlankets: () => newBlankets, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; } };
 })();

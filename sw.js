@@ -3,7 +3,7 @@
 // New versions arrive through this file: when CACHE below changes, the iPad notices on its next open,
 // downloads the whole new set in the background, and switches over once it has all of it.
 // So EVERY change to the games must bump CACHE, or iPads keep the old copy.
-const CACHE = 'family-games-v83';
+const CACHE = 'family-games-v84';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
   './title/title.jpg', './title/cinzel-decorative-700.woff2', './who/marcella.png', './who/frankie.png', './home.css', './snow.js', './home.js', './marcella/', './marcella/index.html', './frankie/', './frankie/index.html',
   './beauty/engine.js', './beauty/beauty.css',
@@ -13,8 +13,9 @@ const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', 
   './fox-runner/', './fox-runner/index.html', './fox-runner/theme.js', './fox-runner/icon.png',
   './deeters-runner/', './deeters-runner/index.html', './deeters-runner/theme.js', './deeters-runner/icon.png',
   './hedgehog-christmas/', './hedgehog-christmas/index.html', './hedgehog-christmas/game.js', './hedgehog-christmas/game.css', './hedgehog-christmas/icon.png',
-  './big-house/', './big-house/index.html', './big-house/game.js', './big-house/game.css', './big-house/carpet-marcella.png', './big-house/carpet-frankie.png',
-  './big-house/bighouse.png', './big-house/mima.png', './big-house/papa.png', './big-house/stand-marcella.png', './big-house/stand-frankie.png', './big-house/carpet-empty.png', './big-house/icon-marcella.png', './big-house/icon-frankie.png'];
+  './big-house/', './big-house/index.html', './big-house/game.js', './big-house/game.css',
+  './big-house/carpet-elephant-marcella.png', './big-house/carpet-elephant-frankie.png', './big-house/carpet-elephant-empty.png', './big-house/carpet-sally-marcella.png', './big-house/carpet-sally-frankie.png', './big-house/carpet-sally-empty.png', './big-house/carpet-brownsally-marcella.png', './big-house/carpet-brownsally-frankie.png', './big-house/carpet-brownsally-empty.png', './big-house/carpet-snoopy-marcella.png', './big-house/carpet-snoopy-frankie.png', './big-house/carpet-snoopy-empty.png',
+  './big-house/bighouse.png', './big-house/mima.png', './big-house/papa.png', './big-house/stand-marcella.png', './big-house/stand-frankie.png', './big-house/icon-marcella.png', './big-house/icon-frankie.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
