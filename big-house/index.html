@@ -50,7 +50,16 @@ window.ldHide=hide;
     <h1 class="icy">Journey to the Big House</h1>
     <p class="sub" id="menuSub">Fly to find Mima and Papa!</p>
     <div class="levels" id="levels"></div>
-    <div class="row"><button class="big" id="flyBtn">Fly!</button></div>
+    <div class="row"><button class="big" id="flyBtn">Fly!</button><button class="mid" id="blanketBtn">Blankets</button></div>
+  </section>
+
+  <section class="screen dim" id="blankets">
+    <div class="card">
+      <h2>Pick your blanket</h2>
+      <p class="tiny" id="blTotal"></p>
+      <div class="blgrid" id="blGrid"></div>
+      <div class="row"><button class="big" id="blDone">Done</button></div>
+    </div>
   </section>
 
   <section class="screen dim" id="pause">
@@ -68,6 +77,7 @@ window.ldHide=hide;
     <div class="card">
       <h2 id="msgTitle"></h2>
       <p class="tiny" id="msgText"></p>
+      <p class="newbl" id="msgNew" hidden></p><img id="msgPic" class="newpic" alt="" hidden>
       <div class="statline" id="msgStats"></div>
       <div class="row" id="msgBtns"></div>
     </div>
