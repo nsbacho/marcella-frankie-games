@@ -146,7 +146,7 @@ const LEVELS = [
     who: 'A little alien', say: 'Beep boop! Hello, Earth friend! Mima and Papa\'s house is back down on Earth. Fly home!' },
   { name: 'Northern Lights', theme: 'aurora', len: 14500, time: 59, mix: { cloud: 3, flyer: 10, tall: 4, bob: 2, clock: 3 }, house: { wall: '#f6d77a', roof: '#a0662f', trim: '#fff' }, pet: 'bunny',
     who: 'A bunny', say: 'You\'re so close! Follow the stars to the very big house!' },
-  { name: "Mima & Papa's House", theme: 'home', len: 15000, time: 62, mix: { cloud: 4, bob: 3, flyer: 6, tall: 5, clock: 4 }, final: true }
+  { name: 'The Big House', theme: 'home', len: 15000, time: 62, mix: { cloud: 4, bob: 3, flyer: 6, tall: 5, clock: 4 }, final: true }
 ];
 LEVELS.forEach((l, i) => { l.ch = Math.floor(i / 5); });
 const BHW = window.BHW, THEMES = BHW.THEMES;
