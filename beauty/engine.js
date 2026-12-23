@@ -97,7 +97,13 @@ const DRESS=[
 {id:'lemonade',name:'Lemonade Sundress',top:'#ffe36e',sk:'#ffe98a',trim:'#ffffff',st:'aline',sl:'none',deco:'dots',lock:19},
 {id:'aurora',name:'Northern Lights',top:'#5a4fb8',sk:'#5a4fb8',grad:['#7ff0c4','#5fb8f0','#8a6be0','#3c2f8f'],trim:'#d6fff0',st:'ball',sl:'long',deco:'stars',lock:21},
 {id:'crownjewel',name:'Crown Jewel Gown',top:'#6a2fa8',sk:'#7d3cc0',trim:'#f6c443',st:'ball',sl:'puff',deco:'gems',tiers:1,lock:24}];
-const CAPE=[{id:'none',name:'No cape'},{id:'icecape',name:'Icicle Cape',c:'#cdeeff',t:'#ffffff',sp:1,sheer:1},{id:'velvet',name:'Purple Velvet',c:'#8e44ad',t:'#f6c453'},{id:'pink',name:'Pink Sparkle',c:'#f78fc0',t:'#fff',sp:1},{id:'snowc',name:'Snowy White',c:'#ffffff',t:'#a9dcf5',sp:1,lock:3},{id:'gold',name:'Golden Cape',c:'#f2c14e',t:'#fff3c4',lock:6}];
+const CAPE=[{id:'none',name:'No cape'},{id:'icecape',name:'Icicle Cape',c:'#cdeeff',t:'#ffffff',sp:1,sheer:1},{id:'velvet',name:'Purple Velvet',c:'#8e44ad',t:'#f6c453'},{id:'pink',name:'Pink Sparkle',c:'#f78fc0',t:'#fff',sp:1},{id:'snowc',name:'Snowy White',c:'#ffffff',t:'#a9dcf5',sp:1,lock:3},{id:'gold',name:'Golden Cape',c:'#f2c14e',t:'#fff3c4',lock:6},
+{id:'starry',name:'Starry Night Cape',big:1,c:'#1f2a6b',grad:['#33449a','#141c4d'],t:'#f6c443',hem:'round',collar:1,deco:'stars',lock:4},
+{id:'ermine',name:'Royal Ermine Cape',big:1,c:'#b8233a',grad:['#d8344a','#8e1428'],t:'#ffffff',hem:'round',collar:1,fur:1,lock:8},
+{id:'bflycape',name:'Butterfly Wing Cape',big:1,c:'#c9a0f0',grad:['#ffb3e0','#c49af2','#8ccfff'],t:'#ffffff',hem:'wing',deco:'eyes',lock:10},
+{id:'frostcape',name:'Frost Crystal Cape',big:1,c:'#cdeeff',grad:['#eefaff','#bfe6fb','#8fcdf2'],t:'#ffffff',hem:'points',collar:'ice',sheer:1,deco:'snow',lock:13},
+{id:'rainbowc',name:'Rainbow Ribbon Cape',big:1,c:'#ff9cc2',bands:['#ff6b7f','#ffa24d','#ffd84d','#6fd88a','#5cb8f0','#9b7cf0'],t:'#ffffff',hem:'scallop',lock:16},
+{id:'phoenix',name:'Phoenix Flame Cape',big:1,c:'#ff7a2f',grad:['#ffd54d','#ff8a2f','#d8283a'],t:'#ffe680',hem:'flame',collar:'feather',deco:'sparks',lock:20}];
 const SHOES=[{id:'pearl',name:'Pearl Slippers'},{id:'ballet',name:'Ballet Flats'},{id:'glass',name:'Glass Slippers'},{id:'sneak',name:'Sneakers'},{id:'goldh',name:'Gold High Heels'},{id:'pinkh',name:'Pink Party Heels'},{id:'iceh',name:'Ice Crystal Heels'},{id:'boots',name:'Sparkle Boots',lock:5}];
 const NECK=[{id:'none',name:'None'},{id:'pearls',name:'Pearls'},{id:'locket',name:'Heart Locket'},{id:'gem',name:'Gem Pendant'},{id:'starn',name:'Star Necklace',lock:3}];
 const STYLE=[{id:'shoulder',name:'Side Part Shoulder'},{id:'long',name:'Long and Silky'},{id:'pony',name:'Ponytail'},{id:'braids',name:'Two Braids'},{id:'bun',name:'Royal Bun'},{id:'curls',name:'Bouncy Curls'},{id:'pigtails',name:'Pigtails'},{id:'bob',name:'Short Bob'},{id:'waves',name:'Mermaid Waves',lock:1},{id:'xl',name:'Super Long Sparkle',lock:6}];
@@ -179,7 +185,37 @@ function sleeves(d){const t=d.top;let o='';
  else if(d.sl==='sheer')o=`<path d="M158 300Q131 372 130.5 434" stroke="#dff4ff" stroke-width="28" stroke-linecap="round" fill="none" opacity=".6"/><ellipse cx="154" cy="301" rx="18" ry="14" fill="${t}"/>${snowf(140,380,5,'#fff',1.4)}`;
  else if(d.sl==='long')o=`<path d="M158 300Q131 372 130.5 430" stroke="${t}" stroke-width="29" stroke-linecap="round" fill="none"/><ellipse cx="130.5" cy="434" rx="16" ry="6" fill="${d.trim}"/>`;
  return o?o+mir(o):''}
-function capeSvg(id){const c=find('cape',id);if(id==='none')return '';let s=`<path d="M152 294C116 400 86 520 66 645Q200 680 334 645C314 520 284 400 248 294Q200 280 152 294Z" fill="${c.c}" opacity="${c.sheer?.65:1}"/><path d="M66 645Q200 680 334 645" stroke="${c.t}" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+function capeHem(k){const L=44,R=356,W=R-L,Y=x=>f1(650+22*Math.sin(Math.PI*(x-L)/W));let s='';
+ const seg=(n,fn)=>{for(let i=0;i<n;i++){const a=L+W*i/n,b=L+W*(i+1)/n,m=(a+b)/2;s+=fn(a,b,m)}};
+ if(k==='scallop')seg(8,(a,b,m)=>`Q${f1(m)} ${f1(+Y(m)+22)} ${f1(b)} ${Y(b)}`);
+ else if(k==='points')seg(9,(a,b,m)=>`L${f1(m)} ${f1(+Y(m)+28)}L${f1(b)} ${Y(b)}`);
+ else if(k==='wing')seg(4,(a,b,m)=>`C${f1(a+8)} ${f1(+Y(a)+46)} ${f1(b-8)} ${f1(+Y(b)+46)} ${f1(b)} ${Y(b)}`);
+ else if(k==='flame')seg(7,(a,b,m)=>`Q${f1(a+(b-a)*.15)} ${f1(+Y(m)+30)} ${f1(m-4)} ${f1(+Y(m)+40)}Q${f1(m+6)} ${f1(+Y(m)+14)} ${f1(b)} ${Y(b)}`);
+ else s='Q200 694 356 650';return s}
+function bigCape(c){const id='cp_'+c.id,hem=capeHem(c.hem);
+ const body=`M150 294C110 380 64 500 44 650${hem}C336 500 290 380 250 294Q200 280 150 294Z`;
+ let d='<defs>';
+ if(c.bands)d+=`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0">${c.bands.map((b,i)=>`<stop offset="${f1(i/c.bands.length)}" stop-color="${b}"/><stop offset="${f1((i+1)/c.bands.length)}" stop-color="${b}"/>`).join('')}</linearGradient>`;
+ else d+=`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${c.grad.map((g,i)=>`<stop offset="${f1(i/(c.grad.length-1))}" stop-color="${g}"/>`).join('')}</linearGradient>`;
+ d+=`<clipPath id="${id}c"><path d="${body}"/></clipPath></defs>`;
+ let s=d;
+ if(c.collar==='ice')s+=`<path d="M154 300L76 226L122 238L104 188L150 224L160 176L182 222L200 196L218 222L240 176L250 224L296 188L278 238L324 226L246 300Z" fill="#dff4ff" opacity=".95" stroke="#6fbbe8" stroke-width="3"/>`;
+ else if(c.collar==='feather')s+=[[-1,1],[1,1]].map(([m])=>[3,2,1,0].map(i=>`<path d="M${200+m*44} 300Q${200+m*(90+i*22)} ${262-i*10} ${200+m*(96+i*28)} ${196+i*16}Q${200+m*(60+i*12)} ${250-i*4} ${200+m*44} 300Z" fill="${['#ffd54d','#ffad3a','#ff7a2f','#e8443a'][i]}"/>`).join('')).join('');
+ else if(c.collar)s+=`<path d="M152 302C120 282 92 252 80 218Q200 252 320 218C308 252 280 282 248 302Z" fill="${c.fur?'#ffffff':`url(#${id})`}" stroke="${c.t}" stroke-width="${c.fur?0:4}"/>`+(c.fur?[[96,236],[120,256],[280,256],[304,236],[104,224],[296,224]].map(([x,y])=>`<path d="M${x} ${y}l-2 7h4Z" fill="#222"/>`).join(''):'');
+ s+=`<path d="${body}" fill="url(#${id})" opacity="${c.sheer?.75:1}"/><g clip-path="url(#${id}c)">`;
+ s+=[['M176 300Q150 470 108 660',.16],['M224 300Q250 470 292 660',.16],['M200 296Q198 480 200 680',.1],['M160 300Q110 460 70 660',.12],['M240 300Q290 460 330 660',.12]].map(([p,o])=>`<path d="${p}" stroke="#000" stroke-width="10" fill="none" opacity="${o}"/>`).join('');
+ s+=`<path d="M150 294C110 380 64 500 44 650" stroke="#fff" stroke-width="8" fill="none" opacity=".25"/>`;
+ const P=[[96,520],[300,520],[74,600],[326,600],[124,450],[276,450],[110,620],[290,620],[150,560],[250,560],[60,640],[340,640]];
+ if(c.deco==='stars'){P.forEach(([x,y],i)=>s+=star(x,y,i%3?5:8,i%2?'#ffffff':'#f6c443'));s+=`<path d="M92 470a16 16 0 1 0 16 22a12 12 0 1 1 -16 -22Z" fill="#f6c443"/>`}
+ if(c.deco==='snow')P.forEach(([x,y],i)=>s+=snowf(x,y,i%3?7:11,'#ffffff',1.8));
+ if(c.deco==='sparks')P.forEach(([x,y],i)=>s+=star(x,y,i%3?4:6,'#fff3a0'));
+ if(c.deco==='eyes')[[92,560],[308,560],[150,630],[250,630]].forEach(([x,y],i)=>s+=`<circle cx="${x}" cy="${y}" r="${i<2?22:15}" fill="#fff" opacity=".85"/><circle cx="${x}" cy="${y}" r="${i<2?14:9}" fill="#7a4fd0"/><circle cx="${x}" cy="${y}" r="${i<2?6:4}" fill="#ffd84d"/>`)+`<path d="M200 300V680" stroke="#7a4fd0" stroke-width="4" opacity=".5"/>`;
+ s+='</g>';
+ if(c.fur){s+=`<path d="M44 650${hem}" stroke="#fff" stroke-width="24" fill="none" stroke-linecap="round"/><path d="M150 294C110 380 64 500 44 650M250 294C290 380 336 500 356 650" stroke="#fff" stroke-width="20" fill="none"/>`;
+  [[70,592],[90,520],[118,440],[330,592],[310,520],[282,440],[100,664],[150,676],[200,680],[250,676],[300,664],[56,646],[344,646]].forEach(([x,y])=>s+=`<path d="M${x} ${y-5}l-3 9h6Z" fill="#222"/>`)}
+ else s+=`<path d="M44 650${hem}" stroke="${c.t}" stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
+ return s}
+function capeSvg(id){const c=find('cape',id);if(id==='none')return '';if(c.big)return bigCape(c);let s=`<path d="M152 294C116 400 86 520 66 645Q200 680 334 645C314 520 284 400 248 294Q200 280 152 294Z" fill="${c.c}" opacity="${c.sheer?.65:1}"/><path d="M66 645Q200 680 334 645" stroke="${c.t}" stroke-width="9" fill="none" stroke-linecap="round"/>`;
  if(c.sp)[[100,560],[90,610],[300,560],[312,610],[120,500],[282,500]].forEach(([x,y])=>s+=c.sheer?snowf(x,y,8):star(x,y,6,c.t));return s}
 const capeClasp='<circle cx="164" cy="296" r="7" fill="#f6c443" stroke="#d39a1c" stroke-width="2"/><circle cx="236" cy="296" r="7" fill="#f6c443" stroke="#d39a1c" stroke-width="2"/>';
 const FLAT='M9 -9C11 -2 11 6 8 11L-22 13C-33 13 -35 2 -26 -2C-17 -6 -6 -7 9 -9Z';
