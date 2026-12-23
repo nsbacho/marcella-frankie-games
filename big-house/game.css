@@ -51,7 +51,8 @@ body.playing #homeLink,body.playing #muteBtn{display:none}
 #msg.side .row{flex-direction:column;align-items:stretch;gap:12px}
 #msg.side .big,#msg.side .mid{justify-content:center}
 h1.icy{margin:0;padding:.28em .9em .34em;border:5px solid #fff;border-radius:999px;background:var(--ice);color:var(--ink);font:700 clamp(30px,4.6vw,54px)/1.1 'Cinzel Decorative',serif;box-shadow:0 7px 0 rgba(var(--sh),.35),0 0 34px rgba(190,235,255,.8);max-width:94vw}
-#menu{justify-content:flex-start;padding-top:max(7vh,60px)}
+/* the banner starts below the home and sound buttons (their top padding + 60px + shadow + a gap) */
+#menu{justify-content:flex-start;padding-top:calc(max(14px,env(safe-area-inset-top)) + 76px)}
 #start{justify-content:flex-start;padding-top:max(14vh,100px)}
 #start .row{margin-top:56px}
 /* drags on the start screen reach the game underneath (she can fly about); only the button takes taps */
@@ -136,4 +137,6 @@ h2{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 8px;color:var(--
 @media (max-width:700px) and (max-height:500px){
   h1.icy{font-size:22px}
   .lv span{font-size:10px}.chl{font-size:11px}.lv i{font-size:9px}
+  /* no room to move the banner down here, so it steps left, clear of the home button */
+  #menu h1{position:relative;left:-44px}
 }
