@@ -96,7 +96,7 @@ const CS = 0.4, CW = 980 * CS, CH = 560 * CS, CX = 481 * CS, CY = 346 * CS;
 
 // ---------- flying with her sister ----------
 // On the start screen her sister waves from a little cloud. Tap her and she hops on behind; tap her again and she
-// hops back to her cloud. The choice is kept (save.duo) and carries into the levels.
+// hops back to her cloud. The choice carries into the levels, but each time the game opens she starts on her cloud.
 // To fly together the game draws the empty blanket, then the girl (rider-<me>.png), then her sister in the seat
 // behind her (sister-<sis>.png). Both pictures cover the same box as the blanket picture.
 const SIS = ME === 'frankie' ? 'marcella' : 'frankie';
@@ -106,7 +106,8 @@ PIC.wave = img('wave-' + SIS + '.png'); PIC.sisStand = img('stand-' + SIS + '.pn
 const SIS_SEAT = { x: -126, y: 23 }, SIS_PIC = { x: -66, y: -162 };
 const SIS_BODY = [-100, -80, 36]; // her head, for bumping into things
 const SIS_COLS = SIS === 'marcella' ? { top: '#ddd2f7', skin: '#f8dcc8' } : { top: '#a9b8ee', skin: '#f8dcc8' };
-const duo = () => !!save.duo;
+let duoOn = false; delete save.duo; // (older versions saved the choice)
+const duo = () => duoOn;
 const sis = { t: duo() ? 1 : 0 }; // 0: on her cloud; 1: on the blanket; in between: hopping across
 // Mima & Papa's house picture (drawn from the front) covers 680 x 785 units; drawn at HS.
 // Its ground line is at y 780 and its front steps and door are centred at x 494.
@@ -620,7 +621,7 @@ const SIS_HOP = 0.55; // seconds for a hop between the cloud and the blanket
 // the cloud stays put on the screen (it doesn't scroll away), on the left, below the Let's go! button
 function cloudSpot() { return { x: Math.max(170, Math.min(230, VW * 0.14)), y: 760 }; }
 function seatSpot() { const b = Math.sin(frameT * 2.2) * 5; return { x: car.x - cam + SIS_SEAT.x * car.s, y: car.y + b + SIS_SEAT.y * car.s }; }
-function setDuo(on) { if (duo() === on) return; save.duo = on; persist(); audio(); SFX.hop(); }
+function setDuo(on) { if (duo() === on) return; duoOn = on; audio(); SFX.hop(); }
 // a finger on the start screen at (x, y) in screen units: is it on her sister or her cloud?
 function onCloud(x, y) { const p = cloudSpot(); return Math.abs(x - p.x) < 120 && y > p.y - 200 && y < p.y + 70; }
 function onSisSeat(x, y) { const p = seatSpot(); return Math.abs(x - (p.x + 20)) < 70 && y > p.y - 175 && y < p.y + 15; }
@@ -1038,5 +1039,5 @@ function go() { if (started) return; started = true; menu(true); requestAnimatio
 if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
 
 // test hook: lets the automated checks jump around the game
-window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, setTotal: n => { save.total = n; }, newBlankets: () => newBlankets, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; }, menu, setOpen: n => { save.open = n; } };
+window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, setTotal: n => { save.total = n; }, newBlankets: () => newBlankets, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; }, menu, setOpen: n => { save.open = n; }, duo: () => duo(), setDuo };
 })();
