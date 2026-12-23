@@ -488,7 +488,7 @@ $('chaps').addEventListener('click', e => {
 function start(i) {
   audio(); buildLevel(i);
   state = 'play'; document.body.classList.add('playing'); show(null);
-  cam = 0; car.x = 330; car.y = 520; car.vx = car.vy = 0; dragReset(); drag.sx = VW * 0.3; drag.ty = 520; car.hurt = 0; trail.length = 0; fx.length = 0;
+  cam = 0; car.x = VW * 0.5; car.y = 520; car.vx = car.vy = 0; dragReset(); drag.u = U_START; drag.ty = 520; car.hurt = 0; trail.length = 0; fx.length = 0;
   timeLeft = L.time; got = 0; lastTick = 0;
   if (i === 0) { save.jar = 0; save.jarMax = 0; persist(); } // a new trip starts with an empty jar
   $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = save.jar;
@@ -530,18 +530,20 @@ function message(title, text, stats, btns, top) {
 
 // ---------- input: drag anywhere ----------
 // She puts a finger down anywhere and the carpet copies its movement: slide up an inch and the carpet goes up an inch.
-// While her finger is down the carpet drifts forward; sliding right moves it further across the screen, and the
-// further right it sits, the faster it flies. Sliding it over to the left edge stops it, then flies it backward
-// (to go back for a missed star). Lifting the finger makes the carpet slow down and hover.
-// drag.sx: where the carpet sits across the screen (world units from the left edge); drag.ty: the height it is heading to.
-const drag = { on: false, id: null, px: 0, py: 0, sx: 400, ty: 520 };
-const SX_MIN = () => Math.max(260, VW * 0.1), SX_MAX = () => VW * 0.55;
+// The carpet always stays in the middle of the screen and the world scrolls past it, so left and right set the speed:
+// when her finger goes down the carpet drifts gently forward; the further she slides right, the faster it flies;
+// sliding left slows it, stops it, then flies it backward (to go back for a missed star). Each new touch starts
+// gentle again. Lifting the finger makes the carpet slow down and hover.
+// drag.u: the speed setting, 0 (fastest backward) to 1 (fastest forward); drag.ty: the height it is heading to.
+const U_START = 0.44;
+const drag = { on: false, id: null, px: 0, py: 0, u: U_START, ty: 520 };
+const U_SPAN = () => VW * 0.4; // how far (in world units, after the 1.15 boost) a slide takes from slowest to fastest
 function dragReset() { drag.on = false; drag.id = null; touch = null; }
 cv.addEventListener('pointerdown', e => {
   audio();
   if (state === 'play') {
     if (drag.id != null) return; // one finger steers; a second finger is ignored
-    e.preventDefault(); drag.id = e.pointerId; drag.on = true; drag.px = e.clientX; drag.py = e.clientY;
+    e.preventDefault(); drag.id = e.pointerId; drag.on = true; drag.px = e.clientX; drag.py = e.clientY; drag.u = U_START;
     try { cv.setPointerCapture(e.pointerId); } catch (er) {}
     return;
   }
@@ -550,7 +552,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   if (e.pointerId !== drag.id || state !== 'play') return;
   const dx = (e.clientX - drag.px) / K, dy = (e.clientY - drag.py) / K; drag.px = e.clientX; drag.py = e.clientY;
-  drag.sx = clamp(drag.sx + dx * 1.15, SX_MIN(), SX_MAX());
+  drag.u = clamp(drag.u + dx * 1.15 / U_SPAN(), 0, 1);
   drag.ty = clamp(drag.ty + dy * 1.15, TOP + 70, GY - 80);
 });
 const up = e => { if (e.pointerId === drag.id) { drag.on = false; drag.id = null; } };
@@ -574,16 +576,16 @@ function update(dt, t) {
     timeLeft -= dt;
     if (timeLeft <= 10 && Math.ceil(timeLeft) !== lastTick) { lastTick = Math.ceil(timeLeft); if (timeLeft > 0) SFX.tick(); }
     // steering (see "drag anywhere" above). Arrow keys act like a finger sliding steadily.
-    if (touch) { drag.sx = clamp(drag.sx + touch.x * 500 * dt, SX_MIN(), SX_MAX()); drag.ty = clamp(drag.ty + touch.y * 600 * dt, TOP + 70, GY - 80); }
+    if (touch) { drag.u = clamp(drag.u + touch.x * 1.2 * dt, 0, 1); drag.ty = clamp(drag.ty + touch.y * 600 * dt, TOP + 70, GY - 80); }
     const steering = drag.on || !!touch;
     if (car.hurt > 0) car.hurt -= dt;
     const wind = TH.wind ? Math.sin(t * 0.8 + Math.sin(t * 0.31) * 2) * 130 * dt : 0; // strong mountain winds push her up and down
     if (car.hurt > 0.5) { // bumped: knocked back for a moment, then she steers again from wherever she ended up
       car.x += car.vx * dt; car.y += car.vy * dt; const k = Math.exp(-dt * 3); car.vx *= k; car.vy *= k; drag.ty = car.y;
     } else if (steering) {
-      // u: 0 at the left edge, 1 at the right. Left tenth: backward (fastest at the edge); then a still spot; then forward,
-      // gently at first (where she starts) and up to full speed at the right
-      const u = clamp((drag.sx - SX_MIN()) / (SX_MAX() - SX_MIN()), 0, 1);
+      // u below 0.1: backward (fastest at 0); then a still spot; then forward, gently at first (where each touch starts)
+      // and up to full speed at 1
+      const u = drag.u;
       const want = u < 0.1 ? -340 * (1 - u / 0.1) : u < 0.18 ? 0 : u < 0.35 ? 240 * (u - 0.18) / 0.17 : 240 + 440 * (u - 0.35) / 0.65;
       car.vx += (want - car.vx) * Math.min(1, dt * 4); car.x += car.vx * dt;
       drag.ty = clamp(drag.ty + wind, TOP + 70, GY - 80);
@@ -591,7 +593,7 @@ function update(dt, t) {
     } else { // finger lifted: slow down and hover
       const k = Math.exp(-dt * 2.2); car.vx *= k; car.x += car.vx * dt; car.vy = Math.sin(t * 2) * 30; car.y += car.vy * dt + wind; drag.ty = car.y;
     }
-    car.x = clamp(car.x, Math.max(260, cam + 190), STOP()); car.y = clamp(car.y, TOP + 70, GY - 80);
+    car.x = clamp(car.x, VW * 0.5, STOP()); car.y = clamp(car.y, TOP + 70, GY - 80);
     car.tilt = lerp(car.tilt, clamp(car.vy / 2600, -0.18, 0.18) + (car.hurt > 0 ? Math.sin(car.hurt * 30) * 0.12 : 0), Math.min(1, dt * 8));
     // things
     for (const o of things) {
@@ -626,8 +628,10 @@ function update(dt, t) {
     if (L.final) { easterUpdate(); jarUpdate(dt); }
   }
   // camera follows the carpet, and stops with the whole house in view
-  const camMax = L.len - 470, want = state === 'arrive' ? (arriveFlags.card ? L.len - (L.final ? 250 : 300) : camMax) : clamp(car.x - (state === 'play' ? drag.sx : VW * 0.3), 0, camMax);
-  cam = lerp(cam, want, Math.min(1, dt * (state === 'arrive' ? 2 : 6)));
+  // while flying, the carpet is fixed to the middle of the screen: the world moves with it, with no lag
+  const camMax = L.len - 470;
+  if (state === 'play') cam = clamp(car.x - VW * 0.5, 0, camMax);
+  else { const want = state === 'arrive' ? (arriveFlags.card ? L.len - (L.final ? 250 : 300) : camMax) : clamp(car.x - VW * 0.3, 0, camMax); cam = lerp(cam, want, Math.min(1, dt * (state === 'arrive' ? 2 : 6))); }
   spawnTrail(dt, Math.min(1, Math.abs(car.vx) / 400 + 0.2));
 }
 let arriveFlags = {}, newBlankets = [];
@@ -966,7 +970,11 @@ function frame(now) {
   if (state === 'play' || state === 'pause') drawProgress();
   if (state === 'play' && drag.on) { // a soft ring under her finger, so she can see it is steering
     const fx2 = drag.px / K, fy2 = drag.py / K; c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 6; c.beginPath(); c.arc(fx2, fy2, 52, 0, TAU); c.stroke();
-    c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.arc(fx2, fy2, 52, 0, TAU); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.arc(fx2, fy2, 52, 0, TAU); c.fill();
+    // an arrow in the ring shows which way and how fast she is flying
+    const v = clamp(car.vx / 680, -1, 1);
+    if (Math.abs(v) > 0.04) { const d = Math.sign(v), len = 14 + Math.abs(v) * 26; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(fx2 - d * len, fy2); c.lineTo(fx2 + d * len, fy2); c.moveTo(fx2 + d * (len - 14), fy2 - 14); c.lineTo(fx2 + d * len, fy2); c.lineTo(fx2 + d * (len - 14), fy2 + 14); c.stroke(); } }
   BHW.drawFall(c, VW, dt, (inLevel ? Math.max(0, car.vx) : 90) + (TH.wind && inLevel ? 260 : 0), TH.fall);
   if (arriveFlags.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (arriveFlags.flash * 0.7).toFixed(3) + ')'; c.fillRect(0, 0, VW, 1000); arriveFlags.flash = Math.max(0, arriveFlags.flash - dt * 2.5); }
 }
