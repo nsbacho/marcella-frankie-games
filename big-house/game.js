@@ -108,7 +108,7 @@ const SIS_BODY = [-100, -80, 36]; // her head, for bumping into things
 const SIS_COLS = SIS === 'marcella' ? { top: '#ddd2f7', skin: '#f8dcc8' } : { top: '#a9b8ee', skin: '#f8dcc8' };
 let duoOn = false; delete save.duo; // (older versions saved the choice)
 const duo = () => duoOn;
-// Frankie is the little sister: when both girls are in the picture she is drawn a bit smaller (Nick)
+// Frankie is the little sister: she is always drawn a bit smaller than Marcella, solo or together (Nick)
 const FRANKIE_K = 0.86, sizeOf = kid => kid === 'frankie' ? FRANKIE_K : 1;
 const RIDER_SEAT = { x: -20, y: 4 }; // where the girl sits, from the blanket's middle
 // draw a girl picture (same box as the blanket) scaled by k around her seat (sx, sy)
@@ -384,10 +384,11 @@ function drawCarpet(t, x, y, tilt, alpha, empty, sisOn) {
   for (const p of trail) { c.globalAlpha = clamp(p.life, 0, 1) * 0.9; drawTwinkle(p.x - cam, p.y, p.r, p.col); }
   c.globalAlpha = alpha == null ? 1 : alpha;
   c.save(); c.translate(x, y); c.rotate(tilt); if (car.s !== 1) c.scale(car.s, car.s);
-  if (sisOn && PIC.empty.complete && PIC.rider.complete && PIC.sister.complete) {
+  // layered (empty blanket + girl + sister) when her sister is aboard, and always for Frankie, who is drawn smaller
+  if ((sisOn || ME === 'frankie') && PIC.empty.complete && PIC.rider.complete && (!sisOn || PIC.sister.complete)) {
     c.drawImage(PIC.empty, -CX, -CY, CW, CH);
     if (!empty) atSeat(PIC.rider, RIDER_SEAT.x, RIDER_SEAT.y, sizeOf(ME));
-    atSeat(PIC.sister, SIS_SEAT.x, SIS_SEAT.y, sizeOf(SIS));
+    if (sisOn) atSeat(PIC.sister, SIS_SEAT.x, SIS_SEAT.y, sizeOf(SIS));
   } else {
     const pic = empty && PIC.empty.complete ? PIC.empty : PIC.carpet;
     if (pic.complete) c.drawImage(pic, -CX, -CY, CW, CH);
@@ -901,7 +902,7 @@ function drawGrandparents() {
 function drawStanding() {
   if (duo()) { const s = sisNow(); if (!s.sitting) drawStander(PIC.sisStand, s, sizeOf(SIS)); }
   if (arriveFlags.walk == null) return;
-  drawStander(PIC.stand, girlNow(), duo() ? sizeOf(ME) : 1);
+  drawStander(PIC.stand, girlNow(), sizeOf(ME));
 }
 function drawStander(pic, g, k) {
   if (!pic.complete) return;
