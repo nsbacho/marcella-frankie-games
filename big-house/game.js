@@ -108,6 +108,11 @@ const SIS_BODY = [-100, -80, 36]; // her head, for bumping into things
 const SIS_COLS = SIS === 'marcella' ? { top: '#ddd2f7', skin: '#f8dcc8' } : { top: '#a9b8ee', skin: '#f8dcc8' };
 let duoOn = false; delete save.duo; // (older versions saved the choice)
 const duo = () => duoOn;
+// Frankie is the little sister: when both girls are in the picture she is drawn a bit smaller (Nick)
+const FRANKIE_K = 0.86, sizeOf = kid => kid === 'frankie' ? FRANKIE_K : 1;
+const RIDER_SEAT = { x: -20, y: 4 }; // where the girl sits, from the blanket's middle
+// draw a girl picture (same box as the blanket) scaled by k around her seat (sx, sy)
+function atSeat(pic, sx, sy, k) { c.save(); c.translate(sx, sy); c.scale(k, k); c.drawImage(pic, -CX - sx, -CY - sy, CW, CH); c.restore(); }
 const sis = { t: duo() ? 1 : 0 }; // 0: on her cloud; 1: on the blanket; in between: hopping across
 // Mima & Papa's house picture (drawn from the front) covers 680 x 785 units; drawn at HS.
 // Its ground line is at y 780 and its front steps and door are centred at x 494.
@@ -379,8 +384,8 @@ function drawCarpet(t, x, y, tilt, alpha, empty, sisOn) {
   c.save(); c.translate(x, y); c.rotate(tilt); if (car.s !== 1) c.scale(car.s, car.s);
   if (sisOn && PIC.empty.complete && PIC.rider.complete && PIC.sister.complete) {
     c.drawImage(PIC.empty, -CX, -CY, CW, CH);
-    if (!empty) c.drawImage(PIC.rider, -CX, -CY, CW, CH);
-    c.drawImage(PIC.sister, -CX, -CY, CW, CH);
+    if (!empty) atSeat(PIC.rider, RIDER_SEAT.x, RIDER_SEAT.y, sizeOf(ME));
+    atSeat(PIC.sister, SIS_SEAT.x, SIS_SEAT.y, sizeOf(SIS));
   } else {
     const pic = empty && PIC.empty.complete ? PIC.empty : PIC.carpet;
     if (pic.complete) c.drawImage(pic, -CX, -CY, CW, CH);
@@ -638,16 +643,17 @@ function drawSisCloud() {
 // her sister sitting on the cloud, waving one arm (the picture has no near arm; it is drawn here)
 function drawWaving(x, y) {
   if (!PIC.wave.complete) return;
-  c.drawImage(PIC.wave, x + SIS_PIC.x, y + SIS_PIC.y, CW, CH);
-  const sx = x + 24, sy = y - 75, a = -2.2 + Math.sin(frameT * 7) * 0.45, hx = sx + Math.cos(a) * 44, hy = sy + Math.sin(a) * 44;
+  c.save(); c.translate(x, y); const k = sizeOf(SIS); c.scale(k, k);
+  c.drawImage(PIC.wave, SIS_PIC.x, SIS_PIC.y, CW, CH);
+  const sx = 24, sy = -75, a = -2.2 + Math.sin(frameT * 7) * 0.45, hx = sx + Math.cos(a) * 44, hy = sy + Math.sin(a) * 44;
   c.lineCap = 'round'; c.strokeStyle = SIS_COLS.top; c.lineWidth = 9; c.beginPath(); c.moveTo(sx, sy); c.lineTo(hx, hy); c.stroke();
-  c.fillStyle = SIS_COLS.skin; c.beginPath(); c.arc(hx, hy, 5.5, 0, TAU); c.fill();
+  c.fillStyle = SIS_COLS.skin; c.beginPath(); c.arc(hx, hy, 5.5, 0, TAU); c.fill(); c.restore();
 }
 // while she hops between the cloud and the blanket, she is drawn on her own, sailing in an arc
 function drawSisHop() {
   if (sis.t <= 0 || sis.t >= 1) return;
   const a = cloudSpot(), b = seatSpot(), u = sis.t * sis.t * (3 - 2 * sis.t), ax = a.x - 20, ay = a.y - 30;
-  const x = lerp(ax, b.x, u), y = lerp(ay, b.y, u) - Math.sin(u * Math.PI) * 150, s = lerp(1, car.s, u);
+  const x = lerp(ax, b.x, u), y = lerp(ay, b.y, u) - Math.sin(u * Math.PI) * 150, s = lerp(1, car.s, u) * sizeOf(SIS);
   if (!PIC.sister.complete) return;
   c.save(); c.translate(x, y); c.scale(s, s); c.drawImage(PIC.sister, SIS_PIC.x, SIS_PIC.y, CW, CH); c.restore();
 }
@@ -891,16 +897,17 @@ function drawGrandparents() {
   c.restore();
 }
 function drawStanding() {
-  if (duo()) { const s = sisNow(); if (!s.sitting) drawStander(PIC.sisStand, s); }
+  if (duo()) { const s = sisNow(); if (!s.sitting) drawStander(PIC.sisStand, s, sizeOf(SIS)); }
   if (arriveFlags.walk == null) return;
-  drawStander(PIC.stand, girlNow());
+  drawStander(PIC.stand, girlNow(), duo() ? sizeOf(ME) : 1);
 }
-function drawStander(pic, g) {
+function drawStander(pic, g, k) {
   if (!pic.complete) return;
   const w = 200 * STAND_K, h = 636 * STAND_K;
   const d = g.there ? dance(0) : { y: 0, r: 0 };
   c.save(); c.translate(g.x - cam, g.y + d.y); c.rotate((g.sway || 0) + d.r);
   c.fillStyle = 'rgba(59,74,99,.2)'; c.beginPath(); c.ellipse(0, 2, 34, 7, 0, 0, TAU); c.fill();
+  if (k && k !== 1) c.scale(k, k);
   c.drawImage(pic, -w / 2, -632 * STAND_K, w, h); c.restore();
 }
 function easterUpdate() {
