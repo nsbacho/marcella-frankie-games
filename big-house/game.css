@@ -54,6 +54,8 @@ h1.icy{margin:0;padding:.28em .9em .34em;border:5px solid #fff;border-radius:999
 #menu{justify-content:flex-start;padding-top:max(7vh,60px)}
 #start{justify-content:flex-start;padding-top:max(14vh,100px)}
 #start .row{margin-top:56px}
+/* drags on the start screen reach the game underneath (she can fly about); only the button takes taps */
+#start{pointer-events:none}#start .row button{pointer-events:auto}
 .big.go{font-size:44px;padding:16px 64px}
 .sub{font-size:24px;margin:16px 0 0;background:rgba(10,20,64,.55);color:#fff;padding:6px 22px;border-radius:999px;font-weight:600}
 /* a regular grid: chapter name, then five level buttons; every row is as tall as the tallest button (1fr rows) */

@@ -456,6 +456,9 @@ let pickLvl = 0;
 // the start screen (title and "Let's go!") shows when the game opens; after that, Menu buttons go straight to the levels
 function menu(toStart) {
   state = 'menu'; document.body.classList.remove('playing'); show(toStart === true ? 'start' : 'menu');
+  if (toStart === true) { // far out in the endless scenery, so she can fly backward as far as she likes
+    cam = 100000; car.x = cam + VW * 0.5; car.y = 620; car.vx = 90; car.s = 1; drag.ty = 620; flown = false; dragReset();
+  }
   pickLvl = Math.min(save.open, LEVELS.length) - 1;
   if (save.found && save.open > LEVELS.length) pickLvl = LEVELS.length - 1;
   setTheme(pickLvl);
@@ -536,18 +539,22 @@ const U_START = 0.44;
 const drag = { on: false, id: null, px: 0, py: 0, u: U_START, ty: 520 };
 const U_SPAN = () => VW * 0.4; // how far (in world units, after the 1.15 boost) a slide takes from slowest to fastest
 function dragReset() { drag.on = false; drag.id = null; touch = null; }
+// on the start screen she can fly about the same way as in a level (no timer, nothing to hit)
+const freeFly = () => state === 'menu' && screenOn === 'start';
+const canSteer = () => state === 'play' || freeFly();
+let flown = false; // on the start screen she cruises along by herself until the first touch
 cv.addEventListener('pointerdown', e => {
   audio();
-  if (state === 'play') {
+  if (canSteer()) {
     if (drag.id != null) return; // one finger steers; a second finger is ignored
-    e.preventDefault(); drag.id = e.pointerId; drag.on = true; drag.px = e.clientX; drag.py = e.clientY; drag.u = U_START;
+    e.preventDefault(); drag.id = e.pointerId; drag.on = true; drag.px = e.clientX; drag.py = e.clientY; drag.u = U_START; flown = true;
     try { cv.setPointerCapture(e.pointerId); } catch (er) {}
     return;
   }
   easterTap(e.clientX / K + cam, e.clientY / K);
 });
 cv.addEventListener('pointermove', e => {
-  if (e.pointerId !== drag.id || state !== 'play') return;
+  if (e.pointerId !== drag.id || !canSteer()) return;
   const dx = (e.clientX - drag.px) / K, dy = (e.clientY - drag.py) / K; drag.px = e.clientX; drag.py = e.clientY;
   drag.u = clamp(drag.u + dx * 1.15 / U_SPAN(), 0, 1);
   drag.ty = clamp(drag.ty + dy * 1.15, TOP + 70, GY - 80);
@@ -556,14 +563,33 @@ const up = e => { if (e.pointerId === drag.id) { drag.on = false; drag.id = null
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
 // arrow keys too, for a keyboard
 const keys = {};
-addEventListener('keydown', e => { if (!/^Arrow/.test(e.key) || state !== 'play') return; keys[e.key] = 1; keyPad(); e.preventDefault(); });
+addEventListener('keydown', e => { if (!/^Arrow/.test(e.key) || !canSteer()) return; keys[e.key] = 1; flown = true; keyPad(); e.preventDefault(); });
 addEventListener('keyup', e => { if (!/^Arrow/.test(e.key)) return; delete keys[e.key]; keyPad(); });
 function keyPad() { const x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), y = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0); touch = x || y ? { x, y } : null; }
 
 // ---------- each frame ----------
+function speedFor(u) { return u < 0.1 ? -340 * (1 - u / 0.1) : u < 0.18 ? 0 : u < 0.35 ? 240 * (u - 0.18) / 0.17 : 240 + 440 * (u - 0.35) / 0.65; }
+// the start screen: she stays in the middle of the screen and the scenery scrolls, steered just like in a level
+function freeFlyUpdate(dt, t) {
+  // she stays below the Let's go! button, so the title and button never hide her
+  const top = clamp($('goBtn').getBoundingClientRect().bottom / K + 150, TOP + 70, GY - 120);
+  if (touch) { drag.u = clamp(drag.u + touch.x * 1.2 * dt, 0, 1); drag.ty += touch.y * 600 * dt; }
+  drag.ty = clamp(drag.ty, top, GY - 80);
+  car.s = lerp(car.s, 1, Math.min(1, dt * 3.5));
+  if (!flown) { car.vx = 90; car.x += 90 * dt; car.y = lerp(car.y, 620 + Math.sin(t * 1.3) * 22, Math.min(1, dt * 3.5)); drag.ty = car.y; }
+  else if (drag.on || touch) {
+    car.vx += (speedFor(drag.u) - car.vx) * Math.min(1, dt * 4); car.x += car.vx * dt;
+    const ny = lerp(car.y, drag.ty, Math.min(1, dt * 14)); car.vy = (ny - car.y) / Math.max(dt, 1e-3); car.y = ny;
+  } else { const k = Math.exp(-dt * 2.2); car.vx *= k; car.x += car.vx * dt; car.vy = Math.sin(t * 2) * 30; car.y += car.vy * dt; drag.ty = car.y; }
+  car.y = clamp(car.y, top, GY - 80);
+  car.tilt = lerp(car.tilt, flown ? clamp(car.vy / 2600, -0.18, 0.18) : Math.sin(t * 1.3 + 1) * 0.03, Math.min(1, dt * 8));
+  cam = car.x - VW * 0.5;
+  spawnTrail(dt, Math.min(1, Math.abs(car.vx) / 400 + 0.2));
+}
 const STOP = () => L.len - 340; // the carpet is steered down to the house from here
 function update(dt, t) {
   car.t += dt;
+  if (freeFly()) { freeFlyUpdate(dt, t); return; }
   if (state === 'menu' || state === 'msg' && !tEnd) {
     // on the start screen she floats in the middle; with the levels showing she glides down to the lower left corner,
     // a little smaller, so no button covers her
@@ -587,8 +613,7 @@ function update(dt, t) {
     } else if (steering) {
       // u below 0.1: backward (fastest at 0); then a still spot; then forward, gently at first (where each touch starts)
       // and up to full speed at 1
-      const u = drag.u;
-      const want = u < 0.1 ? -340 * (1 - u / 0.1) : u < 0.18 ? 0 : u < 0.35 ? 240 * (u - 0.18) / 0.17 : 240 + 440 * (u - 0.35) / 0.65;
+      const want = speedFor(drag.u);
       car.vx += (want - car.vx) * Math.min(1, dt * 4); car.x += car.vx * dt;
       drag.ty = clamp(drag.ty + wind, TOP + 70, GY - 80);
       const ny = lerp(car.y, drag.ty, Math.min(1, dt * 14)); car.vy = (ny - car.y) / Math.max(dt, 1e-3); car.y = ny;
@@ -920,14 +945,14 @@ function frame(now) {
   if (inLevel && !L.final && state === 'arrive' && tEnd > 2 && !arriveFlags.card) bubble(L.len + COT.door - cam, GY - 300, L.say, clamp((tEnd - 2) / 0.4, 0, 1));
   drawFx(dt);
   if (state === 'play' || state === 'pause') drawProgress();
-  if (state === 'play' && drag.on) { // a soft ring under her finger, so she can see it is steering
+  if (canSteer() && drag.on) { // a soft ring under her finger, so she can see it is steering
     const fx2 = drag.px / K, fy2 = drag.py / K; c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 6; c.beginPath(); c.arc(fx2, fy2, 52, 0, TAU); c.stroke();
     c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.arc(fx2, fy2, 52, 0, TAU); c.fill();
     // an arrow in the ring shows which way and how fast she is flying
     const v = clamp(car.vx / 680, -1, 1);
     if (Math.abs(v) > 0.04) { const d = Math.sign(v), len = 14 + Math.abs(v) * 26; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
       c.beginPath(); c.moveTo(fx2 - d * len, fy2); c.lineTo(fx2 + d * len, fy2); c.moveTo(fx2 + d * (len - 14), fy2 - 14); c.lineTo(fx2 + d * len, fy2); c.lineTo(fx2 + d * (len - 14), fy2 + 14); c.stroke(); } }
-  BHW.drawFall(c, VW, dt, (inLevel ? Math.max(0, car.vx) : 90) + (TH.wind && inLevel ? 260 : 0), TH.fall);
+  BHW.drawFall(c, VW, dt, (inLevel || freeFly() ? Math.max(0, car.vx) : 90) + (TH.wind && inLevel ? 260 : 0), TH.fall);
   if (arriveFlags.flash > 0) { c.fillStyle = 'rgba(255,255,255,' + (arriveFlags.flash * 0.7).toFixed(3) + ')'; c.fillRect(0, 0, VW, 1000); arriveFlags.flash = Math.max(0, arriveFlags.flash - dt * 2.5); }
 }
 // Start once the carpet picture is ready, so the first frame shows the girl.
