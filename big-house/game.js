@@ -617,8 +617,8 @@ function freeFlyUpdate(dt, t) {
 }
 // ---- her sister's cloud on the start screen ----
 const SIS_HOP = 0.55; // seconds for a hop between the cloud and the blanket
-// the cloud stays put on the screen (it doesn't scroll away), on the right, below the Let's go! button
-function cloudSpot() { return { x: VW - Math.min(230, VW * 0.14), y: 760 }; }
+// the cloud stays put on the screen (it doesn't scroll away), on the left, below the Let's go! button
+function cloudSpot() { return { x: Math.max(170, Math.min(230, VW * 0.14)), y: 760 }; }
 function seatSpot() { const b = Math.sin(frameT * 2.2) * 5; return { x: car.x - cam + SIS_SEAT.x * car.s, y: car.y + b + SIS_SEAT.y * car.s }; }
 function setDuo(on) { if (duo() === on) return; save.duo = on; persist(); audio(); SFX.hop(); }
 // a finger on the start screen at (x, y) in screen units: is it on her sister or her cloud?
