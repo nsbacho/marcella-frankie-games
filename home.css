@@ -119,3 +119,8 @@ header img.face{border-color:#bfeaff}
 /* Girls' pages hold four games (beauty room, runner, Hedgehog's Christmas, Journey to the Big House): four cards side by side */
 .kid .grid{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1200px}
 @media (max-width:600px),(max-height:500px){.kid .card{max-width:calc((100% - 48px) / 4)}}
+/* the girls' back arrow matches the round icy buttons in Journey to the Big House */
+.kid .back{width:60px;height:60px;background:linear-gradient(180deg,#f2fcff 0%,#bfeaff 45%,#7cc9f0 100%);border:3px solid #fff;box-shadow:0 4px 0 rgba(10,40,90,.3)}
+.kid .back:active{box-shadow:0 1px 0 rgba(10,40,90,.3)}
+.kid .back svg{width:28px;height:28px}
+@media (max-width:600px),(max-height:500px){.kid .back{width:46px;height:46px;border-width:2px}.kid .back svg{width:22px;height:22px}}
