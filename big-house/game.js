@@ -500,7 +500,7 @@ function drawLevels() {
   const star = STAR_SVG.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"');
   $('levels').innerHTML = CHAPTERS.map((name, ch) => {
     const chOpen = ch * 5 < save.open;
-    return `<div class="lvrow"><div class="chl${chOpen ? '' : ' locked'}"><b>${ch + 1}</b><span>${name}</span></div>` + LEVELS.map((l, i) => {
+    return `<div class="lvrow"><div class="chl${chOpen ? '' : ' locked'}"><span>${name}</span></div>` + LEVELS.map((l, i) => {
       if (l.ch !== ch) return '';
       const open = i < save.open, b = save.best[i];
       return `<button class="lv${open ? '' : ' locked'}${i === pickLvl ? ' sel' : ''}" data-i="${i}" aria-label="Level ${i + 1}: ${l.name}${open ? '' : ' (locked)'}">
