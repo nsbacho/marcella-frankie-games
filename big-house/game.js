@@ -475,7 +475,7 @@ function hits(o, extra) {
 // ---------- screens ----------
 const screens = ['start', 'menu', 'pause', 'msg', 'blankets'];
 let screenOn = 'start';
-function show(id) { screenOn = id; screens.forEach(s => $(s).classList.toggle('on', s === id)); }
+function show(id) { screenOn = id; screens.forEach(s => $(s).classList.toggle('on', s === id)); document.body.classList.toggle('onMenu', id === 'menu'); }
 function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 let toastT = 0;
 function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = secs || 3; }
@@ -487,7 +487,7 @@ let pickLvl = 0;
 function menu(toStart) {
   state = 'menu'; document.body.classList.remove('playing'); show(toStart === true ? 'start' : 'menu');
   if (toStart === true) { // far out in the endless scenery, so she can fly backward as far as she likes
-    cam = 100000; car.x = cam + VW * 0.5; car.y = 620; car.vx = 90; car.s = 1; drag.ty = 620; flown = false; dragReset();
+    cam = 100000; glide = 0; car.x = cam + VW * 0.5; car.y = 620; car.vx = 90; car.s = 1; drag.ty = 620; flown = false; dragReset();
   }
   pickLvl = Math.min(save.open, LEVELS.length) - 1;
   if (save.found && save.open > LEVELS.length) pickLvl = LEVELS.length - 1;
@@ -515,6 +515,12 @@ $('levels').addEventListener('click', e => {
   pickLvl = i; drawLevels(); start(i);
 });
 quickTap($('goBtn'), () => { audio(); SFX.tap(); show('menu'); });
+// back to the start screen (to bring her sister along, or leave her on her cloud). She glides from the corner
+// back to the middle while the scenery keeps rolling, rather than the view jumping to her.
+quickTap($('backBtn'), () => {
+  audio(); SFX.tap(); dragReset(); flown = false;
+  glide = car.x - cam - VW * 0.5; show('start');
+});
 function start(i) {
   audio(); buildLevel(i);
   state = 'play'; document.body.classList.add('playing'); show(null);
@@ -573,6 +579,7 @@ function dragReset() { drag.on = false; drag.id = null; touch = null; }
 const freeFly = () => state === 'menu' && screenOn === 'start';
 const canSteer = () => state === 'play' || freeFly();
 let flown = false; // on the start screen she cruises along by herself until the first touch
+let glide = 0; // after the back arrow: how far left of the middle she still is (shrinks to 0)
 cv.addEventListener('pointerdown', e => {
   audio();
   if (freeFly() && drag.id == null && onCloud(e.clientX / K, e.clientY / K)) { e.preventDefault(); setDuo(!duo()); return; }
@@ -620,7 +627,8 @@ function freeFlyUpdate(dt, t) {
   } else { const k = Math.exp(-dt * 2.2); car.vx *= k; car.x += car.vx * dt; car.vy = Math.sin(t * 2) * 30; car.y += car.vy * dt; drag.ty = car.y; }
   car.y = clamp(car.y, top, GY - 80);
   car.tilt = lerp(car.tilt, flown ? clamp(car.vy / 2600, -0.18, 0.18) : Math.sin(t * 1.3 + 1) * 0.03, Math.min(1, dt * 8));
-  cam = car.x - VW * 0.5;
+  glide *= Math.exp(-dt * 3.5); if (Math.abs(glide) < 0.5) glide = 0;
+  cam = car.x - VW * 0.5 - glide;
   sis.t = clamp(sis.t + (duo() ? 1 : -1) * dt / SIS_HOP, 0, 1);
   spawnTrail(dt, Math.min(1, Math.abs(car.vx) / 400 + 0.2));
 }
