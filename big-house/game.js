@@ -266,8 +266,10 @@ resize();
 const hillY = (x, seed, amp) => Math.sin(x * 0.0021 + seed) * amp + Math.sin(x * 0.0057 + seed * 2.3) * amp * 0.45;
 
 // ---------- things in the sky ----------
-function drawStar(x, y, r, t) {
-  c.save(); c.translate(x, y); c.rotate(Math.sin(t * 3 + x) * 0.15);
+// ph: each star's own starting point in its gentle rock (from its place in the level, so it doesn't change
+// as the screen scrolls: the rock stays the same speed however fast she flies)
+function drawStar(x, y, r, t, ph) {
+  c.save(); c.translate(x, y); c.rotate(Math.sin(t * 3 + (ph || 0)) * 0.15);
   const hg = c.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.7); hg.addColorStop(0, 'rgba(255,236,150,.55)'); hg.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = hg; c.beginPath(); c.arc(0, 0, r * 1.7, 0, TAU); c.fill();
   const g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#fff2a8'); g.addColorStop(0.5, '#f6c443'); g.addColorStop(1, '#d8952a');
   starPath(c, 0, 0, r); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = '#c98a22'; c.stroke();
@@ -1004,7 +1006,7 @@ function frame(now) {
   if (inLevel) {
     for (const o of things) {
       if (o.gone) continue; const x = o.x - cam; if (x < -300 || x > VW + 300) continue;
-      if (o.k === 'star') drawStar(x, o.y, o.r, frameT);
+      if (o.k === 'star') drawStar(x, o.y, o.r, frameT, o.x);
       else if (o.k === 'clock') drawClock(x, o.y, frameT);
       else if (o.k === 'cloud') drawCloud(x, o.y, frameT, true);
       else if (o.k === 'bob') { if (TH.bob === 'cloud') drawCloud(x, o.y, frameT, false); else BHW.drawBob(c, TH.bob, x, o.y, frameT, o.vy || 0); }
