@@ -17,7 +17,8 @@ home.href = KID.home; home.setAttribute('data-loading', 'Back to ' + KID.label +
 
 // ---------- save (one per girl) ----------
 const SKEY = 'bigHouse.' + (KIDS[kidId] ? kidId : 'guest') + '.v1';
-// jar: stars saved up this trip for Mima and Papa; jarMax: how many stars the levels flown this trip had
+// jar: stars caught so far this trip (levels 1 to 20); jarMax: how many stars the levels flown this trip had.
+// (Named from the old star jar; the stars are no longer given away, but Mima and Papa's surprise still depends on them.)
 let save = { open: 1, best: {}, found: 0, muted: false, jar: 0, jarMax: 0 };
 let fresh = true;
 try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && typeof s === 'object') { save = Object.assign(save, s); fresh = false; } } catch (e) {}
@@ -490,8 +491,8 @@ function start(i) {
   state = 'play'; document.body.classList.add('playing'); show(null);
   cam = 0; car.x = VW * 0.5; car.y = 520; car.vx = car.vy = 0; dragReset(); drag.u = U_START; drag.ty = 520; car.hurt = 0; trail.length = 0; fx.length = 0;
   timeLeft = L.time; got = 0; lastTick = 0;
-  if (i === 0) { save.jar = 0; save.jarMax = 0; persist(); } // a new trip starts with an empty jar
-  $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = save.jar;
+  if (i === 0) { save.jar = 0; save.jarMax = 0; persist(); } // a new trip starts counting from zero
+  $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = 0;
   toast(i === 0 ? 'Put a finger anywhere and slide it to fly. Slide right to go faster, or left to go back!' : L.final ? 'Mima and Papa\'s house is at the end!'
     : i % 5 === 0 ? 'Chapter ' + (L.ch + 1) + ': ' + CHAPTERS[L.ch] + '. Level ' + (i + 1) + ': ' + L.name : TH.wind ? 'Level ' + (i + 1) + ': ' + L.name + '. It\'s windy up here, hold on tight!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
 }
@@ -604,7 +605,7 @@ function update(dt, t) {
       if (o.k === 'star' || o.k === 'clock') {
         if (hits(o, 14)) {
           o.gone = true;
-          if (o.k === 'star') { got++; $('stars').textContent = save.jar + got; SFX.star(); burst(o.x, o.y, '#ffe28a', 8); }
+          if (o.k === 'star') { got++; $('stars').textContent = got; SFX.star(); burst(o.x, o.y, '#ffe28a', 8); }
           else { timeLeft += 5; SFX.clock(); burst(o.x, o.y, '#bfeaff', 12); pop(o.x, o.y, '+5 seconds!'); }
         }
       } else if (car.hurt <= 0 && hits(o)) {
@@ -622,10 +623,9 @@ function update(dt, t) {
     car.x = lerp(car.x, tx, Math.min(1, dt * 2.4)); car.y = lerp(car.y, ty, Math.min(1, dt * 2.4)); car.tilt = lerp(car.tilt, 0, dt * 3);
     if (tEnd > 1.3 && !arriveFlags.knock) { arriveFlags.knock = 1; SFX.knock(); if (!L.final) SFX.door(); }
     if (L.final && tEnd > 1.9 && !arriveFlags.yay) { arriveFlags.yay = 1; SFX.yay(); }
-    if (L.final && tEnd > 1.9 && !arriveFlags.boom) { arriveFlags.boom = 1; confettiBoom(); }
     if (L.final && tEnd > 1.9 && Math.random() < dt * 4) hearts();
     if (tEnd > (L.final ? 4.6 : 3.6) && !arriveFlags.card) { arriveFlags.card = 1; endCard(); }
-    if (L.final) { easterUpdate(); jarUpdate(dt); }
+    if (L.final) { easterUpdate(); surpriseUpdate(dt); }
   }
   // camera follows the carpet, and stops with the whole house in view
   // while flying, the carpet is fixed to the middle of the screen: the world moves with it, with no lag
@@ -640,7 +640,7 @@ function arrive() {
   const was = save.best[lvl]; save.best[lvl] = Math.max(was || 0, got);
   if (save.open < lvl + 2) save.open = lvl + 2;
   if (L.final) save.found = (save.found || 0) + 1;
-  // the stars from this level go in the jar; at the big house the jar is given to Mima and Papa and starts again empty
+  // count this level's stars toward the trip; at the big house the trip total picks Mima and Papa's surprise, then starts again
   save.jar += got; save.jarMax += levelStars;
   const had = ORDER.filter(unlocked); save.total += got; newBlankets = ORDER.filter(id => unlocked(id) && !had.includes(id)); own();
   if (L.final) { gift = { n: save.jar, max: Math.max(1, save.jarMax) }; gift.tier = giftTier(gift); save.jar = 0; save.jarMax = 0; }
@@ -662,14 +662,14 @@ function endCard() {
 }
 function endCardInner(left) {
   if (L.final) {
-    const g = gift, more = g.tier < 3 ? ' Fill the jar fuller next time for an even bigger surprise!' : '';
-    const text = !g.n ? 'Big hugs at the big house! They were waiting for you the whole time. Catch stars on the way to fill a jar for them!'
-      : 'You brought them a jar of ' + g.n + (g.n === 1 ? ' star! ' : ' stars! ') + SURPRISE[g.tier] + more;
-    message('You found Mima and Papa!', text, [[g.n, 'stars in the jar'], [fmt(left), 'time to spare']],
+    const g = gift, more = g.tier < 3 ? ' Catch even more stars next time for a bigger surprise!' : '';
+    const text = !g.n ? 'Big hugs at the big house! They were waiting for you the whole time. Catch stars on the way for a surprise!'
+      : 'You caught ' + g.n + (g.n === 1 ? ' star' : ' stars') + ' on the way! ' + SURPRISE[g.tier] + more;
+    message('You found Mima and Papa!', text, [[g.n, 'stars this trip'], [fmt(left), 'time to spare']],
       [['Fly again', 'big', () => start(0)], ['Menu', 'mid', menu]], true);
   } else {
     const chEnd = lvl % 5 === 4 ? ' Chapter ' + (L.ch + 1) + ' done! A good place to stop.' : '';
-    message(L.who + ' opened the door!', '“' + L.say + '”' + chEnd, [[got, 'stars caught'], [save.jar, 'in the jar'], [fmt(left), 'time to spare']],
+    message(L.who + ' opened the door!', '“' + L.say + '”' + chEnd, [[got, 'stars caught'], [save.total, 'stars in all'], [fmt(left), 'time to spare']],
       [['Next level', 'big', () => start(lvl + 1)], ['Menu', 'mid', menu]], true);
   }
 }
@@ -690,37 +690,18 @@ function spawnTrail(dt, amt) {
 }
 function burst(x, y, col, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = 120 + Math.random() * 200; fx.push({ k: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.6, col }); } }
 function pop(x, y, text) { fx.push({ k: 'text', x, y, vx: 0, vy: -60, life: 1.4, text }); }
-// One big confetti explosion from in front of Mima and Papa; it all fades away over five seconds.
-const BOOM = 5;
-function confettiBoom() {
-  const cols = ['#ff78b2', '#ffd23f', '#6ad1ff', '#9b63e6', '#4fc07f', '#ff6b7c', '#ffffff'], x = L.len + HDOOR - 60, y = GY - 220;
-  for (let i = 0; i < 320; i++) {
-    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.5, s = 500 + Math.random() * 1100;
-    fx.push({ k: 'conf', x: x + (Math.random() - 0.5) * 40, y: y + (Math.random() - 0.5) * 40, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: BOOM, col: cols[i % cols.length], rot: Math.random() * TAU, spin: (Math.random() - 0.5) * 16, w: 14 + Math.random() * 10 });
-  }
-}
 function hearts() { const gx = L.len + HDOOR - 60; fx.push({ k: 'heart', x: gx + (Math.random() - 0.5) * 300, y: GY - 200, vx: (Math.random() - 0.5) * 30, vy: -70 - Math.random() * 40, life: 2.5 }); }
-// ---------- the star jar ----------
-// The stars she catches on the whole trip go in a jar. At the big house she gives it to Mima and Papa,
-// and the fuller it is, the bigger the surprise: 1 Papa juggles stars, 2 a dance party, 3 a dance party and fireworks.
+// ---------- Mima and Papa's surprise ----------
+// The more of the trip's stars she caught, the bigger the surprise at the big house:
+// 1 Papa juggles stars, 2 a dance party, 3 a dance party and fireworks.
 let gift = { n: 0, max: 1, tier: 0 };
 const SURPRISE = ['', 'Papa juggles stars for you!', 'Mima and Papa throw a dance party!', 'A dance party AND fireworks over the big house!'];
 function giftTier(g) { if (!g.n) return 0; const f = g.n / g.max; return f >= 0.6 ? 3 : f >= 0.3 ? 2 : 1; }
 const PARTY_LEN = 12;
-const JAR_T = 2.5, JAR_FLY = 0.9, PARTY_T = 3.6; // when the jar flies over, and when the surprise starts (seconds after arriving)
-const jarSpot = () => ({ x: grandX() - 150, y: GY + 12 }); // on the snow just left of Mima
-function jarNow() {
-  if (!L.final || !gift.n || tEnd < JAR_T) return null;
-  const u = clamp((tEnd - JAR_T) / JAR_FLY, 0, 1), to = jarSpot();
-  const from = arriveFlags.jarFrom || (arriveFlags.jarFrom = { x: car.x + 10, y: car.y - 30 });
-  const e = u * u * (3 - 2 * u);
-  return { x: lerp(from.x, to.x, e), y: lerp(from.y, to.y, e) - Math.sin(u * Math.PI) * 140, landed: u >= 1, spin: (1 - u) * Math.sin(u * 9) * 0.3 };
-}
+const PARTY_T = 3.6; // when the surprise starts (seconds after arriving)
 function partyT() { return gift.n && tEnd > PARTY_T ? tEnd - PARTY_T : -1; }
-function jarUpdate(dt) {
+function surpriseUpdate(dt) {
   if (!gift.n) return;
-  const j = jarNow();
-  if (j && j.landed && !arriveFlags.jarIn) { arriveFlags.jarIn = 1; SFX.clock(); burst(j.x, j.y - 40, '#ffe28a', 14); }
   const p = partyT(); if (p < 0) return;
   if (!arriveFlags.party) { arriveFlags.party = 1; SFX.yay(); }
   if (p > PARTY_LEN) return; // the music and fireworks play for a while, then it all settles down
@@ -740,30 +721,6 @@ function fireworkPop(x, y) {
   const cols = ['#ff78b2', '#ffd23f', '#6ad1ff', '#9b63e6', '#4fc07f', '#ffffff'], col = cols[Math.floor(Math.random() * cols.length)];
   for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, s = 230 + Math.random() * 60; fx.push({ k: 'fw', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1.4, col }); }
   SFX.pop();
-}
-// a glass jar with a gold lid, filled with glowing stars; feet at (x, y)
-function drawJar(x, y, fill, t, spin) {
-  c.save(); c.translate(x, y); c.rotate(spin || 0); c.scale(1.3, 1.3);
-  const w = 64, h = 80, top = -h;
-  c.fillStyle = 'rgba(59,74,99,.2)'; c.beginPath(); c.ellipse(0, 2, 36, 7, 0, 0, TAU); c.fill();
-  // glow
-  const gl = c.createRadialGradient(0, -36, 4, 0, -36, 70); gl.addColorStop(0, 'rgba(255,226,138,' + (0.35 + 0.15 * Math.sin(t * 4)) + ')'); gl.addColorStop(1, 'rgba(255,226,138,0)');
-  c.fillStyle = gl; c.fillRect(-80, -110, 160, 150);
-  const body = () => { c.beginPath(); c.moveTo(-18, top + 12); c.lineTo(-18, top + 18); c.quadraticCurveTo(-w / 2, top + 22, -w / 2, top + 40); c.lineTo(-w / 2, -10); c.quadraticCurveTo(-w / 2, 0, -w / 2 + 10, 0); c.lineTo(w / 2 - 10, 0); c.quadraticCurveTo(w / 2, 0, w / 2, -10); c.lineTo(w / 2, top + 40); c.quadraticCurveTo(w / 2, top + 22, 18, top + 18); c.lineTo(18, top + 12); c.closePath(); };
-  body(); c.fillStyle = 'rgba(225,244,255,.55)'; c.fill();
-  // the stars inside, up to how full it is
-  const lvl = -6 - (h - 24) * clamp(fill, 0.08, 1);
-  c.save(); body(); c.clip();
-  const g = c.createLinearGradient(0, lvl, 0, 0); g.addColorStop(0, '#ffe58f'); g.addColorStop(1, '#f2b632');
-  c.fillStyle = g; c.fillRect(-w, lvl, 2 * w, -lvl + 2);
-  const spots = [[-14, -14], [12, -20], [-4, -32], [16, -44], [-16, -48], [2, -58], [-10, -66]];
-  for (let i = 0; i < spots.length; i++) { const [sx, sy] = spots[i]; if (sy < lvl + 4) continue; starPath(c, sx, sy, 6 + 1.5 * Math.sin(t * 3 + i), 5, 0.45); c.fillStyle = '#fffbe6'; c.fill(); }
-  c.restore();
-  body(); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 4; c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(-w / 2 + 9, top + 42); c.lineTo(-w / 2 + 9, -16); c.stroke();
-  c.fillStyle = '#e0b347'; rr(c, -22, top + 2, 44, 13, 4); c.fill(); c.fillStyle = '#c4952e'; c.fillRect(-22, top + 10, 44, 3);
-  c.fillStyle = '#f6f1e8'; rr(c, -12, top - 6, 24, 9, 3); c.fill();
-  c.restore();
 }
 // Papa juggling three stars over his head
 function drawJuggle(p) {
@@ -813,7 +770,7 @@ function easterTap(wx, wy) {
   // the girl: on her blanket, the whole blanket counts too; standing, a box a bit bigger than her
   const onGirl = g.sitting ? Math.abs(wx - car.x) < CW / 2 + 10 && wy > car.y - 200 && wy < car.y + 80
     : Math.abs(wx - g.x) < 70 && wy > g.y - STAND_H - 40 && wy < g.y + 40;
-  // Mima and Papa: their open arms and hands, hair and feet (and the jar at Mima's side)
+  // Mima and Papa: their open arms and hands, hair and feet
   const half = (GAP + grandSpread() + 130) * GS;
   const onGrand = Math.abs(wx - gx) < half && wy > GY - 280 && wy < GY + 60;
   if (onGirl && !(onGrand && !g.sitting && Math.abs(wx - g.x) > 45)) { sendLove(); return; }
@@ -861,11 +818,6 @@ function drawFx(dt) {
     const x = p.x - cam;
     if (p.k === 'spark') { c.globalAlpha = clamp(p.life / 0.6, 0, 1); drawTwinkle(x, p.y, 7, p.col); p.vx *= 0.94; p.vy *= 0.94; }
     else if (p.k === 'text') { c.globalAlpha = clamp(p.life, 0, 1); c.font = '700 34px Fredoka,sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.strokeStyle = '#123a78'; c.strokeText(p.text, x, p.y); c.fillStyle = '#fff'; c.fillText(p.text, x, p.y); }
-    else if (p.k === 'conf') {
-      // burst outward, slow down in the air, flutter down, and fade to nothing by the fifth second
-      const drag = Math.exp(-dt * 2.2); p.vx *= drag; p.vy = p.vy * drag + 160 * dt; p.vx += Math.sin(p.rot * 0.7) * 30 * dt; p.rot += dt * p.spin;
-      c.globalAlpha = clamp(p.life / BOOM, 0, 1) ** 0.7; c.save(); c.translate(x, p.y); c.rotate(p.rot); c.scale(1, Math.cos(p.rot * 1.7)); c.fillStyle = p.col; c.fillRect(-p.w / 2, -5, p.w, 10); c.restore();
-    }
     else if (p.k === 'love') {
       // a heart sailing in an arc from the girl to Mima or Papa, growing as it goes, then a little sparkle
       p.t += dt; if (p.t < 0) continue;
@@ -958,7 +910,6 @@ function frame(now) {
   drawCarpet(frameT, car.x - cam, car.y + Math.sin(frameT * 2.2) * 5, car.tilt, flicker, finale && arriveFlags.walk != null);
   if (finale) {
     drawGrandparents(); drawStanding();
-    const j = jarNow(); if (j) drawJar(j.x - cam, j.y, gift.n / gift.max, frameT, j.spin);
     const p = partyT(); if (p >= 0 && gift.tier === 1) drawJuggle(p);
     if (p >= 0 && gift.tier >= 2) { // coloured party lights on the snow
       const cols = ['255,120,178', '106,209,255', '255,210,63', '155,99,230'], k = Math.min(1, p / 0.8) * clamp(PARTY_LEN + 1 - p, 0, 1);

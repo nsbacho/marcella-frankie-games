@@ -12,7 +12,7 @@ All three pages share `home.css` and `home.js`. The house button inside each gam
 - [Marcella's Secret Beauty Room](beauty-room/): princess dress-up with gowns, hair, makeup and pets.
 - [Frankie's Secret Beauty Room](frankie-beauty-room/): the same dress-up game with Frankie's own character and save.
 - [Run, Baby Fox, Run!](fox-runner/): tap to jump, collect berries, and dress the fox in hats and scarves. Play with the iPad sideways.
-- [Journey to the Big House](big-house/): fly her blanket like a magic carpet through 20 timed levels in 4 chapters (snow, sea, desert, jungle, mountains, sky, the Moon; scenery in `worlds.js`) to find Mima and Papa, steering by dragging a finger anywhere (the carpet copies its movement); stars fill a jar for Mima and Papa and unlock more blankets. One folder for both girls (`?kid=marcella` or `?kid=frankie`, save `bigHouse.<kid>.v1`). Its pictures are made by `magic-carpet/src/sprites.js` and `blankets.js` in the project files.
+- [Journey to the Big House](big-house/): fly her blanket like a magic carpet through 20 timed levels in 4 chapters (snow, sea, desert, jungle, mountains, sky, the Moon; scenery in `worlds.js`) to find Mima and Papa, steering by dragging a finger anywhere (the carpet copies its movement); stars unlock more blankets, and the more she catches on a trip the bigger Mima and Papa's surprise. One folder for both girls (`?kid=marcella` or `?kid=frankie`, save `bigHouse.<kid>.v1`). Its pictures are made by `magic-carpet/src/sprites.js` and `blankets.js` in the project files.
 - [Run, Deeters, Run!](deeters-runner/): the same running game starring Deeters, a fluffy stuffed unicorn. Collect stars for hats and scarves.
 
 ## Add it to the iPad home screen
