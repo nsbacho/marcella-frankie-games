@@ -105,7 +105,7 @@ PIC.wave = img('wave-' + SIS + '.png'); PIC.sisStand = img('stand-' + SIS + '.pn
 // where the sister sits, from the blanket's middle; and the corner of her picture from where she sits
 const SIS_SEAT = { x: -126, y: 23 }, SIS_PIC = { x: -66, y: -162 };
 const SIS_BODY = [-100, -80, 36]; // her head, for bumping into things
-const SIS_COLS = SIS === 'marcella' ? { top: '#ddd2f7', skin: '#f8dcc8' } : { top: '#a9b8ee', skin: '#f8dcc8' };
+const SIS_COLS = SIS === 'marcella' ? { sleeve: '#e3f5ff', skin: '#f8dcc8' } : { sleeve: '#e3f1ff', skin: '#f8dcc8' }; // sheer gown sleeve over her arm
 let duoOn = false; delete save.duo; // (older versions saved the choice)
 const duo = () => duoOn;
 // Frankie is the little sister: she is always drawn a bit smaller than Marcella, solo or together (Nick)
@@ -649,7 +649,8 @@ function drawWaving(x, y) {
   c.save(); c.translate(x, y); const k = sizeOf(SIS); c.scale(k, k);
   c.drawImage(PIC.wave, SIS_PIC.x, SIS_PIC.y, CW, CH);
   const sx = 24, sy = -75, a = -2.2 + Math.sin(frameT * 7) * 0.45, hx = sx + Math.cos(a) * 44, hy = sy + Math.sin(a) * 44;
-  c.lineCap = 'round'; c.strokeStyle = SIS_COLS.top; c.lineWidth = 9; c.beginPath(); c.moveTo(sx, sy); c.lineTo(hx, hy); c.stroke();
+  c.lineCap = 'round'; c.strokeStyle = SIS_COLS.skin; c.lineWidth = 6; c.beginPath(); c.moveTo(sx, sy); c.lineTo(hx, hy); c.stroke();
+  c.globalAlpha = 0.55; c.strokeStyle = SIS_COLS.sleeve; c.lineWidth = 9; c.beginPath(); c.moveTo(sx, sy); c.lineTo(hx, hy); c.stroke(); c.globalAlpha = 1;
   c.fillStyle = SIS_COLS.skin; c.beginPath(); c.arc(hx, hy, 5.5, 0, TAU); c.fill(); c.restore();
 }
 // while she hops between the cloud and the blanket, she is drawn on her own, sailing in an arc
@@ -843,7 +844,7 @@ function dance(who) {
 // Tap Mima or Papa: the girl hops off her blanket and walks over to stand between them, like a family portrait.
 const grandX = () => L.len + HDOOR - 60; // the middle between Mima and Papa (world units)
 function grandSpread() { const w = arriveFlags.walk; return w == null ? 0 : (duo() ? SPREAD_DUO : SPREAD) * clamp((tEnd - w - 0.4) / 1.2, 0, 1); }
-const SPREAD_DUO = 100, SIS_DELAY = 0.3, DUO_GAP = 34; // with her sister: Mima and Papa step further apart, the sister hops off just after her
+const SPREAD_DUO = 112, SIS_DELAY = 0.3, DUO_GAP = 40; // with her sister: Mima and Papa step further apart, the sister hops off just after her
 function grandHead(who) { return { x: grandX() + who * (GAP + grandSpread()) * GS, y: GY + 14 - 228 * GS }; }
 // where the girl is now: on the blanket, or standing (feet on the ground) while she walks over
 const HOP = 0.45, WALK_V = 230;
@@ -906,7 +907,7 @@ function drawStanding() {
 }
 function drawStander(pic, g, k) {
   if (!pic.complete) return;
-  const w = 200 * STAND_K, h = 636 * STAND_K;
+  const w = (pic.naturalWidth || 200) * STAND_K, h = 636 * STAND_K; // the gowns' pictures are wider than 200
   const d = g.there ? dance(0) : { y: 0, r: 0 };
   c.save(); c.translate(g.x - cam, g.y + d.y); c.rotate((g.sway || 0) + d.r);
   c.fillStyle = 'rgba(59,74,99,.2)'; c.beginPath(); c.ellipse(0, 2, 34, 7, 0, 0, TAU); c.fill();
