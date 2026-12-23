@@ -51,23 +51,22 @@ body.playing #homeLink,body.playing #muteBtn{display:none}
 #msg.side .row{flex-direction:column;align-items:stretch;gap:12px}
 #msg.side .big,#msg.side .mid{justify-content:center}
 h1.icy{margin:0;padding:.28em .9em .34em;border:5px solid #fff;border-radius:999px;background:var(--ice);color:var(--ink);font:700 clamp(30px,4.6vw,54px)/1.1 'Cinzel Decorative',serif;box-shadow:0 7px 0 rgba(var(--sh),.35),0 0 34px rgba(190,235,255,.8);max-width:94vw}
-#menu{justify-content:flex-start;padding-top:max(11vh,92px)}
+#menu{justify-content:flex-start;padding-top:max(7vh,60px)}
 .sub{font-size:24px;margin:16px 0 0;background:rgba(10,20,64,.55);color:#fff;padding:6px 22px;border-radius:999px;font-weight:600}
-.chaps{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;justify-content:center}
-.ch{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:rgba(233,246,255,.75);border:3px solid #fff;font-weight:700;font-size:15px;color:#123a78}
-.ch b{font-size:18px}
-.ch svg{width:16px;height:16px}
-.ch.locked{opacity:.5}
-.ch.sel{background:#ffd36b;border-color:#fff}
-.levels{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap;justify-content:center}
-.lv{width:118px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border-radius:24px;background:var(--ice);border:3px solid #fff;box-shadow:0 5px 0 rgba(var(--sh),.35);font-weight:700}
-.lv b{font-size:36px;line-height:1}
-.lv span{font-size:14px;line-height:1.1;min-height:2.2em;display:flex;align-items:center}
-.lv i{font-style:normal;font-size:15px;color:#a8701a}
+.levels{display:flex;flex-direction:column;gap:10px;margin-top:16px;align-items:center}
+.lvrow{display:flex;gap:10px;align-items:stretch}
+.chl{width:150px;display:flex;align-items:center;justify-content:flex-end;gap:8px;text-align:right;color:#fff;font-weight:700;font-size:17px;line-height:1.1;text-shadow:0 2px 6px rgba(10,20,64,.8)}
+.chl b{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(10,20,64,.55);border:2px solid #fff;font-size:16px}
+.chl.locked{opacity:.55}
+.lv{width:150px;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:18px;background:var(--ice);border:3px solid #fff;box-shadow:0 4px 0 rgba(var(--sh),.35);font-weight:700;text-align:left}
+.lv>div{display:flex;flex-direction:column;min-width:0}
+.lv b{font-size:28px;line-height:1;min-width:30px;text-align:center}
+.lv span{font-size:13px;line-height:1.1}
+.lv i{font-style:normal;font-size:13px;color:#a8701a}
 .lv.locked{opacity:.5}
 .lv.sel{outline:5px solid #ffd36b;outline-offset:2px}
 .lv:active{transform:translateY(3px)}
-.lv svg{width:30px;height:30px}
+.lv svg{width:28px;height:28px;flex:none}
 h2{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 8px;color:var(--ink);font-weight:700}
 .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:20px}
 .big{display:inline-flex;align-items:center;gap:12px;background:#2f7fd8;color:#fff;font-size:34px;font-weight:700;padding:12px 48px;border-radius:999px;box-shadow:0 7px 0 #1b4f95;min-height:68px;border:3px solid #fff}
@@ -111,9 +110,10 @@ h2{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 8px;color:var(--
   #menu{padding-top:max(14px,env(safe-area-inset-top))}
   h1.icy{font-size:26px;border-width:3px}
   .sub{font-size:17px;margin-top:8px}
-  .chaps{gap:6px;margin-top:6px}.ch{font-size:12px;padding:3px 9px;border-width:2px}.ch b{font-size:14px}
-  .levels{gap:10px;margin-top:8px}
-  .lv{width:92px;padding:6px 4px;border-radius:18px}.lv b{font-size:26px}.lv span{font-size:12px}.lv i{font-size:12px}.lv svg{width:22px;height:22px}
+  .levels{gap:5px;margin-top:6px}.lvrow{gap:6px}
+  .chl{width:min(96px,calc(100vw - 590px));min-width:76px;font-size:12px;gap:5px}.chl b{width:22px;height:22px;font-size:12px}
+  .lv{width:min(122px,calc((100vw - 152px) / 5));padding:3px 6px;border-radius:13px;border-width:2px;gap:5px;box-shadow:0 3px 0 rgba(var(--sh),.35)}.lv b{font-size:20px;min-width:22px}.lv span{font-size:11px}.lv i{font-size:10px}.lv svg{width:20px;height:20px}
+  #menu .sub{display:none}
   .row{margin-top:10px}
   .big{font-size:24px;padding:6px 34px;min-height:50px}
   .mid{font-size:20px;min-height:48px;padding:8px 22px}

@@ -451,27 +451,27 @@ function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classLi
 const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 16.9 5.9 20.4l1.5-6.8L2.2 9l6.9-.7Z" fill="#f6c443" stroke="#d8952a" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#123a78"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#123a78" stroke-width="2.6" fill="none"/></svg>';
 const HOUSE_SVG = '<svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#a8483a"/></svg>';
-let pickLvl = 0, pickCh = 0;
+let pickLvl = 0;
 function menu() {
   state = 'menu'; document.body.classList.remove('playing'); show('menu');
   pickLvl = Math.min(save.open, LEVELS.length) - 1;
   if (save.found && save.open > LEVELS.length) pickLvl = LEVELS.length - 1;
-  pickCh = LEVELS[pickLvl].ch; setTheme(pickLvl);
+  setTheme(pickLvl);
   drawLevels();
   $('menuSub').textContent = save.found ? 'You found Mima and Papa! Fly again any time.' : 'Fly to find Mima and Papa!';
   car.x = cam + VW * 0.32; car.y = 560; car.vx = car.vy = 0;
 }
-// the menu shows one chapter at a time: tabs for the chapters, then that chapter's five levels
+// the menu shows every level: one row per chapter, the chapter's name on the left, then its five levels
 function drawLevels() {
-  $('chaps').innerHTML = CHAPTERS.map((name, ch) => {
-    const open = ch * 5 < save.open;
-    return `<button class="ch${open ? '' : ' locked'}${ch === pickCh ? ' sel' : ''}" data-ch="${ch}" aria-label="Chapter ${ch + 1}: ${name}${open ? '' : ' (locked)'}">${open ? '' : LOCK_SVG}<b>${ch + 1}</b> ${name}</button>`;
-  }).join('');
-  $('levels').innerHTML = LEVELS.map((l, i) => {
-    if (l.ch !== pickCh) return '';
-    const open = i < save.open, b = save.best[i];
-    return `<button class="lv${open ? '' : ' locked'}${i === pickLvl ? ' sel' : ''}" data-i="${i}" aria-label="Level ${i + 1}: ${l.name}${open ? '' : ' (locked)'}">
-      ${open ? (l.final ? HOUSE_SVG : `<b>${i + 1}</b>`) : LOCK_SVG}<span>${l.name}</span><i>${open && b != null ? STAR_SVG.replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-2px"') + ' ' + b : '&nbsp;'}</i></button>`;
+  const star = STAR_SVG.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"');
+  $('levels').innerHTML = CHAPTERS.map((name, ch) => {
+    const chOpen = ch * 5 < save.open;
+    return `<div class="lvrow"><div class="chl${chOpen ? '' : ' locked'}"><b>${ch + 1}</b><span>${name}</span></div>` + LEVELS.map((l, i) => {
+      if (l.ch !== ch) return '';
+      const open = i < save.open, b = save.best[i];
+      return `<button class="lv${open ? '' : ' locked'}${i === pickLvl ? ' sel' : ''}" data-i="${i}" aria-label="Level ${i + 1}: ${l.name}${open ? '' : ' (locked)'}">
+        ${open ? (l.final ? HOUSE_SVG : `<b>${i + 1}</b>`) : LOCK_SVG}<div><span>${l.name}</span><i>${open && b != null ? star + ' ' + b : '&nbsp;'}</i></div></button>`;
+    }).join('') + '</div>';
   }).join('');
 }
 $('levels').addEventListener('click', e => {
@@ -479,12 +479,6 @@ $('levels').addEventListener('click', e => {
   audio(); SFX.tap();
   if (i >= save.open) { toast('Finish level ' + i + ' first!', 2); return; }
   pickLvl = i; drawLevels(); start(i);
-});
-$('chaps').addEventListener('click', e => {
-  const b = e.target.closest('.ch'); if (!b) return; const ch = +b.dataset.ch;
-  audio(); SFX.tap();
-  if (ch * 5 >= save.open) { toast('Finish chapter ' + ch + ' first!', 2); return; }
-  pickCh = ch; pickLvl = Math.min(save.open - 1, ch * 5 + 4); setTheme(pickLvl); drawLevels();
 });
 function start(i) {
   audio(); buildLevel(i);
