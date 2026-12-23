@@ -92,12 +92,6 @@ h2{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 8px;color:var(--
 .stat{background:#fff;border-radius:22px;padding:8px 22px;min-width:150px;box-shadow:0 3px 0 rgba(var(--sh),.15)}
 .stat b{display:block;font-size:40px;line-height:1.1;color:#2f7fd8}
 .stat span{font-size:18px;font-weight:600}
-/* thumb pad, bottom right */
-#padHit{position:absolute;z-index:6;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:168px;height:168px;border-radius:50%;display:none;align-items:center;justify-content:center;touch-action:none}
-body.playing #padHit{display:flex}
-#pad{position:relative;width:96px;height:96px;border-radius:50%;background:linear-gradient(180deg,rgba(242,252,255,.92),rgba(191,234,255,.85) 45%,rgba(124,201,240,.85));border:4px solid #fff;box-shadow:0 0 0 3px rgba(18,58,120,.55),0 5px 0 3px rgba(10,40,90,.35),0 0 18px rgba(190,235,255,.8);pointer-events:none;transition:transform .1s}
-#pad.on{transform:scale(1.06)}
-#pad .knob{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3d6fb8,#123a78);border:3px solid #fff;box-shadow:0 2px 6px rgba(10,40,90,.4)}
 #toast{position:absolute;left:0;right:0;margin:auto;width:max-content;max-width:90vw;bottom:max(70px,calc(env(safe-area-inset-bottom) + 56px));z-index:6;background:rgba(10,20,64,.7);color:#fff;font-size:26px;font-weight:600;padding:10px 26px;border-radius:999px;opacity:0;transition:opacity .4s;pointer-events:none;text-align:center}
 #toast.on{opacity:1}
 
@@ -113,7 +107,6 @@ body.playing #padHit{display:flex}
   .hud{padding-top:max(8px,env(safe-area-inset-top))}
   .pill{font-size:20px;padding:2px 12px;border-width:2px}.pill .ico{width:22px;height:22px}
   .pill.name{display:none}
-  #padHit{width:132px;height:132px}#pad{width:78px;height:78px}
   .icon{width:46px;height:46px;border-width:2px}.icon svg{width:22px;height:22px}
   #menu{padding-top:max(14px,env(safe-area-inset-top))}
   h1.icy{font-size:26px;border-width:3px}
