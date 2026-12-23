@@ -93,6 +93,21 @@ const PIC = {
 };
 // The carpet picture covers 980 x 560 mockup units; its middle is at (481, 346) of those.
 const CS = 0.4, CW = 980 * CS, CH = 560 * CS, CX = 481 * CS, CY = 346 * CS;
+
+// ---------- flying with her sister ----------
+// On the start screen her sister waves from a little cloud. Tap her and she hops on behind; tap her again and she
+// hops back to her cloud. The choice is kept (save.duo) and carries into the levels.
+// To fly together the game draws the empty blanket, then the girl (rider-<me>.png), then her sister in the seat
+// behind her (sister-<sis>.png). Both pictures cover the same box as the blanket picture.
+const SIS = ME === 'frankie' ? 'marcella' : 'frankie';
+PIC.rider = img('rider-' + ME + '.png'); PIC.sister = img('sister-' + SIS + '.png');
+PIC.wave = img('wave-' + SIS + '.png'); PIC.sisStand = img('stand-' + SIS + '.png');
+// where the sister sits, from the blanket's middle; and the corner of her picture from where she sits
+const SIS_SEAT = { x: -126, y: 23 }, SIS_PIC = { x: -66, y: -162 };
+const SIS_BODY = [-100, -80, 36]; // her head, for bumping into things
+const SIS_COLS = SIS === 'marcella' ? { top: '#ddd2f7', skin: '#f8dcc8' } : { top: '#a9b8ee', skin: '#f8dcc8' };
+const duo = () => !!save.duo;
+const sis = { t: duo() ? 1 : 0 }; // 0: on her cloud; 1: on the blanket; in between: hopping across
 // Mima & Papa's house picture (drawn from the front) covers 680 x 785 units; drawn at HS.
 // Its ground line is at y 780 and its front steps and door are centred at x 494.
 const HS = 0.78, HW = 680 * HS, HH = 785 * HS, HDOOR = 494 * HS, HBASE = 780 * HS;
@@ -356,13 +371,19 @@ function drawBigHouse(x, t) {
 const BODY = [[-130, 4, 30], [-50, 4, 32], [30, 4, 32], [110, 4, 30], [-4, -64, 42]];
 const car = { x: 300, y: 520, vx: 0, vy: 0, hurt: 0, tilt: 0, t: 0, s: 1 }; // s: how big she is drawn (smaller in the menu's corner)
 const trail = [];
-function drawCarpet(t, x, y, tilt, alpha, empty) {
+function drawCarpet(t, x, y, tilt, alpha, empty, sisOn) {
   // sparkly trail of stars behind
   for (const p of trail) { c.globalAlpha = clamp(p.life, 0, 1) * 0.9; drawTwinkle(p.x - cam, p.y, p.r, p.col); }
   c.globalAlpha = alpha == null ? 1 : alpha;
   c.save(); c.translate(x, y); c.rotate(tilt); if (car.s !== 1) c.scale(car.s, car.s);
-  const pic = empty && PIC.empty.complete ? PIC.empty : PIC.carpet;
-  if (pic.complete) c.drawImage(pic, -CX, -CY, CW, CH);
+  if (sisOn && PIC.empty.complete && PIC.rider.complete && PIC.sister.complete) {
+    c.drawImage(PIC.empty, -CX, -CY, CW, CH);
+    if (!empty) c.drawImage(PIC.rider, -CX, -CY, CW, CH);
+    c.drawImage(PIC.sister, -CX, -CY, CW, CH);
+  } else {
+    const pic = empty && PIC.empty.complete ? PIC.empty : PIC.carpet;
+    if (pic.complete) c.drawImage(pic, -CX, -CY, CW, CH);
+  }
   c.restore(); c.globalAlpha = 1;
 }
 function drawTwinkle(x, y, r, col) { starPath(c, x, y, r, 4, 0.35); c.fillStyle = col; c.fill(); }
@@ -436,7 +457,7 @@ function shapes(o) {
   return [[o.x, o.y, o.r]];
 }
 function hits(o, extra) {
-  for (const [bx, by, br] of BODY) for (const [sx, sy, sr] of shapes(o)) {
+  for (const [bx, by, br] of duo() ? BODY.concat([SIS_BODY]) : BODY) for (const [sx, sy, sr] of shapes(o)) {
     if (Math.hypot(car.x + bx - sx, car.y + by - sy) < br + sr + (extra || 0)) return true;
   }
   return false;
@@ -488,7 +509,7 @@ quickTap($('goBtn'), () => { audio(); SFX.tap(); show('menu'); });
 function start(i) {
   audio(); buildLevel(i);
   state = 'play'; document.body.classList.add('playing'); show(null);
-  cam = 0; car.x = VW * 0.5; car.y = 520; car.vx = car.vy = 0; car.s = 1; dragReset(); drag.u = U_START; drag.ty = 520; car.hurt = 0; trail.length = 0; fx.length = 0;
+  cam = 0; car.x = VW * 0.5; car.y = 520; car.vx = car.vy = 0; car.s = 1; dragReset(); drag.u = U_START; drag.ty = 520; car.hurt = 0; trail.length = 0; fx.length = 0; sis.t = duo() ? 1 : 0;
   timeLeft = L.time; got = 0; lastTick = 0;
   if (i === 0) { save.jar = 0; save.jarMax = 0; persist(); } // a new trip starts counting from zero
   $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = 0;
@@ -545,9 +566,10 @@ const canSteer = () => state === 'play' || freeFly();
 let flown = false; // on the start screen she cruises along by herself until the first touch
 cv.addEventListener('pointerdown', e => {
   audio();
+  if (freeFly() && drag.id == null && onCloud(e.clientX / K, e.clientY / K)) { e.preventDefault(); setDuo(!duo()); return; }
   if (canSteer()) {
     if (drag.id != null) return; // one finger steers; a second finger is ignored
-    e.preventDefault(); drag.id = e.pointerId; drag.on = true; drag.px = e.clientX; drag.py = e.clientY; drag.u = U_START; flown = true;
+    e.preventDefault(); drag.id = e.pointerId; drag.on = true; drag.px = e.clientX; drag.py = e.clientY; drag.u = U_START; flown = true; drag.x0 = e.clientX; drag.y0 = e.clientY; drag.t0 = performance.now(); drag.moved = 0;
     try { cv.setPointerCapture(e.pointerId); } catch (er) {}
     return;
   }
@@ -555,11 +577,17 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   if (e.pointerId !== drag.id || !canSteer()) return;
+  drag.moved = Math.max(drag.moved || 0, Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0));
   const dx = (e.clientX - drag.px) / K, dy = (e.clientY - drag.py) / K; drag.px = e.clientX; drag.py = e.clientY;
   drag.u = clamp(drag.u + dx * 1.15 / U_SPAN(), 0, 1);
   drag.ty = clamp(drag.ty + dy * 1.15, TOP + 70, GY - 80);
 });
-const up = e => { if (e.pointerId === drag.id) { drag.on = false; drag.id = null; } };
+const up = e => {
+  if (e.pointerId !== drag.id) return;
+  // a quick tap (not a drag) on her sister on the blanket: she hops back to her cloud
+  if (e.type === 'pointerup' && freeFly() && duo() && sis.t >= 1 && drag.moved < 14 && performance.now() - drag.t0 < 450 && onSisSeat(e.clientX / K, e.clientY / K)) setDuo(false);
+  drag.on = false; drag.id = null;
+};
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
 // arrow keys too, for a keyboard
 const keys = {};
@@ -584,7 +612,43 @@ function freeFlyUpdate(dt, t) {
   car.y = clamp(car.y, top, GY - 80);
   car.tilt = lerp(car.tilt, flown ? clamp(car.vy / 2600, -0.18, 0.18) : Math.sin(t * 1.3 + 1) * 0.03, Math.min(1, dt * 8));
   cam = car.x - VW * 0.5;
+  sis.t = clamp(sis.t + (duo() ? 1 : -1) * dt / SIS_HOP, 0, 1);
   spawnTrail(dt, Math.min(1, Math.abs(car.vx) / 400 + 0.2));
+}
+// ---- her sister's cloud on the start screen ----
+const SIS_HOP = 0.55; // seconds for a hop between the cloud and the blanket
+// the cloud stays put on the screen (it doesn't scroll away), on the right, below the Let's go! button
+function cloudSpot() { return { x: VW - Math.min(230, VW * 0.14), y: 760 }; }
+function seatSpot() { const b = Math.sin(frameT * 2.2) * 5; return { x: car.x - cam + SIS_SEAT.x * car.s, y: car.y + b + SIS_SEAT.y * car.s }; }
+function setDuo(on) { if (duo() === on) return; save.duo = on; persist(); audio(); SFX.hop(); }
+// a finger on the start screen at (x, y) in screen units: is it on her sister or her cloud?
+function onCloud(x, y) { const p = cloudSpot(); return Math.abs(x - p.x) < 120 && y > p.y - 200 && y < p.y + 70; }
+function onSisSeat(x, y) { const p = seatSpot(); return Math.abs(x - (p.x + 20)) < 70 && y > p.y - 175 && y < p.y + 15; }
+function drawSisCloud() {
+  const p = cloudSpot(), bob = Math.sin(frameT * 1.6) * 6;
+  c.save(); c.translate(p.x, p.y + bob);
+  // a soft, friendly white cloud (no face: this one is her sister's seat)
+  c.fillStyle = 'rgba(255,255,255,.95)';
+  for (const [px, py, r] of [[-58, 8, 34], [-22, -6, 44], [24, -10, 46], [62, 6, 32], [0, 18, 40], [-40, 22, 30], [40, 22, 30]]) { c.beginPath(); c.arc(px, py, r, 0, TAU); c.fill(); }
+  c.fillStyle = 'rgba(200,225,250,.55)'; c.beginPath(); c.ellipse(0, 40, 88, 12, 0, 0, TAU); c.fill();
+  c.restore();
+  if (sis.t <= 0) drawWaving(p.x - 20, p.y - 30 + bob);
+}
+// her sister sitting on the cloud, waving one arm (the picture has no near arm; it is drawn here)
+function drawWaving(x, y) {
+  if (!PIC.wave.complete) return;
+  c.drawImage(PIC.wave, x + SIS_PIC.x, y + SIS_PIC.y, CW, CH);
+  const sx = x + 24, sy = y - 75, a = -2.2 + Math.sin(frameT * 7) * 0.45, hx = sx + Math.cos(a) * 44, hy = sy + Math.sin(a) * 44;
+  c.lineCap = 'round'; c.strokeStyle = SIS_COLS.top; c.lineWidth = 9; c.beginPath(); c.moveTo(sx, sy); c.lineTo(hx, hy); c.stroke();
+  c.fillStyle = SIS_COLS.skin; c.beginPath(); c.arc(hx, hy, 5.5, 0, TAU); c.fill();
+}
+// while she hops between the cloud and the blanket, she is drawn on her own, sailing in an arc
+function drawSisHop() {
+  if (sis.t <= 0 || sis.t >= 1) return;
+  const a = cloudSpot(), b = seatSpot(), u = sis.t * sis.t * (3 - 2 * sis.t), ax = a.x - 20, ay = a.y - 30;
+  const x = lerp(ax, b.x, u), y = lerp(ay, b.y, u) - Math.sin(u * Math.PI) * 150, s = lerp(1, car.s, u);
+  if (!PIC.sister.complete) return;
+  c.save(); c.translate(x, y); c.scale(s, s); c.drawImage(PIC.sister, SIS_PIC.x, SIS_PIC.y, CW, CH); c.restore();
 }
 const STOP = () => L.len - 340; // the carpet is steered down to the house from here
 function update(dt, t) {
@@ -594,6 +658,7 @@ function update(dt, t) {
     // on the start screen she floats in the middle; with the levels showing she glides down to the lower left corner,
     // a little smaller, so no button covers her
     const corner = state === 'menu' && (screenOn === 'menu' || screenOn === 'blankets');
+    sis.t = duo() ? 1 : 0;
     const s = corner ? (innerWidth < 720 ? 0.68 : 0.8) : 1, tx = corner ? cam + 30 + CX * s : cam + VW * 0.32, ty = corner ? 1000 - (CH - CY) * s - 25 : 720 + Math.sin(t * 1.3) * 22;
     const k = Math.min(1, dt * 3.5);
     cam += 90 * dt; car.s = lerp(car.s, s, k); car.x = lerp(car.x - cam + 90 * dt, tx - cam, k) + cam; car.y = lerp(car.y, ty + (corner ? Math.sin(t * 1.3) * 8 : 0), k); car.tilt = Math.sin(t * 1.3 + 1) * 0.03;
@@ -767,15 +832,19 @@ function dance(who) {
 // Tap the girl: hearts float from her to Mima and Papa.
 // Tap Mima or Papa: the girl hops off her blanket and walks over to stand between them, like a family portrait.
 const grandX = () => L.len + HDOOR - 60; // the middle between Mima and Papa (world units)
-function grandSpread() { const w = arriveFlags.walk; return w == null ? 0 : SPREAD * clamp((tEnd - w - 0.4) / 1.2, 0, 1); }
+function grandSpread() { const w = arriveFlags.walk; return w == null ? 0 : (duo() ? SPREAD_DUO : SPREAD) * clamp((tEnd - w - 0.4) / 1.2, 0, 1); }
+const SPREAD_DUO = 100, SIS_DELAY = 0.3, DUO_GAP = 34; // with her sister: Mima and Papa step further apart, the sister hops off just after her
 function grandHead(who) { return { x: grandX() + who * (GAP + grandSpread()) * GS, y: GY + 14 - 228 * GS }; }
 // where the girl is now: on the blanket, or standing (feet on the ground) while she walks over
 const HOP = 0.45, WALK_V = 230;
-function girlNow() {
+function girlNow() { return walkerNow(0, -20, 8, duo() ? DUO_GAP : 0); }
+function sisNow() { return walkerNow(SIS_DELAY, SIS_SEAT.x, SIS_SEAT.y, -DUO_GAP); }
+// delay: how long after the first hop she hops; (sx, sy): her seat on the blanket; dx: where she stands, from the middle
+function walkerNow(delay, sx, sy, dx) {
   const w = arriveFlags.walk;
-  const seat = { x: car.x - 20, y: car.y + Math.sin(frameT * 2.2) * 5 + 8 };
-  if (w == null) return { sitting: true, x: seat.x, y: seat.y };
-  const t = tEnd - w, gx = grandX(), feet = GY + 12, startX = seat.x + 10;
+  const seat = { x: car.x + sx, y: car.y + Math.sin(frameT * 2.2) * 5 + sy };
+  if (w == null || tEnd - w < delay) return { sitting: true, x: seat.x, y: seat.y };
+  const t = tEnd - w - delay, gx = grandX() + dx, feet = GY + 12, startX = seat.x + 10;
   if (t < HOP) { const u = t / HOP; return { x: lerp(startX, startX + 40, u), y: lerp(seat.y + 10, feet, u) - Math.sin(u * Math.PI) * 70, hop: true }; }
   const dist = gx - (startX + 40), walkT = dist / WALK_V, u = clamp((t - HOP) / walkT, 0, 1);
   const x = lerp(startX + 40, gx, u), walking = u < 1;
@@ -821,18 +890,23 @@ function drawGrandparents() {
   c.restore();
 }
 function drawStanding() {
-  if (arriveFlags.walk == null || !PIC.stand.complete) return;
-  const g = girlNow(), w = 200 * STAND_K, h = 636 * STAND_K;
+  if (duo()) { const s = sisNow(); if (!s.sitting) drawStander(PIC.sisStand, s); }
+  if (arriveFlags.walk == null) return;
+  drawStander(PIC.stand, girlNow());
+}
+function drawStander(pic, g) {
+  if (!pic.complete) return;
+  const w = 200 * STAND_K, h = 636 * STAND_K;
   const d = g.there ? dance(0) : { y: 0, r: 0 };
   c.save(); c.translate(g.x - cam, g.y + d.y); c.rotate((g.sway || 0) + d.r);
   c.fillStyle = 'rgba(59,74,99,.2)'; c.beginPath(); c.ellipse(0, 2, 34, 7, 0, 0, TAU); c.fill();
-  c.drawImage(PIC.stand, -w / 2, -632 * STAND_K, w, h); c.restore();
+  c.drawImage(pic, -w / 2, -632 * STAND_K, w, h); c.restore();
 }
 function easterUpdate() {
   const w = arriveFlags.walk; if (w == null) return;
   const g = girlNow();
   if (g.walking) { const n = Math.floor((tEnd - w - HOP) * 9 / Math.PI); if (n !== arriveFlags.steps) { arriveFlags.steps = n; SFX.step(); } }
-  if (g.there && !arriveFlags.portrait) {
+  if (g.there && (!duo() || sisNow().there) && !arriveFlags.portrait) {
     arriveFlags.portrait = 1; arriveFlags.flash = 1; SFX.snap();
     burst(grandX(), GY - 120, '#ffe28a', 16); burst(grandX(), GY - 120, '#ffffff', 10);
     for (let i = 0; i < 8; i++) hearts();
@@ -933,7 +1007,10 @@ function frame(now) {
   }
   const flicker = car.hurt > 0 && Math.floor(car.hurt * 12) % 2 ? 0.45 : 1;
   const finale = inLevel && L.final && (state === 'arrive' || state === 'msg');
-  drawCarpet(frameT, car.x - cam, car.y + Math.sin(frameT * 2.2) * 5, car.tilt, flicker, finale && arriveFlags.walk != null);
+  if (freeFly()) drawSisCloud();
+  const sisOn = duo() && sis.t >= 1 && !(finale && !sisNow().sitting);
+  drawCarpet(frameT, car.x - cam, car.y + Math.sin(frameT * 2.2) * 5, car.tilt, flicker, finale && arriveFlags.walk != null, sisOn);
+  if (freeFly()) drawSisHop();
   if (finale) {
     drawGrandparents(); drawStanding();
     const p = partyT(); if (p >= 0 && gift.tier === 1) drawJuggle(p);
