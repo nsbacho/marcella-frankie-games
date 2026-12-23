@@ -354,13 +354,13 @@ function drawBigHouse(x, t) {
 // ---------- the carpet ----------
 // Points on the carpet that bump into things (relative to its middle), and the girl sitting on it.
 const BODY = [[-130, 4, 30], [-50, 4, 32], [30, 4, 32], [110, 4, 30], [-4, -64, 42]];
-const car = { x: 300, y: 520, vx: 0, vy: 0, hurt: 0, tilt: 0, t: 0 };
+const car = { x: 300, y: 520, vx: 0, vy: 0, hurt: 0, tilt: 0, t: 0, s: 1 }; // s: how big she is drawn (smaller in the menu's corner)
 const trail = [];
 function drawCarpet(t, x, y, tilt, alpha, empty) {
   // sparkly trail of stars behind
   for (const p of trail) { c.globalAlpha = clamp(p.life, 0, 1) * 0.9; drawTwinkle(p.x - cam, p.y, p.r, p.col); }
   c.globalAlpha = alpha == null ? 1 : alpha;
-  c.save(); c.translate(x, y); c.rotate(tilt);
+  c.save(); c.translate(x, y); c.rotate(tilt); if (car.s !== 1) c.scale(car.s, car.s);
   const pic = empty && PIC.empty.complete ? PIC.empty : PIC.carpet;
   if (pic.complete) c.drawImage(pic, -CX, -CY, CW, CH);
   c.restore(); c.globalAlpha = 1;
@@ -443,8 +443,9 @@ function hits(o, extra) {
 }
 
 // ---------- screens ----------
-const screens = ['menu', 'pause', 'msg', 'blankets'];
-function show(id) { screens.forEach(s => $(s).classList.toggle('on', s === id)); }
+const screens = ['start', 'menu', 'pause', 'msg', 'blankets'];
+let screenOn = 'start';
+function show(id) { screenOn = id; screens.forEach(s => $(s).classList.toggle('on', s === id)); }
 function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 let toastT = 0;
 function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = secs || 3; }
@@ -452,8 +453,9 @@ const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#123a78"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#123a78" stroke-width="2.6" fill="none"/></svg>';
 const HOUSE_SVG = '<svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#a8483a"/></svg>';
 let pickLvl = 0;
-function menu() {
-  state = 'menu'; document.body.classList.remove('playing'); show('menu');
+// the start screen (title and "Let's go!") shows when the game opens; after that, Menu buttons go straight to the levels
+function menu(toStart) {
+  state = 'menu'; document.body.classList.remove('playing'); show(toStart === true ? 'start' : 'menu');
   pickLvl = Math.min(save.open, LEVELS.length) - 1;
   if (save.found && save.open > LEVELS.length) pickLvl = LEVELS.length - 1;
   setTheme(pickLvl);
@@ -480,10 +482,11 @@ $('levels').addEventListener('click', e => {
   if (i >= save.open) { toast('Finish level ' + i + ' first!', 2); return; }
   pickLvl = i; drawLevels(); start(i);
 });
+quickTap($('goBtn'), () => { audio(); SFX.tap(); show('menu'); });
 function start(i) {
   audio(); buildLevel(i);
   state = 'play'; document.body.classList.add('playing'); show(null);
-  cam = 0; car.x = VW * 0.5; car.y = 520; car.vx = car.vy = 0; dragReset(); drag.u = U_START; drag.ty = 520; car.hurt = 0; trail.length = 0; fx.length = 0;
+  cam = 0; car.x = VW * 0.5; car.y = 520; car.vx = car.vy = 0; car.s = 1; dragReset(); drag.u = U_START; drag.ty = 520; car.hurt = 0; trail.length = 0; fx.length = 0;
   timeLeft = L.time; got = 0; lastTick = 0;
   if (i === 0) { save.jar = 0; save.jarMax = 0; persist(); } // a new trip starts counting from zero
   $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = 0;
@@ -563,7 +566,12 @@ const STOP = () => L.len - 340; // the carpet is steered down to the house from 
 function update(dt, t) {
   car.t += dt;
   if (state === 'menu' || state === 'msg' && !tEnd) {
-    cam += 90 * dt; car.x = cam + VW * 0.32; car.y = 720 + Math.sin(t * 1.3) * 22; car.tilt = Math.sin(t * 1.3 + 1) * 0.03;
+    // on the start screen she floats in the middle; with the levels showing she glides down to the lower left corner,
+    // a little smaller, so no button covers her
+    const corner = state === 'menu' && (screenOn === 'menu' || screenOn === 'blankets');
+    const s = corner ? (innerWidth < 720 ? 0.68 : 0.8) : 1, tx = corner ? cam + 30 + CX * s : cam + VW * 0.32, ty = corner ? 1000 - (CH - CY) * s - 25 : 720 + Math.sin(t * 1.3) * 22;
+    const k = Math.min(1, dt * 3.5);
+    cam += 90 * dt; car.s = lerp(car.s, s, k); car.x = lerp(car.x - cam + 90 * dt, tx - cam, k) + cam; car.y = lerp(car.y, ty + (corner ? Math.sin(t * 1.3) * 8 : 0), k); car.tilt = Math.sin(t * 1.3 + 1) * 0.03;
     spawnTrail(dt, 1); return;
   }
   if (state === 'pause') return;
@@ -925,7 +933,7 @@ function frame(now) {
 }
 // Start once the carpet picture is ready, so the first frame shows the girl.
 let started = false;
-function go() { if (started) return; started = true; menu(); requestAnimationFrame(frame); if (window.ldHide) requestAnimationFrame(() => ldHide()); }
+function go() { if (started) return; started = true; menu(true); requestAnimationFrame(frame); if (window.ldHide) requestAnimationFrame(() => ldHide()); }
 if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
 
 // test hook: lets the automated checks jump around the game

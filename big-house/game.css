@@ -52,6 +52,10 @@ body.playing #homeLink,body.playing #muteBtn{display:none}
 #msg.side .big,#msg.side .mid{justify-content:center}
 h1.icy{margin:0;padding:.28em .9em .34em;border:5px solid #fff;border-radius:999px;background:var(--ice);color:var(--ink);font:700 clamp(30px,4.6vw,54px)/1.1 'Cinzel Decorative',serif;box-shadow:0 7px 0 rgba(var(--sh),.35),0 0 34px rgba(190,235,255,.8);max-width:94vw}
 #menu{justify-content:flex-start;padding-top:max(7vh,60px)}
+#start{justify-content:flex-start;padding-top:max(14vh,100px)}
+#start .sub{margin-top:22px}
+#start .row{margin-top:40px}
+.big.go{font-size:44px;padding:16px 64px}
 .sub{font-size:24px;margin:16px 0 0;background:rgba(10,20,64,.55);color:#fff;padding:6px 22px;border-radius:999px;font-weight:600}
 /* a regular grid: chapter name, then five level buttons; every row is as tall as the tallest button (1fr rows) */
 .levels{display:grid;grid-template-columns:repeat(6,150px);grid-auto-rows:1fr;gap:10px;margin-top:16px;justify-content:center}
@@ -109,6 +113,7 @@ h2{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 8px;color:var(--
   .pill.name{display:none}
   .icon{width:46px;height:46px;border-width:2px}.icon svg{width:22px;height:22px}
   #menu{padding-top:max(14px,env(safe-area-inset-top))}
+  #start{padding-top:max(40px,env(safe-area-inset-top))}#start .sub{margin-top:12px}#start .row{margin-top:18px}.big.go{font-size:30px;padding:8px 44px}
   h1.icy{font-size:26px;border-width:3px}
   .sub{font-size:17px;margin-top:8px}
   .levels{gap:5px 6px;margin-top:6px;grid-template-columns:repeat(6,min(122px,calc((100vw - 60px) / 6)))}
