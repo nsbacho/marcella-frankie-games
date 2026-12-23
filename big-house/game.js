@@ -460,7 +460,6 @@ function menu(toStart) {
   if (save.found && save.open > LEVELS.length) pickLvl = LEVELS.length - 1;
   setTheme(pickLvl);
   drawLevels();
-  $('menuSub').textContent = save.found ? 'You found Mima and Papa! Fly again any time.' : 'Fly to find Mima and Papa!';
   car.x = cam + VW * 0.32; car.y = 560; car.vx = car.vy = 0;
 }
 // the menu shows every level: one row per chapter, the chapter's name on the left, then its five levels
