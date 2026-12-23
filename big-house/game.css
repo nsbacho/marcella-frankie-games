@@ -27,6 +27,8 @@ button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .btns{display:flex;gap:10px;flex:1;justify-content:flex-end}
 body:not(.playing) .stats,body:not(.playing) #pauseBtn,body:not(.playing) .name{visibility:hidden}
 body.playing #homeLink,body.playing #muteBtn{display:none}
+/* the back arrow (top left) shows only on the level menu: it goes back to the start screen, where her sister waits on her cloud */
+#backBtn{display:none}body.onMenu #backBtn{display:grid}
 .pill{display:flex;align-items:center;gap:8px;background:var(--ice);border:3px solid #fff;border-radius:999px;padding:4px 18px;font-weight:700;font-size:28px;line-height:1.2;box-shadow:0 4px 0 rgba(var(--sh),.3);font-variant-numeric:tabular-nums}
 .pill .ico{width:30px;height:30px}
 .pill.name{font:700 22px/1.2 'Cinzel Decorative',serif;padding:9px 22px;white-space:nowrap}
