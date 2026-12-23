@@ -492,7 +492,7 @@ function start(i) {
   timeLeft = L.time; got = 0; lastTick = 0;
   if (i === 0) { save.jar = 0; save.jarMax = 0; persist(); } // a new trip starts with an empty jar
   $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = save.jar;
-  toast(i === 0 ? 'Put a finger anywhere and slide it to fly. Slide right to go faster!' : L.final ? 'Mima and Papa\'s house is at the end!'
+  toast(i === 0 ? 'Put a finger anywhere and slide it to fly. Slide right to go faster, or left to go back!' : L.final ? 'Mima and Papa\'s house is at the end!'
     : i % 5 === 0 ? 'Chapter ' + (L.ch + 1) + ': ' + CHAPTERS[L.ch] + '. Level ' + (i + 1) + ': ' + L.name : TH.wind ? 'Level ' + (i + 1) + ': ' + L.name + '. It\'s windy up here, hold on tight!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
 }
 quickTap($('flyBtn'), () => { SFX.tap(); start(pickLvl); });
@@ -531,10 +531,11 @@ function message(title, text, stats, btns, top) {
 // ---------- input: drag anywhere ----------
 // She puts a finger down anywhere and the carpet copies its movement: slide up an inch and the carpet goes up an inch.
 // While her finger is down the carpet drifts forward; sliding right moves it further across the screen, and the
-// further right it sits, the faster it flies. Lifting the finger makes the carpet slow down and hover.
+// further right it sits, the faster it flies. Sliding it over to the left edge stops it, then flies it backward
+// (to go back for a missed star). Lifting the finger makes the carpet slow down and hover.
 // drag.sx: where the carpet sits across the screen (world units from the left edge); drag.ty: the height it is heading to.
 const drag = { on: false, id: null, px: 0, py: 0, sx: 400, ty: 520 };
-const SX_MIN = () => VW * 0.15, SX_MAX = () => VW * 0.55;
+const SX_MIN = () => Math.max(260, VW * 0.1), SX_MAX = () => VW * 0.55;
 function dragReset() { drag.on = false; drag.id = null; touch = null; }
 cv.addEventListener('pointerdown', e => {
   audio();
@@ -580,7 +581,10 @@ function update(dt, t) {
     if (car.hurt > 0.5) { // bumped: knocked back for a moment, then she steers again from wherever she ended up
       car.x += car.vx * dt; car.y += car.vy * dt; const k = Math.exp(-dt * 3); car.vx *= k; car.vy *= k; drag.ty = car.y;
     } else if (steering) {
-      const u = clamp((drag.sx - SX_MIN()) / (SX_MAX() - SX_MIN()), 0, 1), want = 240 + 440 * u;
+      // u: 0 at the left edge, 1 at the right. Left tenth: backward (fastest at the edge); then a still spot; then forward,
+      // gently at first (where she starts) and up to full speed at the right
+      const u = clamp((drag.sx - SX_MIN()) / (SX_MAX() - SX_MIN()), 0, 1);
+      const want = u < 0.1 ? -340 * (1 - u / 0.1) : u < 0.18 ? 0 : u < 0.35 ? 240 * (u - 0.18) / 0.17 : 240 + 440 * (u - 0.35) / 0.65;
       car.vx += (want - car.vx) * Math.min(1, dt * 4); car.x += car.vx * dt;
       drag.ty = clamp(drag.ty + wind, TOP + 70, GY - 80);
       const ny = lerp(car.y, drag.ty, Math.min(1, dt * 14)); car.vy = (ny - car.y) / Math.max(dt, 1e-3); car.y = ny;
