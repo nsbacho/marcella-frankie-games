@@ -739,7 +739,7 @@ $('#grid').addEventListener('click',e=>{let b;
  if(b=e.target.closest('[data-wear]')){const p=S.gallery[+b.dataset.wear];if(p){S.look={...DEF,...p.look};save();SFX.sparkle();renderStage();toast('Wearing your saved look!')}}});
 function snap(){SFX.snap();const f=$('#flash');f.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('on')));
  const key=Object.keys(DEF).map(k=>S.look[k]).join('|'),isNew=!S.keys.includes(key),had=S.gallery.length;S.gallery.unshift({look:{...S.look},t:Date.now()});S.gallery=S.gallery.slice(0,40);
- if(isNew){S.keys.push(key);S.crowns++;toast('You earned a crown for a brand new look!',1);const un=ALL().filter(i=>i.lock===S.crowns);if(un.length){setTimeout(()=>{SFX.sparkle();confetti()},900);toast('Surprise! You unlocked '+un.map(i=>i.name).join(' and ')+'!',1)}else SFX.sparkle()}
+ if(isNew){S.keys.push(key);S.crowns++;toast('You earned a crown for a brand new look!',1);const un=ALL().filter(i=>i.lock===S.crowns);if(un.length){setTimeout(()=>{SFX.sparkle();confetti()},900);toast('Surprise! You unlocked '+(un.length>2?`${un.length} new things, like ${un[0].name}`:un.map(i=>i.name).join(' and '))+'!',1)}else SFX.sparkle()}
  else toast('Saved to your gallery! Change something to earn a crown.');
  save();renderTop();
  // Only redo what the new portrait changes: on My Portraits add one tile; elsewhere redo the tiles only if a crown unlocked one here.
