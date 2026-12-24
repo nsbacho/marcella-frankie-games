@@ -238,7 +238,7 @@ function hills(c, col, base, off, f1, a1, f2, a2) {
 
 // ---------- obstacles & pickups ----------
 const DIMS = { tall: [62, 178], ball: [54, 54], bird: [58, 34], branch: [132, 0], gap: [128, 0], log: [92, 38], mushroom: [58, 64], hedgehog: [78, 44], puddle: [118, 8], mush2: [104, 74], snail: [72, 44], turtle: [90, 42], frog: [58, 44], bunny: [60, 52], ducks: [118, 36] };
-const MEET = { hedgehog: 'Look, a hedgehog!', snail: 'Look, a snail!', turtle: 'Look, a turtle!', frog: 'Look, a frog!', bunny: 'Look, a bunny!', ducks: 'Look, ducklings!' };
+const MEET = { hedgehog: "Look, it's Hedgie!", snail: 'Look, a snail!', turtle: 'Look, a turtle!', frog: 'Look, a frog!', bunny: 'Look, a bunny!', ducks: 'Look, ducklings!' };
 let met = {};
 function zzz(c, x, y, seed) {
   c.fillStyle = '#ffffff'; const zt = (time * 0.8 + seed * 0.01) % 1, z2 = (zt + 0.5) % 1;
@@ -839,7 +839,7 @@ function setMuteIcon() {
     : `<svg viewBox="0 0 24 24" fill="${C.ink}"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="${C.ink}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 }
 // Pause and sound sit over the game, where fingers are busy tapping to jump: they answer the moment a finger
-// touches them, not when iOS gets round to a click (same as Hedgehog's Christmas).
+// touches them, not when iOS gets round to a click (same as Hedgie's Christmas).
 function quickTap(el, fn) {
   let at = 0;
   el.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); at = Date.now(); fn(); });
