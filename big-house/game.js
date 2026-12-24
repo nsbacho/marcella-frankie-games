@@ -167,7 +167,7 @@ const LEVELS = [
   { name: 'Moon and Stars', theme: 'moon', len: 14000, time: 57, mix: { cloud: 3, flyer: 8, tall: 5, bob: 3, clock: 3 }, house: { wall: '#c8d0f0', roof: '#3a3a6a', trim: '#ffd23f' }, pet: 'alien',
     who: 'A little alien', say: 'Beep boop! Hello, Earth friend! Mima and Papa\'s house is back down on Earth. Fly home!' },
   { name: 'Northern Lights', theme: 'aurora', len: 14500, time: 59, mix: { cloud: 3, flyer: 10, tall: 4, bob: 2, clock: 3 }, house: { wall: '#f6d77a', roof: '#a0662f', trim: '#fff' }, pet: 'bunny',
-    who: 'A bunny', say: 'You\'re so close! Follow the stars to the very big house!' },
+    who: 'A bunny', say: 'You\'re so close! Follow the hearts to the very big house!' },
   { name: 'The Big House', theme: 'home', len: 15000, time: 62, mix: { cloud: 4, bob: 3, flyer: 6, tall: 5, clock: 4 }, final: true }
 ];
 LEVELS.forEach((l, i) => { l.ch = Math.floor(i / 5); });
@@ -268,12 +268,13 @@ const hillY = (x, seed, amp) => Math.sin(x * 0.0021 + seed) * amp + Math.sin(x *
 // ---------- things in the sky ----------
 // ph: each star's own starting point in its gentle rock (from its place in the level, so it doesn't change
 // as the screen scrolls: the rock stays the same speed however fast she flies)
+// the golden hearts she collects (they used to be stars; the code still calls them stars)
 function drawStar(x, y, r, t, ph) {
   c.save(); c.translate(x, y); c.rotate(Math.sin(t * 3 + (ph || 0)) * 0.15);
-  const hg = c.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.7); hg.addColorStop(0, 'rgba(255,236,150,.55)'); hg.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = hg; c.beginPath(); c.arc(0, 0, r * 1.7, 0, TAU); c.fill();
-  const g = c.createLinearGradient(0, -r, 0, r); g.addColorStop(0, '#fff2a8'); g.addColorStop(0.5, '#f6c443'); g.addColorStop(1, '#d8952a');
-  starPath(c, 0, 0, r); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = '#c98a22'; c.stroke();
-  c.strokeStyle = '#fff'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-r * 0.25, -r * 0.35); c.lineTo(-r * 0.05, -r * 0.6); c.stroke();
+  const hg = c.createRadialGradient(0, 0, r * 0.4, 0, 0, r * 1.7); hg.addColorStop(0, 'rgba(255,226,140,.6)'); hg.addColorStop(1, 'rgba(255,226,140,0)'); c.fillStyle = hg; c.beginPath(); c.arc(0, 0, r * 1.7, 0, TAU); c.fill();
+  const s = r * 1.1, g = c.createLinearGradient(0, -s, 0, s); g.addColorStop(0, '#fff1a6'); g.addColorStop(0.5, '#f6c443'); g.addColorStop(1, '#d38a1f');
+  heartPath(c, 0, -s * 0.08, s); c.fillStyle = g; c.fill(); c.lineWidth = 2.5; c.strokeStyle = '#b9761a'; c.stroke();
+  c.strokeStyle = '#fff'; c.lineWidth = 3.5; c.lineCap = 'round'; c.beginPath(); c.arc(-s * 0.48, -s * 0.3, s * 0.26, Math.PI * 1.05, Math.PI * 1.55); c.stroke();
   c.restore();
 }
 function drawClock(x, y, t) {
@@ -479,7 +480,7 @@ function show(id) { screenOn = id; screens.forEach(s => $(s).classList.toggle('o
 function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 let toastT = 0;
 function toast(msg, secs) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); toastT = secs || 3; }
-const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 16.9 5.9 20.4l1.5-6.8L2.2 9l6.9-.7Z" fill="#f6c443" stroke="#d8952a" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12.5 2 8.5 2 5.4 4.4 3 7.3 3c1.9 0 3.6 1 4.7 2.6C13.1 4 14.8 3 16.7 3 19.6 3 22 5.4 22 8.5c0 4-3 7.5-10 12.5Z" fill="#f6c443" stroke="#b9761a" stroke-width="1.4" stroke-linejoin="round"/></svg>'; // a golden heart (was a star)
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#123a78"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#123a78" stroke-width="2.6" fill="none"/></svg>';
 const HOUSE_SVG = '<svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#a8483a"/></svg>';
 let pickLvl = 0;
@@ -534,7 +535,7 @@ function start(i) {
 quickTap($('flyBtn'), () => { SFX.tap(); start(pickLvl); });
 // the blanket picker: her blankets, locked ones greyed with how many more stars they need
 function drawBlankets() {
-  $('blTotal').textContent = save.total === 1 ? 'You have caught 1 star.' : 'You have caught ' + save.total + ' stars.';
+  $('blTotal').textContent = save.total === 1 ? 'You have caught 1 heart.' : 'You have caught ' + save.total + ' hearts.';
   $('blGrid').innerHTML = ORDER.map(id => {
     const open = unlocked(id), more = need(id) - save.total;
     return `<button class="bl${open ? '' : ' locked'}${id === save.blanket ? ' sel' : ''}" data-id="${id}" aria-label="${BLANKETS[id]}${open ? '' : ' (locked)'}">
@@ -544,7 +545,7 @@ function drawBlankets() {
 $('blGrid').addEventListener('click', e => {
   const b = e.target.closest('.bl'); if (!b) return; const id = b.dataset.id;
   audio(); SFX.tap();
-  if (!unlocked(id)) { const m = need(id) - save.total; toast('Catch ' + m + ' more star' + (m === 1 ? '' : 's') + ' to unlock it!', 2.5); return; }
+  if (!unlocked(id)) { const m = need(id) - save.total; toast('Catch ' + m + ' more heart' + (m === 1 ? '' : 's') + ' to unlock it!', 2.5); return; }
   setBlanket(id); drawBlankets();
 });
 quickTap($('blanketBtn'), () => { SFX.tap(); drawBlankets(); show('blankets'); });
@@ -772,14 +773,14 @@ function endCard() {
 }
 function endCardInner(left) {
   if (L.final) {
-    const g = gift, more = g.tier < 3 ? ' Catch even more stars next time for a bigger surprise!' : '';
-    const text = !g.n ? 'Big hugs at the big house! They were waiting for you the whole time. Catch stars on the way for a surprise!'
-      : 'You caught ' + g.n + (g.n === 1 ? ' star' : ' stars') + ' on the way! ' + SURPRISE[g.tier] + more;
-    message('You found Mima and Papa!', text, [[g.n, 'stars this trip'], [fmt(left), 'time to spare']],
+    const g = gift, more = g.tier < 3 ? ' Catch even more hearts next time for a bigger surprise!' : '';
+    const text = !g.n ? 'Big hugs at the big house! They were waiting for you the whole time. Catch hearts on the way for a surprise!'
+      : 'You caught ' + g.n + (g.n === 1 ? ' heart' : ' hearts') + ' on the way! ' + SURPRISE[g.tier] + more;
+    message('You found Mima and Papa!', text, [[g.n, 'hearts this trip'], [fmt(left), 'time to spare']],
       [['Fly again', 'big', () => start(0)], ['Menu', 'mid', menu]], true);
   } else {
     const chEnd = lvl % 5 === 4 ? ' Chapter ' + (L.ch + 1) + ' done! A good place to stop.' : '';
-    message(L.who + ' opened the door!', '“' + L.say + '”' + chEnd, [[got, 'stars caught'], [save.total, 'stars in all'], [fmt(left), 'time to spare']],
+    message(L.who + ' opened the door!', '“' + L.say + '”' + chEnd, [[got, 'hearts caught'], [save.total, 'hearts in all'], [fmt(left), 'time to spare']],
       [['Next level', 'big', () => start(lvl + 1)], ['Menu', 'mid', menu]], true);
   }
 }
@@ -803,9 +804,9 @@ function pop(x, y, text) { fx.push({ k: 'text', x, y, vx: 0, vy: -60, life: 1.4,
 function hearts() { const gx = L.len + HDOOR - 60; fx.push({ k: 'heart', x: gx + (Math.random() - 0.5) * 300, y: GY - 200, vx: (Math.random() - 0.5) * 30, vy: -70 - Math.random() * 40, life: 2.5 }); }
 // ---------- Mima and Papa's surprise ----------
 // The more of the trip's stars she caught, the bigger the surprise at the big house:
-// 1 Papa juggles stars, 2 a dance party, 3 a dance party and fireworks.
+// 1 Papa juggles hearts, 2 a dance party, 3 a dance party and fireworks.
 let gift = { n: 0, max: 1, tier: 0 };
-const SURPRISE = ['', 'Papa juggles stars for you!', 'Mima and Papa throw a dance party!', 'A dance party AND fireworks over the big house!'];
+const SURPRISE = ['', 'Papa juggles hearts for you!', 'Mima and Papa throw a dance party!', 'A dance party AND fireworks over the big house!'];
 function giftTier(g) { if (!g.n) return 0; const f = g.n / g.max; return f >= 0.6 ? 3 : f >= 0.3 ? 2 : 1; }
 const PARTY_LEN = 12;
 const PARTY_T = 3.6; // when the surprise starts (seconds after arriving)
@@ -832,12 +833,12 @@ function fireworkPop(x, y) {
   for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, s = 230 + Math.random() * 60; fx.push({ k: 'fw', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1.4, col }); }
   SFX.pop();
 }
-// Papa juggling three stars over his head
+// Papa juggling three golden hearts over his head
 function drawJuggle(p) {
   const h = grandHead(1), x = h.x - cam, y = h.y - 120;
   for (let i = 0; i < 3; i++) {
     const a = p * 4.2 + i * TAU / 3, sx = x + Math.cos(a) * 58, sy = y - Math.abs(Math.sin(a)) * 70 + 40;
-    starPath(c, sx, sy, 20, 5, 0.45); c.fillStyle = '#ffd23f'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#d8952a'; c.stroke();
+    heartPath(c, sx, sy, 20); c.fillStyle = '#f6c443'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#b9761a'; c.stroke();
   }
 }
 // how Mima, Papa and the girl move to the music (who: -1 Mima, 1 Papa, 0 the girl)
