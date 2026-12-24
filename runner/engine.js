@@ -238,7 +238,7 @@ function hills(c, col, base, off, f1, a1, f2, a2) {
 
 // ---------- obstacles & pickups ----------
 const DIMS = { tall: [62, 178], ball: [54, 54], bird: [58, 34], branch: [132, 0], gap: [128, 0], log: [92, 38], mushroom: [58, 64], hedgehog: [78, 44], puddle: [118, 8], mush2: [104, 74], snail: [72, 44], turtle: [90, 42], frog: [58, 44], bunny: [60, 52], ducks: [118, 36] };
-const MEET = { hedgehog: 'Look, a hedgehog!', snail: 'Look, a snail!', turtle: 'Look, a turtle!', frog: 'Look, a frog!', bunny: 'Look, a bunny!', ducks: 'Look, ducklings!' };
+const MEET = { hedgehog: "Look, it's Hedgie!", snail: 'Look, a snail!', turtle: 'Look, a turtle!', frog: 'Look, a frog!', bunny: 'Look, a bunny!', ducks: 'Look, ducklings!' };
 let met = {};
 function zzz(c, x, y, seed) {
   c.fillStyle = '#ffffff'; const zt = (time * 0.8 + seed * 0.01) % 1, z2 = (zt + 0.5) % 1;
