@@ -137,7 +137,7 @@ const GEMS=[{id:'none',name:'None'},{id:'freckles',name:'Freckles'},{id:'hearts'
 const NAILS=[{id:'none',name:'Natural'},{id:'pinkn',name:'Pink',c:'#ff5c9a'},{id:'purplen',name:'Purple',c:'#9b5de5'},{id:'mintn',name:'Mint',c:'#5fd3a5'},{id:'goldn',name:'Gold',c:'#f2b53f'},{id:'rainn',name:'Rainbow',lock:2},
 {id:'blackn',name:'Punk Black',c:'#1d1a24',dot:'#cfd6e6',lock:3},{id:'limen',name:'Neon Lime',c:'#9cf03f',lock:4},{id:'silvern',name:'Silver Glitter',c:'#bfc8da',glit:1,lock:6},
 {id:'galaxyn',name:'Galaxy Glitter',c:'#3a2f8f',glit:1,lock:8},{id:'candyn',name:'Candy Stripes',alt:['#ff5c9a','#ffffff','#ff5c9a'],lock:10},{id:'holon',name:'Holo Sparkle',alt:['#ff9ad2','#9fd8ff','#c9a7f5'],glit:1,lock:12}];
-const PET=[{id:'kitten',name:'Kitten'},{id:'bunny',name:'Bunny'},{id:'puppy',name:'Puppy'},{id:'deeters',name:'Deeters',only:1},{id:'babyfox',name:'Baby Fox',only:1},{id:'unicorn',name:'Baby Unicorn',lock:3},{id:'hedgehog',name:'Hedgehog',lock:5},{id:'dragon',name:'Baby Dragon',lock:8},
+const PET=[{id:'kitten',name:'Kitten'},{id:'bunny',name:'Bunny'},{id:'puppy',name:'Puppy'},{id:'deeters',name:'Deeters',only:1},{id:'babyfox',name:'Baby Fox',only:1},{id:'unicorn',name:'Baby Unicorn',lock:3},{id:'hedgehog',name:'Hedgie',lock:5},{id:'dragon',name:'Baby Dragon',lock:8},
 {id:'panda',name:'Baby Panda',lock:4},{id:'penguin',name:'Penguin',lock:5},{id:'koala',name:'Koala',nc:'gray',lock:6},{id:'axolotl',name:'Axolotl',nc:'pinkp',lock:7},{id:'tiger',name:'Tiger Cub',nc:'ginger',lock:9},
 {id:'redpanda',name:'Red Panda',lock:10},{id:'sloth',name:'Baby Sloth',nc:'cocoa',lock:12},{id:'elephant',name:'Baby Elephant',nc:'gray',lock:14},{id:'owl',name:'Snowy Owl',nc:'snow',lock:16}];
 const PETCOL={cream:['#fbe7c6','#eccb9a'],snow:['#ffffff','#e3dcec'],gray:['#c3bed2','#9f99b2'],ginger:['#f7b26e','#e08e47'],pinkp:['#ffc4dd','#f59cc3'],cocoa:['#9a6646','#76492f'],
@@ -450,7 +450,7 @@ function char(L){const d=find('dress',L.dress),hc=HAIRC[L.hc]||HAIRC.choc,hp=hai
  +sleeves(d)+(L.cape!=='none'?capeClasp:'')+neckl(L.neck)
  +(hp[2]?`<g transform="${HT}">${hp[2]}</g>`:'')+`<g transform="${HT}">${EAR}${mir(EAR)}<path d="${FACEP}" fill="url(#skinG)"/>`+face(L)
  +hp[1]+accSvg(L.acc)+gemsSvg(L.gems)+'</g>'}
-// The girls' stuffed hedgehog: spiky brown back, cream face and tummy, big fuzzy nose and a red-and-yellow striped scarf.
+// The girls' stuffed hedgehog, Hedgie: spiky brown back, cream face and tummy, big fuzzy nose and a red-and-yellow striped scarf.
 function hedgehog(){const r=rng(31),cx=365,cy=628;let sp='',tips='';
  for(let i=0;i<=56;i++){const a=Math.PI*(.72+1.56*i/56),R=(i%2?50:59)+r()*4,x=cx+R*Math.cos(a),y=cy+R*1.12*Math.sin(a);sp+=(i?'L':'M')+f1(x)+' '+f1(y)}
  sp+='Q365 694 '+f1(cx+57*Math.cos(Math.PI*.72))+' '+f1(cy+57*1.12*Math.sin(Math.PI*.72))+'Z';

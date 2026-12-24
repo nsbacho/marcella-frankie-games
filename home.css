@@ -116,7 +116,7 @@ header img.face{border-color:#bfeaff}
 @keyframes sideTilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (pointer:coarse){#sideways{display:flex}}
 @media (prefers-reduced-motion:reduce){#sideways svg{animation:none}}
-/* Girls' pages hold four games (beauty room, runner, Hedgehog's Christmas, Journey to the Big House): four cards side by side */
+/* Girls' pages hold four games (beauty room, runner, Hedgie's Christmas, Journey to the Big House): four cards side by side */
 .kid .grid{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1200px}
 @media (max-width:600px),(max-height:500px){.kid .card{max-width:calc((100% - 48px) / 4)}}
 /* the girls' back arrow matches the round icy buttons in Journey to the Big House */

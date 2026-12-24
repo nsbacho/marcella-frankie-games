@@ -839,7 +839,7 @@ function setMuteIcon() {
     : `<svg viewBox="0 0 24 24" fill="${C.ink}"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="${C.ink}" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 }
 // Pause and sound sit over the game, where fingers are busy tapping to jump: they answer the moment a finger
-// touches them, not when iOS gets round to a click (same as Hedgehog's Christmas).
+// touches them, not when iOS gets round to a click (same as Hedgie's Christmas).
 function quickTap(el, fn) {
   let at = 0;
   el.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); at = Date.now(); fn(); });

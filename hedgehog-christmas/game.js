@@ -1,4 +1,5 @@
-// Hedgehog's Christmas: catch falling presents, then use them to decorate the hedgehog's own Christmas tree.
+// Hedgie's Christmas: catch falling presents, then use them to decorate Hedgie's own Christmas tree.
+// (Hedgie is the girls' stuffed hedgehog. The folder and save key keep the old 'hedgehog' name so saves and links still work.)
 // Opened from each girl's page as ?kid=marcella or ?kid=frankie, so each girl keeps her own presents, tree and album.
 (function () {
 'use strict';
@@ -270,7 +271,7 @@ const ALL_ITEMS = [
   { id: 'l3', cat: 'lights', name: 'Icy blue lights', need: 90, cols: ['#bfeaff', '#7cc9f0', '#ffffff'] },
   { id: 'o11', cat: 'orn', name: 'Silver star', need: 95, draw: c => starShape(c, 15, '#eef3f8', '#9fb0c2') },
   { id: 'r3', cat: 'garland', name: 'Popcorn', need: 100, cols: ['#fffbea', '#e8394f'] },
-  { id: 'o12', cat: 'orn', name: 'Hedgehog', need: 110, draw: miniHog },
+  { id: 'o12', cat: 'orn', name: 'Hedgie', need: 110, draw: miniHog },
   { id: 't3', cat: 'topper', name: 'Big red bow', need: 120, draw: c => { c.scale(1.7, 1.7); bowShape(c, '#e8394f', '#a81f33'); } },
   { id: 'o13', cat: 'orn', name: 'Red bow', need: 130, draw: c => bowShape(c, '#e8394f', '#a81f33') },
   { id: 'r4', cat: 'garland', name: 'Silver tinsel', need: 140, cols: ['#e6eef6', '#b9c8d8', '#ffffff'] },
@@ -486,7 +487,7 @@ function menuInfo() {
   const nx = nextUnlock(), el = $('menuInfo');
   el.innerHTML = save.total
     ? `<canvas class="ico" data-ico="present" width="64" height="64"></canvas>${save.total} presents caught` + (nx ? ` · Next for the tree: <canvas class="ico" width="64" height="64" data-item="${nx.id}"></canvas>${nx.name} at ${nx.need}` : ' · Everything is unlocked!')
-    : 'Catch presents to unlock decorations for Hedgehog\'s tree!';
+    : 'Catch presents to unlock decorations for Hedgie\'s tree!';
   paintIcons(el);
 }
 function toMenu() { state = 'menu'; document.body.classList.remove('playing', 'treeing'); items = []; hog.tx = VW / 2; show('menu'); menuInfo(); }
@@ -929,7 +930,7 @@ function showPhoto(st, title) {
   if (navigator.canShare && cn.toBlob) cn.toBlob(b => { if (!b) return; const f = new File([b], 'christmas-tree.jpg', { type: 'image/jpeg' }); if (navigator.canShare({ files: [f] })) { photoBlob = f; $('shareBtn').hidden = false; } }, 'image/jpeg', 0.9);
   show('photo');
 }
-$('shareBtn').addEventListener('click', () => { if (photoBlob) navigator.share({ files: [photoBlob], title: "Hedgehog's Christmas tree" }).catch(() => {}); });
+$('shareBtn').addEventListener('click', () => { if (photoBlob) navigator.share({ files: [photoBlob], title: "Hedgie's Christmas tree" }).catch(() => {}); });
 $('photoDone').addEventListener('click', () => { SFX.tap(); show('tree'); });
 $('tAlbum').addEventListener('click', () => { SFX.tap(); renderAlbum(); show('album'); });
 $('albumDone').addEventListener('click', () => { SFX.tap(); show('tree'); });
