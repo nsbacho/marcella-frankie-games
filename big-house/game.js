@@ -939,13 +939,20 @@ function walkerNow(delay, sx, sy, dx) {
   const x = lerp(startX + 40, gx, u), walking = u < 1;
   return { x, y: feet - (walking ? Math.abs(Math.sin((t - HOP) * 9)) * 12 : 0), walking, sway: walking ? Math.sin((t - HOP) * 9) * 0.06 : 0, there: !walking, tThere: t - HOP - walkT };
 }
+// hearts fly from the girl to Mima and Papa; when her sister came along, from both girls (the sister a moment later)
 function sendLove() {
-  const g = girlNow(), from = g.sitting ? { x: g.x + 10, y: g.y - 120 } : { x: g.x, y: g.y - STAND_H * 0.75 };
-  for (let i = 0; i < 6; i++) {
-    const to = grandHead(i % 2 ? 1 : -1);
-    fx.push({ k: 'love', x: from.x, y: from.y, vx: 0, vy: 0, life: 9, t: -i * 0.12, dur: 1.1 + Math.random() * 0.3, x0: from.x, y0: from.y, tx: to.x + (Math.random() - 0.5) * 40, ty: to.y + (Math.random() - 0.5) * 30, arc: 90 + Math.random() * 120 });
+  const girls = [[girlNow(), sizeOf(ME), 0]]; if (duo()) girls.push([sisNow(), sizeOf(SIS), 0.18]);
+  for (const [g, k, wait] of girls) {
+    const from = g.sitting ? { x: g.x + 10, y: g.y - 120 * k } : { x: g.x, y: g.y - STAND_H * 0.75 * k };
+    for (let i = 0; i < 6; i++) loveHeart(from, -wait - i * 0.12, i);
   }
   SFX.love();
+}
+function loveHeart(from, t0, i) {
+  {
+    const to = grandHead(i % 2 ? 1 : -1);
+    fx.push({ k: 'love', x: from.x, y: from.y, vx: 0, vy: 0, life: 9, t: t0, dur: 1.1 + Math.random() * 0.3, x0: from.x, y0: from.y, tx: to.x + (Math.random() - 0.5) * 40, ty: to.y + (Math.random() - 0.5) * 30, arc: 90 + Math.random() * 120 });
+  }
 }
 function easterTap(wx, wy) {
   // taps count as soon as Mima and Papa start coming out (they fade in from 1.4 s)
@@ -953,11 +960,14 @@ function easterTap(wx, wy) {
   const g = girlNow(), gx = grandX();
   // the girl: on her blanket, the whole blanket counts too; standing, a box a bit bigger than her
   const onGirl = g.sitting ? Math.abs(wx - car.x) < CW / 2 + 10 && wy > car.y - 200 && wy < car.y + 80
-    : Math.abs(wx - g.x) < 70 && wy > g.y - STAND_H - 40 && wy < g.y + 40;
+    : Math.abs(wx - g.x) < 70 && wy > g.y - STAND_H - 40 && wy < g.y + 40
+      // her sister, standing beside her, counts too (on the blanket she's inside the blanket's box already)
+      || duo() && !sisNow().sitting && Math.abs(wx - sisNow().x) < 70 && wy > sisNow().y - STAND_H - 40 && wy < sisNow().y + 40;
   // Mima and Papa: their open arms and hands, hair and feet
   const half = (GAP + grandSpread() + 130) * GS;
   const onGrand = Math.abs(wx - gx) < half && wy > GY - 280 && wy < GY + 60;
-  if (onGirl && !(onGrand && !g.sitting && Math.abs(wx - g.x) > 45)) { sendLove(); return; }
+  const nearGirl = Math.abs(wx - g.x) <= 45 || duo() && Math.abs(wx - sisNow().x) <= 45;
+  if (onGirl && !(onGrand && !g.sitting && !nearGirl)) { sendLove(); return; }
   if (!onGrand) return;
   if (arriveFlags.walk == null) { arriveFlags.walk = tEnd; SFX.hop(); }
   else { // she's already on her way or there: Mima and Papa send hearts back
@@ -1129,5 +1139,5 @@ function go() { if (started) return; started = true; menu(true); requestAnimatio
 if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
 
 // test hook: lets the automated checks jump around the game
-window.__bh = { start, setDiff, get diff() { return diff; }, P: () => P(), levelFor, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, setTotal: n => { save.total = n; }, newBlankets: () => newBlankets, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; }, menu, setOpen: n => { save.open = n; }, duo: () => duo(), setDuo };
+window.__bh = { start, sis: () => sisNow(), setDiff, get diff() { return diff; }, P: () => P(), levelFor, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, setTotal: n => { save.total = n; }, newBlankets: () => newBlankets, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; }, menu, setOpen: n => { save.open = n; }, duo: () => duo(), setDuo };
 })();
