@@ -60,6 +60,26 @@ h1.icy{margin:0;padding:.28em .9em .34em;border:5px solid #fff;border-radius:999
 /* drags on the start screen reach the game underneath (she can fly about); only the button takes taps */
 #start{pointer-events:none}#start .row button{pointer-events:auto}
 .big.go{font-size:44px;padding:16px 64px}
+/* Easy, Medium and Hard on the start screen: one, two and three snowflakes, each in its own color */
+#goRow{gap:18px}
+.big.go.dif{font-size:34px;padding:12px 34px;gap:10px}
+.dif .fls{display:inline-flex;gap:1px}.dif svg,.dtag svg{width:22px;height:22px;flex:none}
+.dif.d1{background:#17977f;box-shadow:0 7px 0 #0d5f4f}.dif.d1:active{box-shadow:0 2px 0 #0d5f4f}
+.dif.d2{background:#d63f6c;box-shadow:0 7px 0 #8a2143}.dif.d2:active{box-shadow:0 2px 0 #8a2143}
+/* the level board: a tag under the title says which difficulty, and Medium and Hard have their own colors */
+#menu h1{position:relative}
+.dtag{position:absolute;left:0;right:0;bottom:-15px;margin:auto;width:max-content;display:flex;align-items:center;gap:6px;padding:2px 14px 3px;border:3px solid #fff;border-radius:999px;background:#2f7fd8;color:#fff;font:700 17px/1.2 Fredoka,sans-serif;letter-spacing:0;box-shadow:0 3px 0 rgba(var(--sh),.35)}
+.dtag svg{width:15px;height:15px}
+body.d1 .dtag{background:#17977f}body.d2 .dtag{background:#d63f6c}
+body.d1 #menu h1.icy{background:linear-gradient(180deg,#f0fffa 0%,#c0f0de 45%,#62cfae 100%);color:#0b5446;box-shadow:0 7px 0 rgba(8,70,60,.4),0 0 34px rgba(170,245,220,.75)}
+body.d1 .lv{background:linear-gradient(180deg,#f0fffa 0%,#c4f1e1 50%,#7fdcbf 100%);color:#0b5446;box-shadow:0 4px 0 rgba(8,70,60,.4)}
+body.d1 .chl{background:#11806b;color:#eafff8;box-shadow:0 4px 0 rgba(8,70,60,.45)}
+body.d2 #menu h1.icy{background:linear-gradient(180deg,#fff4f2 0%,#ffd1cb 45%,#f38f9f 100%);color:#6e1430;box-shadow:0 7px 0 rgba(110,20,48,.4),0 0 34px rgba(255,200,210,.7)}
+body.d2 .lv{background:linear-gradient(180deg,#fff4f2 0%,#ffd6cf 50%,#f6a2ac 100%);color:#6e1430;box-shadow:0 4px 0 rgba(110,20,48,.4)}
+body.d2 .chl{background:#a12b55;color:#fff0f5;box-shadow:0 4px 0 rgba(110,20,48,.45)}
+body.d2 .lv i{color:#9a4a12}
+body.d1 #flyBtn{background:#17977f;box-shadow:0 7px 0 #0d5f4f}body.d1 #flyBtn:active{box-shadow:0 2px 0 #0d5f4f}
+body.d2 #flyBtn{background:#d63f6c;box-shadow:0 7px 0 #8a2143}body.d2 #flyBtn:active{box-shadow:0 2px 0 #8a2143}
 .sub{font-size:24px;margin:16px 0 0;background:rgba(10,20,64,.55);color:#fff;padding:6px 22px;border-radius:999px;font-weight:600}
 /* a regular grid: chapter name, then five level buttons; every row is as tall as the tallest button (1fr rows) */
 .levels{display:grid;grid-template-columns:repeat(6,150px);grid-auto-rows:1fr;gap:10px;margin-top:16px;justify-content:center}
@@ -118,6 +138,8 @@ h2{font-size:clamp(30px,4.2vw,46px);line-height:1.05;margin:0 0 8px;color:var(--
   .icon{width:46px;height:46px;border-width:2px}.icon svg{width:22px;height:22px}
   #menu{padding-top:max(14px,env(safe-area-inset-top))}
   #start{padding-top:max(40px,env(safe-area-inset-top))}#start .row{margin-top:28px}.big.go{font-size:30px;padding:8px 44px}
+  #goRow{gap:10px}.big.go.dif{font-size:22px;padding:6px 18px;gap:6px;min-height:50px}.dif svg{width:15px;height:15px}
+  .dtag{font-size:11px;padding:1px 9px 2px;border-width:2px;bottom:-9px;gap:4px}.dtag svg{width:10px;height:10px}
   h1.icy{font-size:26px;border-width:3px}
   .sub{font-size:17px;margin-top:8px}
   .levels{gap:5px 6px;margin-top:6px;grid-template-columns:repeat(6,min(122px,calc((100vw - 60px) / 6)))}

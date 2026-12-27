@@ -36,6 +36,19 @@ if (!save.v) {
   save.v = 2;
 }
 if (!(save.jar >= 0)) save.jar = 0; if (!(save.jarMax >= 0)) save.jarMax = 0;
+// Easy, Medium and Hard (picked on the start screen each visit). Easy keeps the progress from before there were
+// difficulties (open, best, found, jar at the top of the save); Medium and Hard each have their own in save.d.
+// Hearts from every difficulty count toward blankets (save.total).
+const DIFFS = ['Easy', 'Medium', 'Hard'];
+let diff = 0;
+if (!save.d || typeof save.d !== 'object') save.d = {};
+function P() {
+  if (!diff) return save;
+  const d = save.d[diff] || (save.d[diff] = {});
+  if (!(d.open >= 1)) d.open = 1; if (!d.best || typeof d.best !== 'object') d.best = {};
+  if (!(d.found >= 0)) d.found = 0; if (!(d.jar >= 0)) d.jar = 0; if (!(d.jarMax >= 0)) d.jarMax = 0;
+  return d;
+}
 const persist = () => { try { localStorage.setItem(SKEY, JSON.stringify(save)); } catch (e) {} };
 
 // ---------- blankets ----------
@@ -195,6 +208,7 @@ const SFX = {
   star() { const sc = [1047, 1175, 1319, 1568, 1760, 2093]; bell(sc[starNote++ % sc.length], 0, 0.13); },
   clock() { [880, 1320, 1760].forEach((f, i) => bell(f, i * 0.07, 0.14)); },
   bump() { tone(220, 0, 0.3, 'triangle', 0.3, 90); tone(130, 0.03, 0.25, 'sine', 0.25, 70); },
+  whoosh() { tone(700, 0, 0.5, 'sine', 0.12, 160); tone(420, 0.05, 0.6, 'triangle', 0.08, 110); },
   knock() { [0, 0.22, 0.44].forEach(w => tone(150, w, 0.1, 'triangle', 0.4, 90)); },
   door() { [523, 659, 784].forEach((f, i) => bell(f, 0.6 + i * 0.1, 0.12)); },
   over() { [784, 659, 523, 392].forEach((f, i) => tone(f, i * 0.16, 0.35, 'triangle', 0.15)); },
@@ -285,6 +299,29 @@ function drawClock(x, y, t) {
   c.fillStyle = '#2f7fd8'; rr(c, -8, -42, 16, 9, 4); c.fill();
   c.fillStyle = '#fff'; c.font = '700 22px Fredoka,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
   c.lineWidth = 5; c.strokeStyle = '#2f7fd8'; c.strokeText('+5', 0, 46); c.fillText('+5', 0, 46);
+  c.restore();
+}
+// a wind cloud: puffed pink cheeks and an O mouth, blowing a gust to its left (toward her)
+function drawWind(x, y, t) {
+  c.save(); c.translate(x, y);
+  const g = c.createLinearGradient(-GUST, 0, -60, 0); g.addColorStop(0, 'rgba(220,240,255,0)'); g.addColorStop(1, 'rgba(220,240,255,.42)');
+  c.fillStyle = g; c.beginPath(); c.moveTo(-60, -GUST_H * 0.55); c.quadraticCurveTo(-GUST * 0.55, -GUST_H * 1.2, -GUST, -GUST_H * 0.9);
+  c.lineTo(-GUST, GUST_H); c.quadraticCurveTo(-GUST * 0.55, GUST_H * 1.25, -60, GUST_H * 0.4); c.closePath(); c.fill();
+  c.lineCap = 'round'; c.setLineDash([90, 46]); c.lineDashOffset = t * 420; // the streaks rush left
+  for (const [dy, len, w] of [[-50, 0.68, 6], [-14, 0.86, 7], [22, 0.74, 6], [56, 0.58, 5]]) {
+    c.beginPath(); c.moveTo(-70, dy); const L2 = GUST * len;
+    c.bezierCurveTo(-70 - L2 * 0.35, dy - 14, -70 - L2 * 0.7, dy + 14, -70 - L2, dy);
+    c.strokeStyle = 'rgba(60,120,200,.3)'; c.lineWidth = w + 4; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = w; c.stroke();
+  }
+  c.setLineDash([]);
+  const pal = BHW.CLOUD[TH.cloud || 'night'], puff = 1 + Math.sin(t * 6) * 0.04;
+  for (const [px, py, rx, ry, col] of [[0, 0, 90, 40, pal[0]], [-46, -22, 38, 0, pal[1]], [14, -40, 48, 0, pal[2]], [62, -12, 36, 0, pal[1]], [-70, 8, 30, 0, pal[1]]]) {
+    c.fillStyle = col; c.beginPath(); if (ry) c.ellipse(px, py, rx, ry, 0, 0, TAU); else c.arc(px, py, rx, 0, TAU); c.fill();
+  }
+  c.fillStyle = '#ffb8cc'; for (const dx of [-44, 4]) { c.beginPath(); c.arc(dx, 4, 15 * puff, 0, TAU); c.fill(); } // puffed cheeks
+  c.strokeStyle = pal[3]; c.lineWidth = 5; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-34, -22); c.lineTo(-22, -18); c.moveTo(-4, -22); c.lineTo(8, -18); c.stroke(); // squeezed-shut eyes
+  c.fillStyle = pal[3]; c.beginPath(); c.ellipse(-64, 4, 10 * puff, 12 * puff, 0, 0, TAU); c.fill(); // the O mouth, blowing
   c.restore();
 }
 function drawCloud(x, y, t, sleepy) {
@@ -402,9 +439,20 @@ function drawTwinkle(x, y, r, col) { starPath(c, x, y, r, 4, 0.35); c.fillStyle 
 let state = 'menu', lvl = 0, L = LEVELS[0], cam = 0, timeLeft = 0, got = 0, things = [], fx = [], tEnd = 0, lastTick = 0;
 let levelStars = 0; // how many stars this level has
 let touch = null; // arrow keys held: x and y each -1, 0 or 1
+// Medium: a third more to dodge, half the sleepy clouds become wind clouds, faster birds, 10% less time (and one more clock).
+// Hard: the same, on journeys half as long again (so twice as many things), with a little less time to spare.
+function levelFor(i) {
+  const b = LEVELS[i]; if (!diff) return b;
+  const hard = diff > 1, more = hard ? 2 : 1.33, mix = {};
+  for (const k in b.mix) mix[k] = k === 'clock' ? Math.round(b.mix[k] * (hard ? 1.5 : 1)) : Math.round(b.mix[k] * more);
+  mix.clock = (mix.clock || 0) + 1; // one extra clock, since a gust costs a few seconds
+  const c = mix.cloud || 0, w = Math.max(2, Math.ceil(c / 2)); mix.wind = w; mix.cloud = Math.max(0, c - w);
+  return Object.assign({}, b, { len: Math.round(b.len * (hard ? 1.5 : 1)), time: Math.round(b.time * (hard ? 1.275 : 0.9)), mix });
+}
+const GUST = 460, GUST_H = 80; // a wind cloud's gust reaches this far to its left, and this far up and down
 function buildLevel(i) {
-  L = LEVELS[i]; lvl = i; setTheme(i);
-  const r = rng(101 + i * 977), fast = 1 + L.ch * 0.1;
+  L = levelFor(i); lvl = i; setTheme(i);
+  const r = rng(101 + i * 977 + diff * 31), fast = (1 + L.ch * 0.1) * (diff ? 1.25 : 1);
   things = [];
   const bag = []; for (const k in L.mix) for (let n = 0; n < L.mix[k]; n++) bag.push(k);
   for (let n = bag.length - 1; n > 0; n--) { const j = Math.floor(r() * (n + 1)); [bag[n], bag[j]] = [bag[j], bag[n]]; }
@@ -412,6 +460,7 @@ function buildLevel(i) {
   bag.forEach((k, n) => {
     const x = start + step * (n + 0.3 + r() * 0.4);
     if (k === 'cloud') things.push({ k, x, y: 260 + r() * 460, r: 70 });
+    else if (k === 'wind') things.push({ k, x, y: 300 + r() * 360, r: 70, cd: 0 });
     else if (k === 'bob') things.push({ k, x, y: 480, amp: 220, ph: r() * TAU, r: 70, sp: 1.4 * (1 + L.ch * 0.06) });
     else if (k === 'tall') things.push({ k, kind: TH.tall, x, h: 360 + r() * 160, seed: n });
     else if (k === 'flyer') things.push({ k, x: x + 400, y: 260 + r() * 400, ph: r() * TAU, v: (160 + r() * 60) * fast, r: 40 });
@@ -451,13 +500,14 @@ function blocked(x, y) {
     if (o.k === 'tall') { if (Math.abs(x - o.x) < o.h * 0.4 && y > GY - o.h - 40) return true; }
     else if (o.k === 'hang') { if (Math.abs(x - o.x) < 170 && y < o.b + 60) return true; }
     else if (o.k === 'bob') { if (Math.abs(x - o.x) < 160) return true; }
+    else if (o.k === 'wind') { if (Math.hypot(x - o.x, y - o.y) < 160 || x > o.x - GUST - 60 && x < o.x && Math.abs(y - o.y) < GUST_H + 50) return true; }
     else if (Math.hypot(x - o.x, y - o.y) < (o.r || 40) + 90) return true;
   }
   return false;
 }
 // Circles each obstacle bumps with, right now.
 function shapes(o) {
-  if (o.k === 'cloud' || o.k === 'bob') return [[o.x, o.y + 6, 46], [o.x - 44, o.y - 8, 30], [o.x + 48, o.y - 4, 28]];
+  if (o.k === 'cloud' || o.k === 'bob' || o.k === 'wind') return [[o.x, o.y + 6, 46], [o.x - 44, o.y - 8, 30], [o.x + 48, o.y - 4, 28]];
   if (o.k === 'flyer') return [[o.x, o.y, 34]];
   if (o.k === 'tall') { // four circles up its middle, sized to its shape (see TALL in worlds.js)
     const pr = (BHW.TALL[o.kind] || BHW.TALL.pine).prof, a = [];
@@ -484,26 +534,37 @@ const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12.5 2 8.5 2 5
 const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#123a78"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#123a78" stroke-width="2.6" fill="none"/></svg>';
 const HOUSE_SVG = '<svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10h-6v-6H9v6H3Z" fill="#a8483a"/></svg>';
 let pickLvl = 0;
-// the start screen (title and "Let's go!") shows when the game opens; after that, Menu buttons go straight to the levels
+// the start screen (title and Easy, Medium, Hard) shows when the game opens; after that, Menu buttons go straight to the levels
 function menu(toStart) {
   state = 'menu'; document.body.classList.remove('playing'); show(toStart === true ? 'start' : 'menu');
   if (toStart === true) { // far out in the endless scenery, so she can fly backward as far as she likes
     cam = 100000; glide = 0; car.x = cam + VW * 0.5; car.y = 620; car.vx = 90; car.s = 1; drag.ty = 620; flown = false; dragReset();
   }
-  pickLvl = Math.min(save.open, LEVELS.length) - 1;
-  if (save.found && save.open > LEVELS.length) pickLvl = LEVELS.length - 1;
-  setTheme(pickLvl);
-  drawLevels();
+  board();
   car.x = cam + VW * 0.32; car.y = 560; car.vx = car.vy = 0;
 }
 // the menu shows every level: one row per chapter, the chapter's name on the left, then its five levels
+function board() {
+  const pr = P();
+  pickLvl = Math.min(pr.open, LEVELS.length) - 1;
+  if (pr.found && pr.open > LEVELS.length) pickLvl = LEVELS.length - 1;
+  setTheme(pickLvl);
+  drawLevels();
+}
+// pick Easy, Medium or Hard: the level board takes that difficulty's colors and progress
+function setDiff(d) {
+  diff = d; document.body.classList.toggle('d1', d === 1); document.body.classList.toggle('d2', d === 2);
+  $('dTag').innerHTML = FLAKE.repeat(d + 1) + DIFFS[d]; board();
+}
+const FLAKE = '<svg viewBox="0 0 24 24"><use href="#flake"/></svg>';
 function drawLevels() {
+  const pr = P();
   const star = STAR_SVG.replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px"');
   $('levels').innerHTML = CHAPTERS.map((name, ch) => {
-    const chOpen = ch * 5 < save.open;
+    const chOpen = ch * 5 < pr.open;
     return `<div class="lvrow"><div class="chl${chOpen ? '' : ' locked'}"><span>${name}</span></div>` + LEVELS.map((l, i) => {
       if (l.ch !== ch) return '';
-      const open = i < save.open, b = save.best[i];
+      const open = i < pr.open, b = pr.best[i];
       return `<button class="lv${open ? '' : ' locked'}${i === pickLvl ? ' sel' : ''}" data-i="${i}" aria-label="Level ${i + 1}: ${l.name}${open ? '' : ' (locked)'}">
         ${open ? (l.final ? HOUSE_SVG : `<b>${i + 1}</b>`) : LOCK_SVG}<div><span>${l.name}</span><i>${open && b != null ? star + ' ' + b : '&nbsp;'}</i></div></button>`;
     }).join('') + '</div>';
@@ -512,10 +573,10 @@ function drawLevels() {
 $('levels').addEventListener('click', e => {
   const b = e.target.closest('.lv'); if (!b) return; const i = +b.dataset.i;
   audio(); SFX.tap();
-  if (i >= save.open) { toast('Finish level ' + i + ' first!', 2); return; }
+  if (i >= P().open) { toast('Finish level ' + i + ' first!', 2); return; }
   pickLvl = i; drawLevels(); start(i);
 });
-quickTap($('goBtn'), () => { audio(); SFX.tap(); show('menu'); });
+document.querySelectorAll('#goRow .dif').forEach(b => quickTap(b, () => { audio(); SFX.tap(); setDiff(+b.dataset.d); show('menu'); }));
 // back to the start screen (to bring her sister along, or leave her on her cloud). She glides from the corner
 // back to the middle while the scenery keeps rolling, rather than the view jumping to her.
 quickTap($('backBtn'), () => {
@@ -527,9 +588,9 @@ function start(i) {
   state = 'play'; document.body.classList.add('playing'); show(null);
   cam = 0; car.x = VW * 0.5; car.y = 520; car.vx = car.vy = 0; car.s = 1; dragReset(); drag.u = U_START; drag.ty = 520; car.hurt = 0; trail.length = 0; fx.length = 0; sis.t = duo() ? 1 : 0;
   timeLeft = L.time; got = 0; lastTick = 0;
-  if (i === 0) { save.jar = 0; save.jarMax = 0; persist(); } // a new trip starts counting from zero
+  if (i === 0) { P().jar = 0; P().jarMax = 0; persist(); } // a new trip starts counting from zero
   $('levelName').textContent = (i + 1) + '. ' + L.name; $('stars').textContent = 0;
-  toast(i === 0 ? 'Put a finger anywhere and slide it to fly. Slide right to go faster, or left to go back!' : L.final ? 'Mima and Papa\'s house is at the end!'
+  toast(i === 0 && diff ? 'Watch out for wind clouds! Their gusts blow you back, so fly over or under them.' : i === 0 ? 'Put a finger anywhere and slide it to fly. Slide right to go faster, or left to go back!' : L.final ? 'Mima and Papa\'s house is at the end!'
     : i % 5 === 0 ? 'Chapter ' + (L.ch + 1) + ': ' + CHAPTERS[L.ch] + '. Level ' + (i + 1) + ': ' + L.name : TH.wind ? 'Level ' + (i + 1) + ': ' + L.name + '. It\'s windy up here, hold on tight!' : 'Level ' + (i + 1) + ': ' + L.name, 4);
 }
 quickTap($('flyBtn'), () => { SFX.tap(); start(pickLvl); });
@@ -616,8 +677,8 @@ function keyPad() { const x = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 
 function speedFor(u) { return u < 0.1 ? -340 * (1 - u / 0.1) : u < 0.18 ? 0 : u < 0.35 ? 240 * (u - 0.18) / 0.17 : 240 + 440 * (u - 0.35) / 0.65; }
 // the start screen: she stays in the middle of the screen and the scenery scrolls, steered just like in a level
 function freeFlyUpdate(dt, t) {
-  // she stays below the Let's go! button, so the title and button never hide her
-  const top = clamp($('goBtn').getBoundingClientRect().bottom / K + 150, TOP + 70, GY - 120);
+  // she stays below the Easy, Medium and Hard buttons, so the title and buttons never hide her
+  const top = clamp($('goRow').getBoundingClientRect().bottom / K + 150, TOP + 70, GY - 120);
   if (touch) { drag.u = clamp(drag.u + touch.x * 1.2 * dt, 0, 1); drag.ty += touch.y * 600 * dt; }
   drag.ty = clamp(drag.ty, top, GY - 80);
   car.s = lerp(car.s, 1, Math.min(1, dt * 3.5));
@@ -635,7 +696,7 @@ function freeFlyUpdate(dt, t) {
 }
 // ---- her sister's cloud on the start screen ----
 const SIS_HOP = 0.55; // seconds for a hop between the cloud and the blanket
-// the cloud stays put on the screen (it doesn't scroll away), on the left, below the Let's go! button
+// the cloud stays put on the screen (it doesn't scroll away), on the left, below the start buttons
 function cloudSpot() { return { x: Math.max(170, Math.min(230, VW * 0.14)), y: 760 }; }
 function seatSpot() { const b = Math.sin(frameT * 2.2) * 5; return { x: car.x - cam + SIS_SEAT.x * car.s, y: car.y + b + SIS_SEAT.y * car.s }; }
 function setDuo(on) { if (duo() === on) return; duoOn = on; audio(); SFX.hop(); }
@@ -692,9 +753,10 @@ function update(dt, t) {
     if (touch) { drag.u = clamp(drag.u + touch.x * 1.2 * dt, 0, 1); drag.ty = clamp(drag.ty + touch.y * 600 * dt, TOP + 70, GY - 80); }
     const steering = drag.on || !!touch;
     if (car.hurt > 0) car.hurt -= dt;
+    if (car.hurt <= 0.5) car.blow = false;
     const wind = TH.wind ? Math.sin(t * 0.8 + Math.sin(t * 0.31) * 2) * 130 * dt : 0; // strong mountain winds push her up and down
     if (car.hurt > 0.5) { // bumped: knocked back for a moment, then she steers again from wherever she ended up
-      car.x += car.vx * dt; car.y += car.vy * dt; const k = Math.exp(-dt * 3); car.vx *= k; car.vy *= k; drag.ty = car.y;
+      car.x += car.vx * dt; car.y += car.vy * dt; const k = Math.exp(-dt * (car.blow ? 2 : 3)); car.vx *= k; car.vy *= k; drag.ty = car.y;
     } else if (steering) {
       // u below 0.1: backward (fastest at 0); then a still spot; then forward, gently at first (where each touch starts)
       // and up to full speed at 1
@@ -713,6 +775,13 @@ function update(dt, t) {
       if (o.x < cam - 300 || o.x > cam + VW + 600) { if (o.k === 'flyer' && o.x < cam + VW + 600 && o.x > cam) {} else continue; }
       if (o.k === 'bob') { const y0 = o.y; o.y = 470 + Math.sin(t * o.sp + o.ph) * o.amp; o.vy = (o.y - y0) / Math.max(dt, 1e-3); }
       if (o.k === 'flyer' && o.x < cam + VW + 300) { o.x -= o.v * dt; o.y += Math.sin(t * 2 + o.ph) * 40 * dt; }
+      if (o.k === 'wind') { // flying into a gust (in front of the cloud) blows her about a screen back
+        if (o.cd > 0) o.cd -= dt;
+        if (o.cd <= 0 && car.hurt <= 0 && car.x + 90 > o.x - GUST && car.x < o.x - 40 && Math.abs(car.y - o.y) < GUST_H) {
+          o.cd = 2.5; car.hurt = 1.7; car.blow = true; car.vx = -2200; car.vy = 0; dragReset();
+          SFX.whoosh(); burst(car.x + 60, car.y - 20, '#eaf6ff', 14); pop(car.x, car.y - 90, 'Whoosh!'); continue;
+        }
+      }
       if (o.k === 'star' || o.k === 'clock') {
         if (hits(o, 14)) {
           o.gone = true;
@@ -720,7 +789,7 @@ function update(dt, t) {
           else { timeLeft += 5; SFX.clock(); burst(o.x, o.y, '#bfeaff', 12); pop(o.x, o.y, '+5 seconds!'); }
         }
       } else if (car.hurt <= 0 && hits(o)) {
-        car.hurt = 1.1; car.vx = -320; car.vy = (car.y < (o.y || GY - o.h / 2) ? -260 : 260); SFX.bump(); burst(car.x, car.y - 30, '#ffffff', 10);
+        car.hurt = 1.1; car.blow = false; car.vx = -320; car.vy = (car.y < (o.y || GY - o.h / 2) ? -260 : 260); SFX.bump(); burst(car.x, car.y - 30, '#ffffff', 10);
       }
     }
     if (car.x >= STOP() - 1) arrive();
@@ -748,13 +817,13 @@ function update(dt, t) {
 let arriveFlags = {}, newBlankets = [];
 function arrive() {
   state = 'arrive'; tEnd = 0; arriveFlags = {}; dragReset(); document.body.classList.remove('playing');
-  const was = save.best[lvl]; save.best[lvl] = Math.max(was || 0, got);
-  if (save.open < lvl + 2) save.open = lvl + 2;
-  if (L.final) save.found = (save.found || 0) + 1;
+  const pr = P(), was = pr.best[lvl]; pr.best[lvl] = Math.max(was || 0, got);
+  if (pr.open < lvl + 2) pr.open = lvl + 2;
+  if (L.final) pr.found = (pr.found || 0) + 1;
   // count this level's stars toward the trip; at the big house the trip total picks Mima and Papa's surprise, then starts again
-  save.jar += got; save.jarMax += levelStars;
+  pr.jar += got; pr.jarMax += levelStars;
   const had = ORDER.filter(unlocked); save.total += got; newBlankets = ORDER.filter(id => unlocked(id) && !had.includes(id)); own();
-  if (L.final) { gift = { n: save.jar, max: Math.max(1, save.jarMax) }; gift.tier = giftTier(gift); save.jar = 0; save.jarMax = 0; }
+  if (L.final) { gift = { n: pr.jar, max: Math.max(1, pr.jarMax) }; gift.tier = giftTier(gift); pr.jar = 0; pr.jarMax = 0; }
   persist();
 }
 function endCard() {
@@ -1016,10 +1085,11 @@ function frame(now) {
   BHW.drawGround(c, VW, cam, TH, frameT, inLevel ? L.len : 1e9);
   if (inLevel) {
     for (const o of things) {
-      if (o.gone) continue; const x = o.x - cam; if (x < -300 || x > VW + 300) continue;
+      if (o.gone) continue; const x = o.x - cam; if (x < -300 || x > VW + (o.k === 'wind' ? GUST + 300 : 300)) continue;
       if (o.k === 'star') drawStar(x, o.y, o.r, frameT, o.x);
       else if (o.k === 'clock') drawClock(x, o.y, frameT);
       else if (o.k === 'cloud') drawCloud(x, o.y, frameT, true);
+      else if (o.k === 'wind') drawWind(x, o.y, frameT);
       else if (o.k === 'bob') { if (TH.bob === 'cloud') drawCloud(x, o.y, frameT, false); else BHW.drawBob(c, TH.bob, x, o.y, frameT, o.vy || 0); }
       else if (o.k === 'tall') drawTall(o, x);
       else if (o.k === 'hang') drawHang(x, o.b);
@@ -1059,5 +1129,5 @@ function go() { if (started) return; started = true; menu(true); requestAnimatio
 if (PIC.carpet.complete) go(); else { PIC.carpet.onload = go; PIC.carpet.onerror = go; setTimeout(go, 3000); }
 
 // test hook: lets the automated checks jump around the game
-window.__bh = { start, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, setTotal: n => { save.total = n; }, newBlankets: () => newBlankets, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; }, menu, setOpen: n => { save.open = n; }, duo: () => duo(), setDuo };
+window.__bh = { start, setDiff, get diff() { return diff; }, P: () => P(), levelFor, get state() { return state; }, car, LEVELS, setTime: v => timeLeft = v, jump: x => { car.x = x; cam = x - VW * 0.3; }, things: () => things, girl: () => girlNow(), tap: (wx, wy) => easterTap(wx, wy), grand: who => grandHead(who), get tEnd() { return tEnd; }, setTotal: n => { save.total = n; }, newBlankets: () => newBlankets, fxCount: k => fx.filter(p => p.k === k).length, flags: () => arriveFlags, save: () => save, gift: () => gift, levelStars: () => levelStars, get cam() { return cam; }, get K() { return K; }, menu, setOpen: n => { save.open = n; }, duo: () => duo(), setDuo };
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Journey to the Big House</title>
-<meta name="claude:search" content="Journey to the Big House is a gentle magic carpet flying game for young kids on iPad and iPhone, played sideways. Marcella or Frankie sits on her own blanket (Yellow Sally for Marcella, the Elephant Blanket for Frankie, with Brown & Sally, Snoopy and her sister's blanket to unlock with golden hearts) and flies it like a magic carpet across 20 levels in four chapters, each in a different place: snowy hills, a pine forest, a frozen lake, a farm, a city at night, a beach, the ocean, a tropical island, a desert, the pyramids, a jungle, a safari, a canyon, a cherry blossom valley, high windy mountains, bouncy clouds, a rainbow sky, the Moon, the northern lights, and finally The Big House. She steers by dragging a finger anywhere on the screen: the carpet copies the finger's movement, drifts forward while the finger is down, flies faster the further right it sits, and hovers when the finger lifts. Each level must be finished before the timer runs out, catching golden hearts and clocks while dodging clouds, trees, birds and other things that fit the place. Progress is saved after every level, and later chapters are harder. Every level ends at a house where a friendly animal gives a clue, until the last level reaches Mima and Papa's big Victorian house with a round tower, where the grandparents are waiting.">
+<meta name="claude:search" content="Journey to the Big House is a gentle magic carpet flying game for young kids on iPad and iPhone, played sideways. Marcella or Frankie sits on her own blanket (Yellow Sally for Marcella, the Elephant Blanket for Frankie, with Brown & Sally, Snoopy and her sister's blanket to unlock with golden hearts) and flies it like a magic carpet across 20 levels in four chapters, on Easy, Medium (wind clouds whose gusts blow her back) or Hard (longer journeys too), each in a different place: snowy hills, a pine forest, a frozen lake, a farm, a city at night, a beach, the ocean, a tropical island, a desert, the pyramids, a jungle, a safari, a canyon, a cherry blossom valley, high windy mountains, bouncy clouds, a rainbow sky, the Moon, the northern lights, and finally The Big House. She steers by dragging a finger anywhere on the screen: the carpet copies the finger's movement, drifts forward while the finger is down, flies faster the further right it sits, and hovers when the finger lifts. Each level must be finished before the timer runs out, catching golden hearts and clocks while dodging clouds, trees, birds and other things that fit the place. Progress is saved after every level, and later chapters are harder. Every level ends at a house where a friendly animal gives a clue, until the last level reaches Mima and Papa's big Victorian house with a round tower, where the grandparents are waiting.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -47,14 +47,21 @@ window.ldHide=hide;
     </div>
   </div>
 
-  <!-- start screen: just the title and one big button; the levels come next -->
+  <!-- a snowflake drawn once, used on the difficulty buttons and the level board's tag -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="flake" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path d="M9 4l3 2 3-2M9 20l3-2 3 2M4.2 10.4l3-.6-1-2.9M19.8 13.6l-3 .6 1 2.9M4.2 13.6l3 .6-1 2.9M19.8 10.4l-3-.6 1-2.9"/></g></symbol></svg>
+
+  <!-- start screen: the title and three buttons, Easy, Medium and Hard; each opens the level board -->
   <section class="screen on" id="start">
     <h1 class="icy">Journey to the Big House</h1>
-    <div class="row"><button class="big go" id="goBtn">Let's go!</button></div>
+    <div class="row" id="goRow">
+      <button class="big go dif d0" data-d="0"><span class="fls"><svg viewBox="0 0 24 24"><use href="#flake"/></svg></span>Easy</button>
+      <button class="big go dif d1" data-d="1"><span class="fls"><svg viewBox="0 0 24 24"><use href="#flake"/></svg><svg viewBox="0 0 24 24"><use href="#flake"/></svg></span>Medium</button>
+      <button class="big go dif d2" data-d="2"><span class="fls"><svg viewBox="0 0 24 24"><use href="#flake"/></svg><svg viewBox="0 0 24 24"><use href="#flake"/></svg><svg viewBox="0 0 24 24"><use href="#flake"/></svg></span>Hard</button>
+    </div>
   </section>
 
   <section class="screen" id="menu">
-    <h1 class="icy">Journey to the Big House</h1>
+    <h1 class="icy">Journey to the Big House<span class="dtag" id="dTag"></span></h1>
     <div class="levels" id="levels"></div>
     <div class="row"><button class="big" id="flyBtn">Fly!</button><button class="mid" id="blanketBtn">Blankets</button></div>
   </section>
