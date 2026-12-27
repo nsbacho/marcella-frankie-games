@@ -137,7 +137,7 @@ const GEMS=[{id:'none',name:'None'},{id:'freckles',name:'Freckles'},{id:'hearts'
 const NAILS=[{id:'none',name:'Natural'},{id:'pinkn',name:'Pink',c:'#ff5c9a'},{id:'purplen',name:'Purple',c:'#9b5de5'},{id:'mintn',name:'Mint',c:'#5fd3a5'},{id:'goldn',name:'Gold',c:'#f2b53f'},{id:'rainn',name:'Rainbow',lock:2},
 {id:'blackn',name:'Punk Black',c:'#1d1a24',dot:'#cfd6e6',lock:3},{id:'limen',name:'Neon Lime',c:'#9cf03f',lock:4},{id:'silvern',name:'Silver Glitter',c:'#bfc8da',glit:1,lock:6},
 {id:'galaxyn',name:'Galaxy Glitter',c:'#3a2f8f',glit:1,lock:8},{id:'candyn',name:'Candy Stripes',alt:['#ff5c9a','#ffffff','#ff5c9a'],lock:10},{id:'holon',name:'Holo Sparkle',alt:['#ff9ad2','#9fd8ff','#c9a7f5'],glit:1,lock:12}];
-const PET=[{id:'kitten',name:'Kitten'},{id:'bunny',name:'Bunny'},{id:'puppy',name:'Puppy'},{id:'deeters',name:'Deeters',only:1},{id:'babyfox',name:'Baby Fox',only:1},{id:'unicorn',name:'Baby Unicorn',lock:3},{id:'hedgehog',name:'Hedgie',lock:5},{id:'dragon',name:'Baby Dragon',lock:8},
+const PET=[{id:'none',name:'No pet'},{id:'kitten',name:'Kitten'},{id:'bunny',name:'Bunny'},{id:'puppy',name:'Puppy'},{id:'deeters',name:'Deeters',only:1},{id:'babyfox',name:'Baby Fox',only:1},{id:'unicorn',name:'Baby Unicorn',lock:3},{id:'hedgehog',name:'Hedgie',lock:5},{id:'dragon',name:'Baby Dragon',lock:8},
 {id:'panda',name:'Baby Panda',lock:4},{id:'penguin',name:'Penguin',lock:5},{id:'koala',name:'Koala',nc:'gray',lock:6},{id:'axolotl',name:'Axolotl',nc:'pinkp',lock:7},{id:'tiger',name:'Tiger Cub',nc:'ginger',lock:9},
 {id:'redpanda',name:'Red Panda',lock:10},{id:'sloth',name:'Baby Sloth',nc:'cocoa',lock:12},{id:'elephant',name:'Baby Elephant',nc:'gray',lock:14},{id:'owl',name:'Snowy Owl',nc:'snow',lock:16}];
 const PETCOL={cream:['#fbe7c6','#eccb9a'],snow:['#ffffff','#e3dcec'],gray:['#c3bed2','#9f99b2'],ginger:['#f7b26e','#e08e47'],pinkp:['#ffc4dd','#f59cc3'],cocoa:['#9a6646','#76492f'],
@@ -556,7 +556,7 @@ function petPat(id,c,f){const P='pp_'+id;let d='';
   if(f.stars)inner+=`<circle cx="8" cy="10" r="1.3" fill="#fff"/><circle cx="30" cy="6" r=".9" fill="#ffd6f5"/><circle cx="22" cy="24" r="1.1" fill="#fff"/><circle cx="6" cy="32" r=".9" fill="#fff"/><circle cx="34" cy="30" r="1.4" fill="#cfe8ff"/>`+star(16,14,2.6,'#fff')+star(32,20,2,'#fff6c8');
   d=`<pattern id="${P}" patternUnits="userSpaceOnUse" width="40" height="40">${inner}</pattern>`}
  return [`<defs>${d}</defs>`,`url(#${P})`]}
-function pet(L){const pc=PETCOL[L.petc]||PETCOL.cream,t=L.pet;let [c,c2]=pc,pd='';if(pc[2])[pd,c]=petPat(L.petc,pc[0],pc[2]);let s=pd+'<ellipse cx="365" cy="680" rx="46" ry="8" fill="#000" opacity=".12"/>';
+function pet(L){if(L.pet==='none')return '';const pc=PETCOL[L.petc]||PETCOL.cream,t=L.pet;let [c,c2]=pc,pd='';if(pc[2])[pd,c]=petPat(L.petc,pc[0],pc[2]);let s=pd+'<ellipse cx="365" cy="680" rx="46" ry="8" fill="#000" opacity=".12"/>';
  s+=petBehind(L.petacc);
  if(L.petacc==='wings')s+='<ellipse cx="332" cy="618" rx="20" ry="32" transform="rotate(-28 332 618)" fill="#cdeeff" opacity=".9" stroke="#fff" stroke-width="2"/><ellipse cx="398" cy="618" rx="20" ry="32" transform="rotate(28 398 618)" fill="#cdeeff" opacity=".9" stroke="#fff" stroke-width="2"/>';
  if(t==='hedgehog'){s+=hedgehog();return s+petAcc(L)}
@@ -700,7 +700,7 @@ const ALL=()=>Object.entries(CATS).flatMap(([k,c])=>c.items.filter(i=>i.lock).ma
 const nextLock=()=>{const n=ALL().map(i=>i.lock).filter(l=>l>S.crowns).sort((a,b)=>a-b)[0];return n};
 let askDel=-1;
 function tileSvg(k,it){const c=CATS[k];if(k==='bg')return `<svg viewBox="0 0 600 720" preserveAspectRatio="xMidYMid slice">${BGS[it.id]('t'+(UID++))}</svg>`;
- const L={...S.look,...(c.pre||{}),[k]:it.id};return `<svg viewBox="${c.vb}">${k.startsWith('pet')?pet(L):char(L)}</svg>`}
+ const L={...S.look,...(c.pre||{}),[k]:it.id};if(k!=='pet'&&L.pet==='none')L.pet=DEF.pet;return `<svg viewBox="${c.vb}">${k==='pet'&&it.id==='none'?'<circle cx="365" cy="612" r="44" fill="none" stroke="#b9b0cc" stroke-width="6" stroke-dasharray="10 8"/><path d="M334 581L396 643" stroke="#b9b0cc" stroke-width="6" stroke-linecap="round"/>':k.startsWith('pet')?pet(L):char(L)}</svg>`}
 // After a phone rotates, iOS can leave the page scrolled; snap it back to the top.
 ['resize','orientationchange'].forEach(ev=>addEventListener(ev,()=>{if(scrollY||document.documentElement.scrollTop)scrollTo(0,0)}));
 // Which room and category the tray is showing.
