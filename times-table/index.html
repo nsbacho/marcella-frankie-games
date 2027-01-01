@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Times Table Castle</title>
+<meta name="claude:search" content="Times Table Castle is a learning game for Marcella, age 8, played sideways on iPad or iPhone. She builds 12 ice towers, one for each times table from the 1s to the 12s. Each tower starts by showing multiplication as groups of snowflakes, then she builds the groups herself, then she picks the answers, and every right answer adds an ice block. Untimed, with picture hints.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Times Table Castle">
+<meta name="theme-color" content="#0a1440">
+<link rel="icon" type="image/png" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="font" type="font/woff2" href="../title/cinzel-decorative-700.woff2" crossorigin>
+<link rel="stylesheet" href="../learning/learning.css">
+</head>
+<body>
+<div id="loading" class="on" role="status" aria-live="polite" style="--lbg:#0a1440;--lfg:#fff;--lac:#7cc9f0"><img src="icon.png" alt=""><p>Getting ready…</p><div class="ldDots"><i></i><i></i><i></i></div></div>
+<script>
+// Loading screen: shows while this page starts up and when she leaves it.
+(function(){
+var L=document.getElementById('loading'),txt=L.querySelector('p'),t;
+window.ldHide=function(){L.classList.remove('on');clearTimeout(t)};
+window.ldShow=function(msg){txt.textContent=msg;L.classList.add('on');clearTimeout(t);t=setTimeout(ldHide,15000)};
+window.addEventListener('pageshow',function(e){if(e.persisted)ldHide()});
+})();
+</script>
+<div id="app" class="night"><canvas id="snow" aria-hidden="true"></canvas><svg id="stage"></svg></div>
+<div id="rotate"><svg viewBox="0 0 100 100" fill="none" stroke="#bfeaff" stroke-width="6" stroke-linejoin="round"><rect x="28" y="12" width="44" height="76" rx="8" fill="#123a78"/><circle cx="50" cy="78" r="3" fill="#bfeaff"/></svg><p>Turn your screen sideways</p></div>
+<script src="../snow.js"></script>
+<script src="../learning/core.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
