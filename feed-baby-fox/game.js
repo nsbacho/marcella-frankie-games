@@ -24,7 +24,7 @@ const berry = (x, y, k, o) => `<use href="#berry" x="${x - 20 * k}" y="${y - 20 
 
 // ---------- the dining room ----------
 // Baby Fox is on the left, Frankie in the middle, and the small table with the bowl of berries on the right.
-const FX = 300, FS = 2.7, FOX_AT = `translate(${FX - 365 * FS} ${500 - 622 * FS}) scale(${FS})`, MOUTH = [FX + 19, 488], DIP = 84, BOWL = [873, 536];
+const FX = 300, FS = 2.7, FOX_AT = `translate(${FX - 365 * FS} ${500 - 622 * FS}) scale(${FS})`, MOUTH = [FX + 19, 488], DIP = 84, BOWL = [845, 536];
 function room() {
   let s = ''; for (let i = -16; i < 36; i++) s += `<rect x="${i * 60}" y="-500" width="30" height="1020" fill="#fbe3cb"/>`;
   s += `<rect x="52" y="112" width="276" height="290" rx="14" fill="#fff" stroke="#e3cdb6" stroke-width="3"/><rect x="68" y="128" width="244" height="258" fill="#7db9ea"/><path d="M68 320Q150 285 220 312T312 300V386H68Z" fill="#eef8ff"/><path d="M95 322l20 -58 20 58ZM262 312l16 -48 16 48Z" fill="#4f8f86"/>${[[100, 170], [150, 230], [210, 160], [280, 220], [240, 262], [90, 250], [290, 150]].map(p => flake(p[0], p[1], 9)).join('')}<path d="M190 128V386M68 250H312" stroke="#fff" stroke-width="9"/>
@@ -41,27 +41,47 @@ function room() {
   </g><g transform="${FOX_AT}">${FOX_BODY}</g><g transform="translate(${FX - 500} 0)">
   <rect x="290" y="548" width="420" height="112" rx="40" fill="#b9c6d8"/><rect x="290" y="532" width="420" height="114" rx="40" fill="#fff" stroke="#c9d5e4" stroke-width="4"/><rect x="308" y="546" width="384" height="88" rx="28" fill="#e9f5fb"/>
   ${[418, 582].map(x => `<rect x="${x - 18}" y="490" width="36" height="46" rx="18" fill="#f26b21"/><ellipse cx="${x}" cy="532" rx="23" ry="14" fill="#fffaf6" stroke="#ecdccf" stroke-width="2"/>`).join('')}</g>
-  <g transform="translate(-52 0)"><path d="M812 650L794 786M1038 650L1056 786" stroke="#9a5f35" stroke-width="22" stroke-linecap="round"/><path d="M806 560H1044L1086 636H764Z" fill="#c78650"/><path d="M764 636H1086V650Q1086 662 1074 662H776Q764 662 764 650Z" fill="#a8693d"/></g>
-  <g transform="translate(100 0)"><ellipse cx="773" cy="626" rx="70" ry="10" fill="rgba(80,40,10,.3)"/><ellipse cx="773" cy="552" rx="83" ry="16" fill="#5f4fb8"/>
+  <g transform="translate(-80 0)"><path d="M812 650L794 786M1038 650L1056 786" stroke="#9a5f35" stroke-width="22" stroke-linecap="round"/><path d="M806 560H1044L1086 636H764Z" fill="#c78650"/><path d="M764 636H1086V650Q1086 662 1074 662H776Q764 662 764 650Z" fill="#a8693d"/></g>
+  <g transform="translate(72 0)"><ellipse cx="773" cy="626" rx="70" ry="10" fill="rgba(80,40,10,.3)"/><ellipse cx="773" cy="552" rx="83" ry="16" fill="#5f4fb8"/>
   ${[[735, 540], [772, 532], [810, 540], [715, 552], [752, 550], [790, 550], [828, 552]].map(p => berry(p[0], p[1], 1.45)).join('')}
   <path d="M690 552H856Q850 622 808 626H738Q696 622 690 552Z" fill="#7d6bd6"/><path d="M690 552H856L854 566H692Z" fill="#9c8cea"/>${[720, 773, 826].map(x => flake(x, 594, 11)).join('')}</g>`;
   return s;
 }
-const GIRL = n => `<image href="frankie-${n}.png" x="552" y="312" width="146" height="460"/>`;
-layer('room', room()); layer('frankie', GIRL('body') + '<g id="arms"></g>' + GIRL('head')); layer('bowl', act('bowl', '<rect x="776" y="490" width="196" height="160" rx="30" fill="transparent"/>')); layer('plate'); layer('snack').style.pointerEvents = 'none';
+const GIRL = n => `<image href="frankie-${n}.png" x="560" y="312" width="146" height="460"/>`;
+layer('room', room()); layer('frankie', '<g id="frBody">' + GIRL('body') + '</g><g id="arms"></g><g id="frHead">' + GIRL('head') + '</g>'); layer('bowl', act('bowl', '<rect x="748" y="490" width="196" height="160" rx="30" fill="transparent"/>')); layer('plate'); layer('snack').style.pointerEvents = 'none';
 layer('head', `<g id="foxHead"><g transform="${FOX_AT}">${FOX_HEAD}</g></g>`).style.pointerEvents = 'none';
 layer('ui'); layer('hud'); layer('drag').style.pointerEvents = 'none';
 const { $ } = Learn;
-// Frankie's arms: one hand rests by the tray and one by the bowl; a berry on the move is held by the hand on its side
-function arms(x, y) {
-  const arm = (side, hx, hy) => {
-    const sx = 625 + side * 31, sy = 504, far = Math.hypot(hx - sx, hy - sy), k = Math.min(1, 250 / far), ex = sx + (hx - sx) * k, ey = sy + (hy - sy) * k, d = `M${sx} ${sy}Q${(sx + ex) / 2} ${Math.max(sy, ey) + 26 * k} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-    return `<path d="${d}" stroke="#8c9ddd" stroke-width="23" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#a9b8ee" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="${(ex + side * 5).toFixed(1)}" cy="${ey.toFixed(1)}" r="11" fill="#f8dcc8" stroke="#efc3a8" stroke-width="1.5"/>`;
-  };
-  const left = x !== undefined && x < 625, right = x !== undefined && !left;
-  $('arms').innerHTML = (left ? arm(-1, x + 12, y + 14) : arm(-1, 516, 552)) + (right ? arm(1, x - 12, y + 14) : arm(1, 786, 556));
+// Frankie's arms are both the same length and never stretch: each bends at the elbow, and she steps a little to the side
+// to reach. One hand rests on the tray and one on the bowl. A berry on the move is in her bowl hand until it is in front
+// of her, then in her tray hand. Past her reach, her arm just points the way.
+const BONE = 62, REST = [[518, 552], [760, 556]], now = { dx: 0, h: [REST[0].slice(), REST[1].slice()] };
+let aim = { dx: 0, h: REST }, easing = false, eased = 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function drawArms() {
+  $('frBody').setAttribute('transform', `translate(${now.dx.toFixed(1)} 0)`); $('frHead').setAttribute('transform', `translate(${now.dx.toFixed(1)} 0)`);
+  $('arms').innerHTML = now.h.map(([hx, hy], i) => {
+    const side = i ? 1 : -1, sx = 633 + now.dx + side * 31, sy = 504, far = Math.hypot(hx - sx, hy - sy) || 1, ux = (hx - sx) / far, uy = (hy - sy) / far, d = clamp(far, 24, BONE * 2 - 2);
+    const up = Math.sqrt(BONE * BONE - d * d / 4), turn = -uy * side * .6 + ux >= 0 ? 1 : -1; // the elbow points down and out
+    const ex = sx + ux * d / 2 - uy * up * turn, ey = sy + uy * d / 2 + ux * up * turn, x = sx + ux * d, y = sy + uy * d, f = v => v.toFixed(1), path = `M${f(sx)} ${f(sy)}L${f(ex)} ${f(ey)}L${f(x)} ${f(y)}`;
+    return `<path d="${path}" stroke="#8c9ddd" stroke-width="23" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" stroke="#a9b8ee" stroke-width="20" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f(x)}" cy="${f(y)}" r="11" fill="#f8dcc8" stroke="#efc3a8" stroke-width="1.5"/>`;
+  }).join('');
 }
-arms();
+function arms(x, y) { // where the berry is, or nothing to rest
+  if (x === undefined) aim = { dx: 0, h: REST };
+  else {
+    const dx = clamp((x - 633) * .35, -70, 30), rel = x - 633 - dx, mix = (a, t) => [a[0] + (x - a[0]) * t, a[1] + (y + 12 - a[1]) * t];
+    aim = { dx, h: [mix(REST[0], clamp(1 - rel / 50, 0, 1)), mix(REST[1], clamp(1 + rel / 50, 0, 1))] };
+  }
+  if (!easing) { easing = true; eased = performance.now(); requestAnimationFrame(ease); }
+}
+function ease(t) {
+  const k = 1 - Math.exp(-Math.min(60, Math.max(0, t - eased)) / (aim.h === REST ? 90 : 14)); eased = t; let left = Math.abs(aim.dx - now.dx);
+  now.dx += (aim.dx - now.dx) * k;
+  now.h.forEach((h, i) => { for (const c of [0, 1]) { left += Math.abs(aim.h[i][c] - h[c]); h[c] += (aim.h[i][c] - h[c]) * k; } });
+  drawArms(); if (left > .3) requestAnimationFrame(ease); else easing = false;
+}
+drawArms();
 // Baby Fox's head: down 0 (up) to 1 (at the tray), with the mouth open or closed
 function head(down, open) { $('foxHead').setAttribute('transform', `translate(0 ${(down * DIP).toFixed(1)})`); $('foxOpen').style.display = open ? '' : 'none'; }
 
@@ -219,7 +239,7 @@ function land() { if (trip) { const t = trip; trip = null; t.stop = true; layer(
 function send() {
   land(); if (!canPut()) return; if (Q.on >= LEVELS[lv].cap) { SFX.hmm(); return; }
   const me = trip = {}, [x, y] = spots(LEVELS[lv].cap)[Q.on];
-  glide(420, t => { if (!me.stop) hold(BOWL[0] + (x - BOWL[0]) * t, BOWL[1] + (y - BOWL[1]) * t - Math.sin(t * Math.PI) * 70); }, () => { if (!me.stop) land(); });
+  glide(620, t => { if (!me.stop) hold(BOWL[0] + (x - BOWL[0]) * t, BOWL[1] + (y - BOWL[1]) * t - Math.sin(t * Math.PI) * 24); }, () => { if (!me.stop) land(); });
 }
 function hold(x, y) { layer('drag', berry(x, y, 1.6)); arms(x, y); }
 function carry(from) { // a berry follows her finger, in Frankie's hand: from the bowl, or back off the tray
