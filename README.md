@@ -21,7 +21,7 @@ These pages all share `home.css` and `home.js`. The house button inside each gam
 ## Learning games
 Kept apart from the games above: nothing here unlocks anything there. Nothing is timed and a wrong answer gets a hint and another try.
 - [Times Table Castle](times-table/) (Marcella): 12 ice towers, the 1s to the 12s, each built by seeing groups of snowflakes, making the groups, then knowing the answers. Save `timesTable.marcella.v1`.
-- [Feed Baby Fox](feed-baby-fox/) (Frankie): count berries onto Baby Fox's plate, then add and take away. Save `feedBabyFox.frankie.v1`.
+- [Feed Baby Fox](feed-baby-fox/) (Frankie): count berries onto Baby Fox's high chair tray, then add and take away. Save `feedBabyFox.frankie.v1`.
 
 Both use `learning/core.js` (stage, taps, sounds, saves) and `learning/learning.css`. Saves are written so they can be synced between iPads later (see the note above `store` in `core.js`). Add `?open=all` to either game's address to try every tower or level in a separate save.
 
