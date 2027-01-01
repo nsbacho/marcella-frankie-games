@@ -1,7 +1,7 @@
 // Times Table Castle (Marcella): twelve ice towers, one for each times table, built in order from the 1s to the 12s.
 // Each tower is 18 blocks, one for every question she gets right:
-//   See it   (3): 3 x 2 is shown as 3 groups of 2 snowflakes, and she taps each group to count them up
-//   Build it (3): she makes the groups herself
+//   See it   (3): 3 x 2 is shown as 3 groups of 2 snowflakes, and she taps the glowing group, one after another, to count them up
+//   Build it (3): she makes the groups herself, dragging in the snowflakes one at a time
 //   Know it (12): she picks the answer to each fact of the table, with the snowflake picture as a hint
 // Nothing is timed and nothing can be lost. A fact she misses shows the picture, then comes back a little later, and each
 // new tower mixes in a few facts from the finished ones. Progress is saved after every block.
@@ -56,7 +56,7 @@ function plate(x, y, rx, ry, t, o) {
   o = o || {}; const gold = o.on || o.next;
   return `<ellipse cx="${x}" cy="${y + 6}" rx="${rx}" ry="${ry}" fill="#8fc6ea" opacity=".6"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${o.on ? '#fff6d6' : '#fff'}" stroke="${gold ? '#f0b93a' : '#9bd4f5'}" stroke-width="${gold ? 5 : 4}" ${o.next || o.empty ? 'stroke-dasharray="12 10"' : ''}/>` + flakes(x, y, rx, ry, t, o.have === undefined ? t : o.have, o.slots);
 }
-function spread(n, cap, wide) { const gap = Math.min(cap * 2.4, (wide || 880) / n); return { rx: Math.min(cap, gap * .445), x: i => MX + (i - (n - 1) / 2) * gap }; }
+function spread(n, cap) { const gap = Math.min(cap * 2.4, 880 / n); return { rx: Math.min(cap, gap * .445), x: i => MX + (i - (n - 1) / 2) * gap }; }
 
 const PANEL = '<rect x="232" y="118" width="916" height="672" rx="36" fill="rgba(10,40,90,.35)"/><rect x="232" y="110" width="916" height="672" rx="36" fill="url(#pan)" stroke="#fff" stroke-width="4"/>';
 const big = (y, t, size) => text(MX, y, size || 92, t), sub = (y, t, size, col) => text(MX, y, size || 34, t, col || SUB);
@@ -127,55 +127,44 @@ function see(n) {
   Q = { kind: 'see', n, t: T, hit: 0 }; drawSide(); top(0); drawSee();
 }
 function drawSee() {
+  const oops = Q.oops === undefined ? -1 : Q.oops; Q.oops = undefined;
   const { n, t, hit } = Q, sp = spread(n, 112), all = hit === n; let s = PANEL + big(222, `${n} × ${t}${all ? ' = ' + n * t : ''}`) + sub(276, `${groups(n)} of ${t}${all ? (n * t === 1 ? ' makes ' : ' make ') + n * t : ''}`);
   for (let i = 0; i < n; i++) {
     const x = sp.x(i), on = i < hit;
-    s += act('group:' + i, `<g ${i === hit - 1 ? 'class="pop"' : ''}>${plate(x, 430, sp.rx, sp.rx * .86, t, { on, next: i === hit })}</g>`) + text(x, 606, 60, on ? (i + 1) * t : '?', on ? INK : '#9bb9d6');
+    s += act('group:' + i, `<g class="${i === oops ? 'wig' : i === hit - 1 && oops < 0 ? 'pop' : i === hit ? 'beat' : ''}">${plate(x, 430, sp.rx, sp.rx * .86, t, { on, next: i === hit })}</g>`) + text(x, 606, 60, on ? (i + 1) * t : '?', on ? INK : '#9bb9d6');
     if (i) s += `<path d="M${sp.x(i - 1) + 48} 586H${x - 48}" stroke="#9bd4f5" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round"/>`;
   }
-  layer('main', s + (all ? nextBtn() : sub(716, 'Tap each group to count the snowflakes.', 29)));
+  layer('main', s + (all ? nextBtn() : sub(716, oops < 0 ? 'Tap the glowing group to count its snowflakes.' : 'Not that one yet. Tap the glowing group.', 29)));
 }
 
-// Build it: up to 2 in a group she places every snowflake; for bigger tables she places whole groups
+// Build it: she drags snowflakes one at a time from the tray into the groups. For the bigger tables some groups start
+// out made, so there are never more than 12 to drag.
+const DRAGS = 12;
 function build(n) {
-  Q = { kind: 'build', n, t: T, one: T <= 2, have: T <= 2 ? Array(n).fill(0) : 0, msg: '' }; drawSide(); top(1); drawBuild();
+  const made = Math.max(0, n - Math.max(1, Math.floor(DRAGS / T)));
+  Q = { kind: 'build', n, t: T, made, have: Array.from({ length: n }, (_, i) => i < made ? T : 0), msg: '', just: -1 }; drawSide(); top(1); drawBuild();
 }
-const ROOM = 6; // the most groups the board can hold
 function drawBuild() {
-  const { n, t, one, have, ok, msg } = Q; let s = PANEL + big(222, `${n} × ${t}${ok ? ' = ' + n * t : ''}`) + sub(276, msg || (ok ? `${groups(n)} of ${t} make ${n * t}` : `Make ${groups(n)} of ${t}`), 34, msg ? '#b3325a' : SUB);
-  if (one) { const sp = spread(n, 100); for (let i = 0; i < n; i++) s += plate(sp.x(i), 430, sp.rx, sp.rx * .86, t, { have: have[i], slots: 1, next: !ok && i === have.findIndex(h => h < t), empty: !have[i], on: ok }); }
-  else {
-    const sp = spread(ROOM, 100, 836);
-    if (!ok) s += `<rect x="256" y="316" width="868" height="228" rx="40" fill="rgba(160,212,242,.22)" stroke="#8fcdf0" stroke-width="4" stroke-dasharray="14 12"/>`;
-    const at = ok ? spread(n, 100) : sp;
-    for (let i = 0; i < have; i++) s += act('undo', `<g ${i === have - 1 && Q.just ? 'class="pop"' : ''}>${plate(at.x(i), 430, at.rx, at.rx * .86, t, { on: ok })}</g>`);
-  }
+  const { n, t, made, have, ok, msg } = Q, sp = spread(n, 100);
+  let s = PANEL + big(222, `${n} × ${t}${ok ? ' = ' + n * t : ''}`) + sub(276, msg || (ok ? `${groups(n)} of ${t} make ${n * t}` : made ? `Finish making ${groups(n)} of ${t}` : `Make ${groups(n)} of ${t}`), 34, msg ? '#b3325a' : SUB);
+  for (let i = 0; i < n; i++) s += `<g ${Q.just === i && have[i] === t ? 'class="pop"' : ''}>${plate(sp.x(i), 430, sp.rx, sp.rx * .86, t, { have: have[i], slots: 1, empty: have[i] < t, on: ok || have[i] === t })}</g>`;
   if (ok) s += nextBtn();
-  else {
-    let tray = '<rect x="290" y="632" width="800" height="116" rx="34" fill="#bfe6fa" stroke="#8fcdf0" stroke-width="4"/>';
-    if (one) for (let i = 0; i < 9; i++) tray += flake(440 + i * 62, 690, 24, BLUE); else for (let i = 0; i < 4; i++) tray += plate(400 + i * 130, 688, 54, 46, t);
-    s += act('tray', tray);
-    if (!one) s += act('check', `<circle cx="1020" cy="697" r="44" fill="#0d5f4f"/><circle cx="1020" cy="690" r="44" fill="#17977f" stroke="#fff" stroke-width="5"/><path d="M1001 691l13 14 26 -29" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`);
-  }
-  layer('main', s); Q.just = false;
+  else { let tray = '<rect x="290" y="632" width="800" height="116" rx="34" fill="#bfe6fa" stroke="#8fcdf0" stroke-width="4"/>'; for (let i = 0; i < 9; i++) tray += flake(440 + i * 62, 690, 24, BLUE); s += act('tray', `<g ${msg ? 'class="wig"' : ''}>${tray}</g>`); }
+  layer('main', s); Q.just = -1;
 }
-function put(x) { // places one snowflake or group; x picks the nearest plate
-  if (!Q || Q.kind !== 'build' || Q.ok) return;
-  Q.msg = ''; Q.just = true;
-  if (Q.one) {
-    const sp = spread(Q.n, 100); let best = -1;
-    Q.have.forEach((h, i) => { if (h < Q.t && (best < 0 || (x !== undefined && Math.abs(sp.x(i) - x) < Math.abs(sp.x(best) - x)))) best = i; });
-    if (best < 0) return; Q.have[best]++; SFX.count(Q.have.reduce((a, b) => a + b, 0) - 1);
-    if (Q.have.every(h => h === Q.t)) return built();
-  } else { if (Q.have >= ROOM) { Q.msg = `That's plenty! You need ${Q.n}.`; SFX.hmm(); } else { Q.have++; SFX.count(Q.have - 1); } }
-  drawBuild();
+function drop(x, y) { // the snowflake lands in the group it is dropped on, if that group still has room
+  const sp = spread(Q.n, 100), i = Q.have.findIndex((h, k) => Math.hypot((x - sp.x(k)) / (sp.rx * 1.12), (y - 430) / (sp.rx * 1.12)) < 1);
+  Q.msg = '';
+  if (i < 0) { drawBuild(); return; }
+  if (Q.have[i] >= Q.t) { Q.msg = `That group already has ${Q.t}.`; SFX.hmm(); drawBuild(); return; }
+  Q.have[i]++; Q.just = i; SFX.count(Q.have[i] - 1);
+  if (Q.have.every(h => h === Q.t)) { Q.ok = true; drawBuild(); SFX.right(); block(() => { tower(T).s++; }); } else drawBuild();
 }
-function built() { Q.ok = true; Q.msg = ''; drawBuild(); SFX.right(); block(() => { tower(T).s++; }); }
 function trayDrag() {
   if (Q.ok) return;
-  const art = Q.one ? flake(0, 0, 36, '#1f7fca') : plate(0, 0, 76, 65, Q.t), L = layer('drag', `<g>${art}</g>`), g = L.firstChild;
+  const g = layer('drag', `<g>${flake(0, 0, 36, '#1f7fca')}</g>`).firstChild;
   return { move(x, y) { g.setAttribute('transform', `translate(${x} ${y - 34})`); }, cancel() { layer('drag', ''); },
-    end(x, y, moved) { layer('drag', ''); if (!moved) put(); else if (y - 34 < 600) put(x); } };
+    end(x, y, moved) { layer('drag', ''); if (moved) drop(x, y - 34); else { Q.msg = 'Drag a snowflake into a group.'; drawBuild(); } } };
 }
 
 // Know it
@@ -228,10 +217,11 @@ Learn.listen((a, v) => {
   if (a === 'tower') { v = +v; if (isOpen(v)) { SFX.tap(); play(v); } else { SFX.hmm(); say(`Finish the ${current()}s tower first!`); } return; }
   if (!Q) return;
   if (a === 'next') { if (Q.ok || Q.hit === Q.n) { SFX.tap(); next(); } return; }
-  if (a === 'group' && Q.kind === 'see' && Q.hit < Q.n && +v >= Q.hit) { SFX.count(Q.hit * 2); Q.hit++; drawSee(); if (Q.hit === Q.n) { later(250, SFX.right); block(() => { tower(T).s++; }); } return; }
+  if (a === 'group' && Q.kind === 'see' && Q.hit < Q.n) {
+    if (+v > Q.hit) { SFX.hmm(); Q.oops = +v; drawSee(); return; } // not this one yet: the glowing group comes next
+    if (+v < Q.hit) return;
+    SFX.count(Q.hit * 2); Q.hit++; drawSee(); if (Q.hit === Q.n) { later(250, SFX.right); block(() => { tower(T).s++; }); } return; }
   if (a === 'tray') return trayDrag();
-  if (a === 'undo' && !Q.ok && !Q.one) { Q.have--; Q.msg = ''; SFX.drop(); drawBuild(); return; }
-  if (a === 'check' && !Q.ok) { if (Q.have === Q.n) built(); else { Q.msg = `That's ${groups(Q.have)}. You need ${Q.n}.`; SFX.hmm(); drawBuild(); } return; }
   if (a === 'hint') { Q.hint = true; SFX.tap(); drawKnow(); return; }
   if (a === 'count' && !Q.missed && !Q.ok && Q.tapped < Q.n) { SFX.count(Q.tapped); Q.tapped++; drawKnow(); return; }
   if (a === 'pick') pick(+v);

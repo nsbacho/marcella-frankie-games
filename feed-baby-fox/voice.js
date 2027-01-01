@@ -8,15 +8,15 @@ const RECORDED = [];
 
 const b = n => n === 1 ? '1 berry' : n + ' berries', L = {
   'level-1': 'Count to 5!', 'level-2': 'Count to 10!', 'level-3': "Let's add!", 'level-4': "Let's take away!", 'level-5': 'Count to 20!',
-  'first': 'Finish this one first!', 'how-many-now': 'How many does he have now?', 'how-many-left': 'How many are left?',
-  'count-them': "Let's count them!", 'try-again': 'Which number is it?', 'yum': 'Yum, yum!', 'full': 'Baby Fox is full! Great job, Frankie!', 'empty': 'Put some berries on his plate!'
+  'first': 'Finish this one first!', 'how-many-now': 'How many does she have now?', 'how-many-left': 'How many are left?',
+  'count-them': "Let's count them!", 'try-again': 'Which number is it?', 'yum': 'Yum, yum!', 'full': 'Baby Fox is full! Great job, Frankie!', 'empty': 'Put some berries on her tray!'
 };
 for (let n = 1; n <= 24; n++) L['n-' + n] = n + '';                             // counting aloud
 for (let n = 1; n <= 20; n++) { L['wants-' + n] = `Baby Fox wants ${b(n)}!`; L['yes-' + n] = `Yes! ${b(n)}!`; }
 for (let n = 1; n <= 24; n++) L['thats-' + n] = `That's ${n}.`;
-for (let n = 1; n <= 19; n++) L['needs-' + n] = `He needs ${n} more!`;
+for (let n = 1; n <= 19; n++) L['needs-' + n] = `She needs ${n} more!`;
 for (let n = 1; n <= 15; n++) L['over-' + n] = `Take ${n} off!`;
-for (let n = 1; n <= 10; n++) { L['has-' + n] = `He has ${n}.`; L['give-' + n] = `Give him ${n} more!`; L['had-' + n] = `He had ${n}.`; L['ate-' + n] = `He ate ${n}.`; }
+for (let n = 1; n <= 10; n++) { L['has-' + n] = `She has ${n}.`; L['give-' + n] = `Give her ${n} more!`; L['had-' + n] = `She had ${n}.`; L['ate-' + n] = `She ate ${n}.`; }
 
 const synth = window.speechSynthesis; let best = null, ready = false, held = null, run = 0, clip = null, keep = [];
 function choose() {
