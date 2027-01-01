@@ -1,5 +1,5 @@
-// Feed Baby Fox (Frankie): Baby Fox sits in the high chair and asks for berries, and Frankie, right beside, counts
-// them from the bowl onto the high chair's tray, where Baby Fox eats them up. Five levels: 1 to 5, 6 to 10, add, take away, and 11 to 20.
+// Feed Baby Fox (Frankie): Baby Fox sits in the high chair and asks for berries, and Frankie, standing between
+// the high chair and the berry table, counts them from the bowl onto the high chair's tray, where Baby Fox eats them up. Five levels: 1 to 5, 6 to 10, add, take away, and 11 to 20.
 // Everything is spoken (voice.js) and shown with berries, so she never has to read. Nothing is timed and nothing can be
 // lost: a wrong answer is counted out together and she tries again, and it comes back later in the round.
 // She decides when the tray is right and taps the green check; the game never stops her at the right number.
@@ -23,9 +23,8 @@ const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const berry = (x, y, k, o) => `<use href="#berry" x="${x - 20 * k}" y="${y - 20 * k}" width="${40 * k}" height="${40 * k}" ${o === undefined ? '' : `opacity="${o}"`}/>`;
 
 // ---------- the dining room ----------
-// Frankie's chair is right beside the high chair; the bowl of berries is on the table on the other side.
-const FS = 2.7, FOX_AT = `translate(${500 - 365 * FS} ${500 - 622 * FS}) scale(${FS})`, MOUTH = [519, 488], DIP = 84;
-const ARM = (a, b, c) => { const d = `M${a}Q${b} ${c}`; return `<path d="${d}" stroke="#a9b8ee" stroke-width="21" fill="none" stroke-linecap="round"/><circle cx="${c[0] + 5}" cy="${c[1]}" r="12" fill="#f8dcc8"/>`; };
+// Baby Fox is on the left, Frankie in the middle, and the small table with the bowl of berries on the right.
+const FX = 300, FS = 2.7, FOX_AT = `translate(${FX - 365 * FS} ${500 - 622 * FS}) scale(${FS})`, MOUTH = [FX + 19, 488], DIP = 84, BOWL = [873, 536];
 function room() {
   let s = ''; for (let i = -16; i < 36; i++) s += `<rect x="${i * 60}" y="-500" width="30" height="1020" fill="#fbe3cb"/>`;
   s += `<rect x="52" y="112" width="276" height="290" rx="14" fill="#fff" stroke="#e3cdb6" stroke-width="3"/><rect x="68" y="128" width="244" height="258" fill="#7db9ea"/><path d="M68 320Q150 285 220 312T312 300V386H68Z" fill="#eef8ff"/><path d="M95 322l20 -58 20 58ZM262 312l16 -48 16 48Z" fill="#4f8f86"/>${[[100, 170], [150, 230], [210, 160], [280, 220], [240, 262], [90, 250], [290, 150]].map(p => flake(p[0], p[1], 9)).join('')}<path d="M190 128V386M68 250H312" stroke="#fff" stroke-width="9"/>
@@ -36,32 +35,41 @@ function room() {
   s += '<rect x="-900" y="652" width="3000" height="900" fill="#c98f5c"/><rect x="-900" y="646" width="3000" height="12" fill="#fff"/>';
   for (let i = 0; i < 20; i++) s += `<path d="M-900 ${690 + i * 36}H2100" stroke="#b67c4b" stroke-width="2.5"/>`;
   s += `<ellipse cx="560" cy="768" rx="520" ry="44" fill="#b9a5ea"/><ellipse cx="560" cy="768" rx="485" ry="35" fill="#d3c6f5"/>
-  <g transform="translate(1180 0) scale(-1 1)"><path d="M1106 380Q1124 380 1124 400L1116 640H1090L1094 400Q1094 380 1106 380Z" fill="#a8693d"/><path d="M1100 640l14 140M960 640l-8 140" stroke="#a8693d" stroke-width="17" stroke-linecap="round"/><rect x="926" y="626" width="196" height="24" rx="12" fill="#bb7a49"/></g>
-  <g transform="translate(134 636) scale(1.12)">${FRANKIE_SVG}</g>
+  <g transform="translate(${FX - 500} 0)">
   <path d="M402 640L356 788M598 640L644 788" stroke="#e9eef5" stroke-width="19" stroke-linecap="round"/><path d="M382 712H618" stroke="#e9eef5" stroke-width="13"/><path d="M402 640L356 788M598 640L644 788" stroke="#b9c6d8" stroke-width="3" opacity=".6"/>
   <rect x="374" y="366" width="252" height="294" rx="62" fill="#fff" stroke="#c9d5e4" stroke-width="4"/><rect x="396" y="388" width="208" height="260" rx="48" fill="#8fd0c4"/>${[[412, 430], [588, 430], [412, 500], [588, 500]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="#fff" opacity=".8"/>`).join('')}
-  <g transform="${FOX_AT}">${FOX_BODY}</g>
+  </g><g transform="${FOX_AT}">${FOX_BODY}</g><g transform="translate(${FX - 500} 0)">
   <rect x="290" y="548" width="420" height="112" rx="40" fill="#b9c6d8"/><rect x="290" y="532" width="420" height="114" rx="40" fill="#fff" stroke="#c9d5e4" stroke-width="4"/><rect x="308" y="546" width="384" height="88" rx="28" fill="#e9f5fb"/>
-  ${[418, 582].map(x => `<rect x="${x - 18}" y="490" width="36" height="46" rx="18" fill="#f26b21"/><ellipse cx="${x}" cy="532" rx="23" ry="14" fill="#fffaf6" stroke="#ecdccf" stroke-width="2"/>`).join('')}
-  <g transform="translate(134 636) scale(1.12)">${ARM([58, -178], [104, -120], [162, -92])}</g>
-  <path d="M812 650L794 786M1038 650L1056 786" stroke="#9a5f35" stroke-width="22" stroke-linecap="round"/><path d="M806 560H1044L1086 636H764Z" fill="#c78650"/><path d="M764 636H1086V650Q1086 662 1074 662H776Q764 662 764 650Z" fill="#a8693d"/>
-  <g transform="translate(152 0)"><ellipse cx="773" cy="626" rx="70" ry="10" fill="rgba(80,40,10,.3)"/><ellipse cx="773" cy="552" rx="83" ry="16" fill="#5f4fb8"/>
+  ${[418, 582].map(x => `<rect x="${x - 18}" y="490" width="36" height="46" rx="18" fill="#f26b21"/><ellipse cx="${x}" cy="532" rx="23" ry="14" fill="#fffaf6" stroke="#ecdccf" stroke-width="2"/>`).join('')}</g>
+  <g transform="translate(-52 0)"><path d="M812 650L794 786M1038 650L1056 786" stroke="#9a5f35" stroke-width="22" stroke-linecap="round"/><path d="M806 560H1044L1086 636H764Z" fill="#c78650"/><path d="M764 636H1086V650Q1086 662 1074 662H776Q764 662 764 650Z" fill="#a8693d"/></g>
+  <g transform="translate(100 0)"><ellipse cx="773" cy="626" rx="70" ry="10" fill="rgba(80,40,10,.3)"/><ellipse cx="773" cy="552" rx="83" ry="16" fill="#5f4fb8"/>
   ${[[735, 540], [772, 532], [810, 540], [715, 552], [752, 550], [790, 550], [828, 552]].map(p => berry(p[0], p[1], 1.45)).join('')}
   <path d="M690 552H856Q850 622 808 626H738Q696 622 690 552Z" fill="#7d6bd6"/><path d="M690 552H856L854 566H692Z" fill="#9c8cea"/>${[720, 773, 826].map(x => flake(x, 594, 11)).join('')}</g>`;
   return s;
 }
-layer('room', room()); layer('bowl', act('bowl', '<rect x="828" y="490" width="196" height="160" rx="30" fill="transparent"/>')); layer('plate'); layer('snack').style.pointerEvents = 'none';
+const GIRL = n => `<image href="frankie-${n}.png" x="552" y="312" width="146" height="460"/>`;
+layer('room', room()); layer('frankie', GIRL('body') + '<g id="arms"></g>' + GIRL('head')); layer('bowl', act('bowl', '<rect x="776" y="490" width="196" height="160" rx="30" fill="transparent"/>')); layer('plate'); layer('snack').style.pointerEvents = 'none';
 layer('head', `<g id="foxHead"><g transform="${FOX_AT}">${FOX_HEAD}</g></g>`).style.pointerEvents = 'none';
 layer('ui'); layer('hud'); layer('drag').style.pointerEvents = 'none';
 const { $ } = Learn;
+// Frankie's arms: one hand rests by the tray and one by the bowl; a berry on the move is held by the hand on its side
+function arms(x, y) {
+  const arm = (side, hx, hy) => {
+    const sx = 625 + side * 31, sy = 504, far = Math.hypot(hx - sx, hy - sy), k = Math.min(1, 250 / far), ex = sx + (hx - sx) * k, ey = sy + (hy - sy) * k, d = `M${sx} ${sy}Q${(sx + ex) / 2} ${Math.max(sy, ey) + 26 * k} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+    return `<path d="${d}" stroke="#8c9ddd" stroke-width="23" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#a9b8ee" stroke-width="20" fill="none" stroke-linecap="round"/><circle cx="${(ex + side * 5).toFixed(1)}" cy="${ey.toFixed(1)}" r="11" fill="#f8dcc8" stroke="#efc3a8" stroke-width="1.5"/>`;
+  };
+  const left = x !== undefined && x < 625, right = x !== undefined && !left;
+  $('arms').innerHTML = (left ? arm(-1, x + 12, y + 14) : arm(-1, 516, 552)) + (right ? arm(1, x - 12, y + 14) : arm(1, 786, 556));
+}
+arms();
 // Baby Fox's head: down 0 (up) to 1 (at the tray), with the mouth open or closed
 function head(down, open) { $('foxHead').setAttribute('transform', `translate(0 ${(down * DIP).toFixed(1)})`); $('foxOpen').style.display = open ? '' : 'none'; }
 
 // ---------- the tray ----------
 function spots(cap) { // where berries sit on the tray: one row, rows of five, or rows of twelve
-  if (cap === 8) return Array.from({ length: 8 }, (_, i) => [346 + i * 44, 604, 1.35]);
+  if (cap === 8) return Array.from({ length: 8 }, (_, i) => [FX - 154 + i * 44, 604, 1.35]);
   const per = cap === 15 ? 5 : 12, gap = cap === 15 ? 56 : 30, rows = cap / per, k = cap === 15 ? 1.15 : 1.08, dy = cap === 15 ? 30 : 42;
-  return Array.from({ length: cap }, (_, i) => [500 + (i % per - (per - 1) / 2) * gap, 590 + (Math.floor(i / per) - (rows - 1) / 2) * dy, k]);
+  return Array.from({ length: cap }, (_, i) => [FX + (i % per - (per - 1) / 2) * gap, 590 + (Math.floor(i / per) - (rows - 1) / 2) * dy, k]);
 }
 const tag = (x, y, n, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#d63f6c" stroke="#fff" stroke-width="3"/>` + text(x, y + r * .42, r * 1.2, n, '#fff');
 function drawPlate(o) {
@@ -79,7 +87,7 @@ function drawPlate(o) {
 // ---------- the level screen ----------
 let lv = 0, Q = null, queue = [], at = 0, idle = 0;
 function menu() {
-  clearWaits(); Learn.dropDrag(); layer('snack', ''); Voice.hush(); Q = null; head(0); layer('plate', ''); layer('drag', ''); const cur = current();
+  clearWaits(); Learn.dropDrag(); layer('snack', ''); Voice.hush(); Q = null; head(0); arms(); layer('plate', ''); layer('drag', ''); const cur = current();
   let s = '<path d="M420 190H980" stroke="#fff" stroke-width="12" stroke-dasharray="2 24" stroke-linecap="round"/>';
   const DOTS = [[[-15, 8], [15, 8], [0, -14]], [[-17, -14], [17, -14], [-17, 15], [17, 15], [0, 1]], 0, 0, [[-20, -19], [0, -19], [20, -19], [-20, 3], [0, 3], [20, 3], [-10, 24], [10, 24]]];
   LEVELS.forEach((l, i) => {
@@ -114,7 +122,7 @@ function showCap(ids) {
 // after a quiet while, say it once more
 function nudge() { clearTimeout(idle); const q = Q; idle = setTimeout(() => { if (Q === q && q && !q.busy && !document.hidden) say(...q.said); }, 20000); }
 function pips() {
-  const n = queue.length, x0 = 590 - (n - 1) * 19; let s = `<rect x="${x0 - 28}" y="768" width="${(n - 1) * 38 + 56}" height="38" rx="19" fill="rgba(255,255,255,.75)"/>`;
+  const n = queue.length, x0 = FX - (n - 1) * 19; let s = `<rect x="${x0 - 28}" y="768" width="${(n - 1) * 38 + 56}" height="38" rx="19" fill="rgba(255,255,255,.75)"/>`;
   for (let i = 0; i < n; i++) s += i < at ? berry(x0 + i * 38, 788, .72) : `<circle cx="${x0 + i * 38}" cy="787" r="8" fill="#cdbfae"/>`;
   return s;
 }
@@ -126,7 +134,7 @@ function drawAsk() {
     const n = Q.want, per = n === 4 ? 2 : n <= 6 ? 3 : 5, rows = Math.ceil(n / per), gap = n <= 6 ? 52 : rows > 2 ? 30 : 40, k = n <= 6 ? 1.25 : rows > 2 ? .76 : .98; s = text(530, 252, n > 9 ? 104 : 120, n);
     for (let i = 0; i < n; i++) s += berry((n <= 6 ? 640 : rows > 2 ? 642 : 622) + (i % per) * gap, 212 + (Math.floor(i / per) - (rows - 1) / 2) * gap * 1.02, k);
   } else s = text(540, 222, 92, Q.a) + text(624, 219, 80, Q.kind === 'add' ? '+' : '−', '#d63f6c') + text(708, 222, 92, Q.b) + cluster(540, Q.a > 5 ? 248 : 260, Q.a, .66, 25) + cluster(708, 260, Q.b, .66, 25);
-  layer('ui', `<g style="pointer-events:none" transform="translate(222 0)">${bubble(s)}</g>` + pips() + `<g id="ans"></g>`); layer('hud', hud() + '<g id="cap"></g>');
+  layer('ui', `<g style="pointer-events:none" >${bubble(s)}</g>` + pips() + `<g id="ans"></g>`); layer('hud', hud() + '<g id="cap"></g>');
 }
 const CHECK = act('check', '<circle cx="1080" cy="735" r="62" fill="transparent"/><circle cx="1080" cy="742" r="48" fill="#0d5f4f"/><circle cx="1080" cy="735" r="48" fill="#17977f" stroke="#fff" stroke-width="5"/><path d="M1060 736l14 15 27 -31" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>');
 const answers = html => { $('ans').innerHTML = html; };
@@ -158,7 +166,7 @@ function chooseNumber(eaten) {
   if (two.every(v => Math.abs(v - w) === 2)) two[0] = w + 1; Q.opts = [w, ...two].sort((a, b) => a - b); drawChoices();
 }
 function drawChoices() {
-  answers(Q.opts.map((n, i) => { const x = 340 + i * 160, y = 712, bad = Q.bad.includes(n), good = Q.ok && n === Q.want;
+  answers(Q.opts.map((n, i) => { const x = FX - 160 + i * 160, y = 712, bad = Q.bad.includes(n), good = Q.ok && n === Q.want;
     return act('pick:' + n, `<g ${good ? 'class="pop"' : ''} opacity="${bad ? .5 : 1}"><rect x="${x - 70}" y="${y - 46}" width="140" height="106" rx="26" fill="rgba(60,30,10,.35)"/><rect x="${x - 70}" y="${y - 52}" width="140" height="106" rx="26" fill="${good ? 'url(#gold)' : bad ? '#dfe3e8' : 'url(#ice)'}" stroke="#fff" stroke-width="5"/>${text(x, y + 6, 58, n, bad ? '#7f93a5' : INK)}${cluster(x, n > 5 ? y + 21 : y + 31, n, n > 5 ? .46 : .6, n > 5 ? 18 : 24)}</g>`); }).join(''));
 }
 function miss() { if (!Q.missed) { Q.missed = true; Learn.mark(D.facts, Q.key, false); S.save(); if (at + 2 < queue.length) queue[at + 2] = queue[at]; } SFX.hmm(); }
@@ -186,7 +194,7 @@ function right() {
   });
 }
 function hearts() {
-  layer('drag', [[640, 400], [668, 450], [350, 420], [372, 350], [640, 340]].map((p, i) => `<g class="pop"><path transform="translate(${p[0]} ${p[1]}) scale(${1.5 + i % 2 * .6})" d="M0 8C-14 -2 -9 -13 0 -6C9 -13 14 -2 0 8Z" fill="#ff6f9a"/></g>`).join(''));
+  layer('drag', [[440, 400], [468, 450], [150, 420], [172, 350], [440, 340]].map((p, i) => `<g class="pop"><path transform="translate(${p[0]} ${p[1]}) scale(${1.5 + i % 2 * .6})" d="M0 8C-14 -2 -9 -13 0 -6C9 -13 14 -2 0 8Z" fill="#ff6f9a"/></g>`).join(''));
 }
 function finish() {
   clearWaits(); head(0); layer('plate', ''); const l = D.levels[lv + 1] || (D.levels[lv + 1] = { n: 0 }); l.n++; l.t = Date.now(); S.save();
@@ -205,13 +213,23 @@ function put() {
   if (!canPut()) return; if (Q.on >= LEVELS[lv].cap) { SFX.hmm(); return; }
   Q.on++; reask(); SFX.drop(); drawPlate({ tags: true, just: true }); say('n-' + Q.on); nudge();
 }
-function carry(from) { // a berry follows her finger: from the bowl, or back off the tray
-  const d = layer('drag', `<g>${berry(0, 0, 1.75)}</g>`), g = d.firstChild;
-  return { move(x, y) { g.setAttribute('transform', `translate(${x} ${y - 30})`); }, cancel() { layer('drag', ''); if (from === 'plate') put(); },
-    end(x, y, moved) { layer('drag', ''); const over = x > 280 && x < 720 && y > 470 && y < 700; if (from === 'bowl') { if (!moved || over) put(); } else if (moved && over) put(); } };
+// a tap on the bowl: Frankie carries a berry over to the tray herself
+let trip = null;
+function land() { if (trip) { const t = trip; trip = null; t.stop = true; layer('drag', ''); arms(); put(); } }
+function send() {
+  land(); if (!canPut()) return; if (Q.on >= LEVELS[lv].cap) { SFX.hmm(); return; }
+  const me = trip = {}, [x, y] = spots(LEVELS[lv].cap)[Q.on];
+  glide(420, t => { if (!me.stop) hold(BOWL[0] + (x - BOWL[0]) * t, BOWL[1] + (y - BOWL[1]) * t - Math.sin(t * Math.PI) * 70); }, () => { if (!me.stop) land(); });
+}
+function hold(x, y) { layer('drag', berry(x, y, 1.6)); arms(x, y); }
+function carry(from) { // a berry follows her finger, in Frankie's hand: from the bowl, or back off the tray
+  const drop = () => { layer('drag', ''); arms(); };
+  return { move(x, y) { hold(x, y - 30); }, cancel() { drop(); if (from === 'plate') put(); },
+    end(x, y, moved) { drop(); const over = x > FX - 220 && x < FX + 220 && y > 470 && y < 700; if (from === 'bowl') { if (!moved) send(); else if (over) put(); } else if (moved && over) put(); } };
 }
 Learn.onMute = m => { const b = layer('hud').querySelector('[data-a=mute]'); if (b) b.outerHTML = round('mute', 1116, 56, m ? 'mute' : 'sound', 'Sound on or off'); if (m) Voice.hush(); else if (Q && Q.said && !Q.busy) say(...Q.said); };
 Learn.listen((a, v) => {
+  if (a === 'back' || a === 'menu') { if (trip) trip.stop = true; trip = null; } else land();
   if (a === 'back') { SFX.tap(); if (Q) menu(); else Learn.go('../learn/?kid=frankie', "Back to Frankie's learning…"); return; }
   if (a === 'level') { v = +v; if (isOpen(v)) { SFX.tap(); start(v); } else { SFX.hmm(); say('first'); } return; }
   if (!Q) return;
